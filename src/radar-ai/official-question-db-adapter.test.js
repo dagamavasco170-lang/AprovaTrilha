@@ -85,17 +85,19 @@ describe("mapReviewedOfficialQuestion", () => {
   it("maps a linked, human-approved question with matching content and provenance", () => {
     const { question, review, answer } = createHumanApproval();
 
-    expect(mapReviewedOfficialQuestion(question, review, answer)).toMatchObject({
-      id: question.id,
-      questionVerified: true,
-      provenanceVerified: true,
-      rightsReviewed: true,
-      sourceUrl: question.source_url,
-      sourcePage: 4,
-      sourceQuestionNumber: 12,
-      options: ["Primeira alternativa", "Segunda alternativa"],
-      answer: "A",
-    });
+    expect(mapReviewedOfficialQuestion(question, review, answer)).toMatchObject(
+      {
+        id: question.id,
+        questionVerified: true,
+        provenanceVerified: true,
+        rightsReviewed: true,
+        sourceUrl: question.source_url,
+        sourcePage: 4,
+        sourceQuestionNumber: 12,
+        options: ["Primeira alternativa", "Segunda alternativa"],
+        answer: "A",
+      },
+    );
   });
 
   it("rejects missing records and questions not linked to the published import", () => {
@@ -215,4 +217,3 @@ describe("mapReviewedOfficialQuestion", () => {
     ).toBeNull();
   });
 });
-
