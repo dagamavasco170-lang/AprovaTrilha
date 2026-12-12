@@ -118,21 +118,28 @@ describe("mapReviewedOfficialQuestion", () => {
     ["reviewer", { reviewed_by: null }],
     ["review timestamp", { reviewed_at: null }],
     ["rights review", { rights_review_status: "pending" }],
-    ["official release", { rights_basis: "official_publication", official_release_verified: false }],
+    [
+      "official release",
+      { rights_basis: "official_publication", official_release_verified: false },
+    ],
   ])("rejects a human approval with mismatched %s", (_label, reviewChanges) => {
     const { question, review, answer } = createHumanApproval();
 
-    expect(mapReviewedOfficialQuestion(question, { ...review, ...reviewChanges }, answer)).toBeNull();
+    expect(
+      mapReviewedOfficialQuestion(question, { ...review, ...reviewChanges }, answer),
+    ).toBeNull();
   });
 
   it("rejects mismatched source provenance even when the approval exists", () => {
     const { question, review, answer } = createHumanApproval();
 
-    expect(mapReviewedOfficialQuestion(
-      { ...question, source_document_sha256: "c".repeat(64) },
-      review,
-      answer,
-    )).toBeNull();
+    expect(
+      mapReviewedOfficialQuestion(
+        { ...question, source_document_sha256: "c".repeat(64) },
+        review,
+        answer,
+      ),
+    ).toBeNull();
   });
 
   it("accepts machine approval only with complete evidence and the matching publish run", () => {
@@ -148,22 +155,44 @@ describe("mapReviewedOfficialQuestion", () => {
 
   it.each([
     ["missing run", null, undefined],
-    ["wrong run id", { id: "other-run", mode: "publish", status: "completed" }, undefined],
-    ["non-publish mode", { id: "run-1", mode: "preview", status: "completed" }, undefined],
-    ["failed run", { id: "run-1", mode: "publish", status: "failed" }, undefined],
+    [
+      "wrong run id",
+      { id: "other-run", mode: "publish", status: "completed" },
+      undefined,
+    ],
+    [
+      "non-publish mode",
+      { id: "run-1", mode: "preview", status: "completed" },
+      undefined,
+    ],
+    [
+      "failed run",
+      { id: "run-1", mode: "publish", status: "failed" },
+      undefined,
+    ],
   ])("rejects machine approval with %s", (_label, run, _unused) => {
     const fixture = createMachineApproval();
 
-    expect(mapReviewedOfficialQuestion(
-      fixture.question,
-      fixture.review,
-      fixture.answer,
-      run,
-    )).toBeNull();
+    expect(
+      mapReviewedOfficialQuestion(
+        fixture.question,
+        fixture.review,
+        fixture.answer,
+        run,
+      ),
+    ).toBeNull();
   });
 
   it.each([
-    ["incomplete checks", { checks: { ...createMachineApproval().review.auto_validation_evidence.checks, noVisualDependency: false } }],
+    [
+      "incomplete checks",
+      {
+        checks: {
+          ...createMachineApproval().review.auto_validation_evidence.checks,
+          noVisualDependency: false,
+        },
+      },
+    ],
     ["unverified answer key", { answerKeyType: "provisional" }],
     ["unvalidated source host", { sourceHostValidated: false }],
     ["incomplete answer-key coverage", { gabaritoCoverage: 0.5 }],
@@ -171,17 +200,19 @@ describe("mapReviewedOfficialQuestion", () => {
   ])("rejects machine evidence with %s", (_label, evidenceChanges) => {
     const fixture = createMachineApproval();
 
-    expect(mapReviewedOfficialQuestion(
-      fixture.question,
-      {
-        ...fixture.review,
-        auto_validation_evidence: {
-          ...fixture.review.auto_validation_evidence,
-          ...evidenceChanges,
+    expect(
+      mapReviewedOfficialQuestion(
+        fixture.question,
+        {
+          ...fixture.review,
+          auto_validation_evidence: {
+            ...fixture.review.auto_validation_evidence,
+            ...evidenceChanges,
+          },
         },
-      },
-      fixture.answer,
-      fixture.run,
-    )).toBeNull();
+        fixture.answer,
+        fixture.run,
+      ),
+    ).toBeNull();
   });
 });
