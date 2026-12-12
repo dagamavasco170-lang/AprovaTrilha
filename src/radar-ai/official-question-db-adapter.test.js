@@ -81,6 +81,7 @@ function createMachineApproval() {
   return fixture;
 }
 
+// Keep the tutor eligibility contract covered for both human and automated approvals.
 describe("mapReviewedOfficialQuestion", () => {
   it("maps a linked, human-approved question with matching content and provenance", () => {
     const { question, review, answer } = createHumanApproval();
