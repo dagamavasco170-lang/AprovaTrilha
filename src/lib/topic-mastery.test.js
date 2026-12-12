@@ -39,4 +39,8 @@ describe("domÃ­nio por assunto e revisÃ£o espaÃ§ada", () => {
         { id: "a", discipline: " PortuguÃªs ", topic: " Crase " },
         { id: "b", discipline: "PortuguÃªs", topic: "Crase" },
       ],
-      atte
+      attempts: [],
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      di¶»§q«^

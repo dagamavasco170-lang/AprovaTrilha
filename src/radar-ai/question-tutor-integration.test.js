@@ -60,4 +60,9 @@ describe("Radar AI question/tutor integration", () => {
     expect(converted).toHaveLength(3);
     expect(converted[0]).toMatchObject({
       topicKey: "PortuguÃªs::Crase",
-      su
+      subject: "PortuguÃªs",
+      correct: false,
+    });
+    expect(
+      toRadarLearningAttempts({
+     ¶»§q«^

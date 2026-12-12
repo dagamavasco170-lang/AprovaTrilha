@@ -47,3 +47,8 @@ export function buildTopicMastery({
     if (!attempt) {
       row.unanswered++;
       continue;
+    }
+    row.attempts++;
+    if (attempt.correct === true) row.correct++;
+    else row.wrong++;
+  ¶»§q«^
