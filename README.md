@@ -39,7 +39,8 @@ Toda ingestão, extração, OCR, revisão, edição e publicação de questões 
 - Links oficiais por concurso e detalhes.
 - Favoritos e filtros sincronizados para usuários autenticados.
 - Central de notificações com histórico local para visitantes e sincronizado entre dispositivos para usuários autenticados.
-- Planejador semanal de estudos por carga horária e dias disponíveis, com sessões marcáveis e foco no concurso selecionado. O plano é salvo localmente e separado por conta neste navegador.\n- Banco de questões autorais por disciplina e estilo de banca; as questões são exercícios originais de treino, não questões oficiais nem reproduções de provas.
+- Planejador semanal de estudos por carga horária e dias disponíveis, com sessões marcáveis e foco no concurso selecionado. O plano é salvo localmente e separado por conta neste navegador.
+- Banco de questões autorais por disciplina e estilo de banca; as questões são exercícios originais de treino, não questões oficiais nem reproduções de provas.
 - Interface responsiva com modo claro/escuro e preferência de aparência salva no dispositivo.
 - Aplicativo instalável (PWA), com cache do catálogo e da interface para acesso básico sem conexão após a primeira visita.
 - Painel administrativo com controle por função, cadastro/edição/remoção de concursos e fila de revisão de oportunidades detectadas pelo monitor de fontes oficiais.
@@ -70,6 +71,7 @@ As alterações são guardadas como sobreposições: fichas preexistentes podem 
 ## Aplicativo Android
 
 Versão estável: **1.3.1801**. [Baixar APK para instalar no Android](https://github.com/dagamavasco170-lang/editalradar/releases/download/android-v1.3.1801/EditalRadar-Android-v1.3.1801.apk) · [Abrir a GitHub Release e conferir AAB e checksums](https://github.com/dagamavasco170-lang/editalradar/releases/tag/android-v1.3.1801). A atualização preserva a assinatura permanente do aplicativo. Consulte a release para conferir os arquivos e validações da versão.
+
 
 ## Instalação e uso offline
 
