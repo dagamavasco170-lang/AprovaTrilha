@@ -36,7 +36,8 @@ describe("validação dos resultados de simulados persistidos", () => {
     ];
 
     expect(
-      normalizeQuestionProgress({ simulations: invalidSimulations }).simulations,
+      normalizeQuestionProgress({ simulations: invalidSimulations })
+        .simulations,
     ).toEqual([]);
   });
 });
