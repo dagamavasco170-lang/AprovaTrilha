@@ -49,7 +49,8 @@ const json = (body: unknown, status: number, origin: string) =>
     status,
     headers: { ...cors(origin), "Content-Type": "application/json" },
   });
-const IP_ADDRESS_PATTERN = /(?<![0-9a-f:.])(?:\d{1,3}\.){3}\d{1,3}(?![\da-f:.])|(?<![0-9a-f:])(?:[0-9a-f]{0,4}:){2,7}(?:[0-9a-f]{0,4}|(?:\d{1,3}\.){3}\d{1,3})(?![0-9a-f:.])/gi;
+const IP_ADDRESS_PATTERN =
+  /(?<![0-9a-f:.])(?:\d{1,3}\.){3}\d{1,3}(?![\da-f:.])|(?<![0-9a-f:])(?:[0-9a-f]{0,4}:){2,7}(?:[0-9a-f]{0,4}|(?:\d{1,3}\.){3}\d{1,3})(?![0-9a-f:.])/gi;
 const scrub = (input: unknown, max: number) =>
   String(input ?? "")
     .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[email]")
