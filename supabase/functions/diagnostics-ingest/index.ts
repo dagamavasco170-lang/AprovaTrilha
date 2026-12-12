@@ -5,9 +5,12 @@ import { PayloadTooLargeError, readBoundedJsonBody } from "./payload-limit.js";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const admin = url && serviceKey ? createClient(url, serviceKey, {
-  auth: { autoRefreshToken: false, persistSession: false },
-}) : null;
+const admin =
+  url && serviceKey
+    ? createClient(url, serviceKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      })
+    : null;
 
 async function hashClientIp(ip: string): Promise<string> {
   // HMAC prevents the database from storing raw IP addresses or easily reversible hashes.
@@ -23,7 +26,9 @@ async function hashClientIp(ip: string): Promise<string> {
     key,
     new TextEncoder().encode(ipaddr.parse(ip).toString()),
   );
-  return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return Array.from(new Uint8Array(signature), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
 }
 
 const ALLOWED_ORIGINS = new Set([
@@ -32,26 +37,32 @@ const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:5173",
 ]);
 const cors = (origin: string) => ({
-  "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://dagamavasco170-lang.github.io",
+  "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin)
+    ? origin
+    : "https://dagamavasco170-lang.github.io",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 });
 const json = (body: unknown, status: number, origin: string) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors(origin), "Content-Type": "application/json" },
+  });
 const IP_ADDRESS_PATTERN = /(?<![0-9a-f:.])(?:\d{1,3}\.){3}\d{1,3}(?![\da-f:.])|(?<![0-9a-f:])(?:[0-9a-f]{0,4}:){2,7}(?:[0-9a-f]{0,4}|(?:\d{1,3}\.){3}\d{1,3})(?![0-9a-f:.])/gi;
-const scrub = (input: unknown, max: number) => String(input ?? "")
-  .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[email]")
-  .replace(/Bearer\s+[A-Za-z0-9._~-]+/gi, "Bearer [redacted]")
-  .replace(/(token|password|secret|apikey|api_key|authorization|private_key)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
-  .replace(/https?:\/\/[^\s?#]+[^\s]*/gi, (value) => value.split("?")[0].split("#")[0])
-  .replace(/\b(?:[A-Fa-f0-9_-]{32,})\b/g, "[token]")
-  .replace(IP_ADDRESS_PATTERN, (address, offset, source) => {
+const scrub = (input: unknown, max: number) =>
+  String(input ?? "")
+    .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[email]")
+    .replace(/Bearer\s+[A-Za-z0-9._~-]+/gi, "Bearer [redacted]")
+    .replace(/(token|password|secret|apikey|api_key|authorization|private_key)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
+    .replace(/https?:\/\/[^\s?#]+[^\s]*/gi, (value) => value.split("?")[0].split("#")[0])
+    .replace(/\b(?:[A-Fa-f0-9_-]{32,})\b/g, "[token]")
+    .replace(IP_ADDRESS_PATTERN, (address, offset, source) => {
     if (!ipaddr.isValid(address)) return address;
     const bracketed = source[offset - 1] === "[" && source[offset + address.length] === "]";
     return bracketed ? "redacted-ip" : "[ip]";
   })
-  .slice(0, max);
+    .slice(0, max);
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
@@ -78,9 +89,18 @@ Deno.serve(async (req) => {
     if (error instanceof PayloadTooLargeError) return json({ error: "Payload too large" }, 413, origin);
     return json({ error: "Invalid JSON" }, 400, origin);
   }
-  if (!payload || typeof payload.client_id !== "string" || !/^[a-zA-Z0-9_-]{16,64}$/.test(payload.client_id) ||
-      !Array.isArray(payload.logs) || payload.logs.length < 1 || payload.logs.length > 5 ||
-      payload.logs.some((item: unknown) => !item || typeof item !== "object" || Array.isArray(item))) {
+  if (
+    !payload ||
+    typeof payload.client_id !== "string" ||
+    !/^[a-zA-Z0-9_-]{16,64}$/.test(payload.client_id) ||
+    !Array.isArray(payload.logs) ||
+    payload.logs.length < 1 ||
+    payload.logs.length > 5 ||
+    payload.logs.some(
+      (item: unknown) =>
+        !item || typeof item !== "object" || Array.isArray(item),
+    )
+  ) {
     return json({ error: "Invalid diagnostic payload" }, 400, origin);
   }
   const clientId = payload.client_id;
