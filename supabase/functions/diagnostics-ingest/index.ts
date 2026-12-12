@@ -54,39 +54,64 @@ const scrub = (input: unknown, max: number) =>
   String(input ?? "")
     .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[email]")
     .replace(/Bearer\s+[A-Za-z0-9._~-]+/gi, "Bearer [redacted]")
-    .replace(/(token|password|secret|apikey|api_key|authorization|private_key)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
-    .replace(/https?:\/\/[^\s?#]+[^\s]*/gi, (value) => value.split("?")[0].split("#")[0])
+    .replace(
+      /(token|password|secret|apikey|api_key|authorization|private_key)\s*[:=]\s*[^\s,;]+/gi,
+      "$1=[redacted]",
+    )
+    .replace(/https?:\/\/[^\s?#]+[^\s]*/gi, (value) =>
+      value.split("?")[0].split("#")[0],
+    )
     .replace(/\b(?:[A-Fa-f0-9_-]{32,})\b/g, "[token]")
     .replace(IP_ADDRESS_PATTERN, (address, offset, source) => {
     if (!ipaddr.isValid(address)) return address;
-    const bracketed = source[offset - 1] === "[" && source[offset + address.length] === "]";
+    const bracketed =
+      source[offset - 1] === "[" &&
+      source[offset + address.length] === "]";
     return bracketed ? "redacted-ip" : "[ip]";
   })
     .slice(0, max);
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
-  if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403, origin);
-  if (!admin) return json({ error: "Diagnostic service unavailable" }, 503, origin);
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: cors(origin) });
+  }
+  if (req.method !== "POST") {
+    return json({ error: "Method not allowed" }, 405, origin);
+  }
+  if (!ALLOWED_ORIGINS.has(origin)) {
+    return json({ error: "Origin not allowed" }, 403, origin);
+  }
+  if (!admin) {
+    return json({ error: "Diagnostic service unavailable" }, 503, origin);
+  }
   const apiKey = req.headers.get("apikey") ?? "";
   const configuredKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "";
-  const allowedKeys = new Set<string>([Deno.env.get("SUPABASE_ANON_KEY") ?? ""]);
+  const allowedKeys = new Set<string>([
+    Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+  ]);
   try {
     const parsedKeys = JSON.parse(configuredKeys);
     if (parsedKeys && typeof parsedKeys === "object") {
-      for (const key of Object.values(parsedKeys)) if (typeof key === "string") allowedKeys.add(key);
+      for (const key of Object.values(parsedKeys)) {
+        if (typeof key === "string") allowedKeys.add(key);
+      }
     }
   } catch {
-    for (const key of configuredKeys.split(/[;,\\s]+/)) if (key) allowedKeys.add(key);
+    for (const key of configuredKeys.split(/[;,\\s]+/)) {
+      if (key) allowedKeys.add(key);
+    }
   }
-  if (!apiKey || !allowedKeys.has(apiKey)) return json({ error: "Invalid API key" }, 401, origin);
+  if (!apiKey || !allowedKeys.has(apiKey)) {
+    return json({ error: "Invalid API key" }, 401, origin);
+  }
   let payload: any;
   try {
     payload = await readBoundedJsonBody(req);
   } catch (error) {
-    if (error instanceof PayloadTooLargeError) return json({ error: "Payload too large" }, 413, origin);
+    if (error instanceof PayloadTooLargeError) {
+      return json({ error: "Payload too large" }, 413, origin);
+    }
     return json({ error: "Invalid JSON" }, 400, origin);
   }
   if (
@@ -117,10 +142,15 @@ Deno.serve(async (req) => {
     { p_ip_hash: ipHash, p_cost: payload.logs.length, p_limit: 40 },
   );
   if (ipRateLimitError) {
-    console.error("[diagnostics-ingest] per-IP rate limiter unavailable", ipRateLimitError.message);
+    console.error(
+      "[diagnostics-ingest] per-IP rate limiter unavailable",
+      ipRateLimitError.message,
+    );
     return json({ error: "Diagnostic service unavailable" }, 503, origin);
   }
-  if (withinIpRateLimit !== true) return json({ error: "Rate limit reached" }, 429, origin);
+  if (withinIpRateLimit !== true) {
+    return json({ error: "Rate limit reached" }, 429, origin);
+  }
 
   // client_id is supplied by the caller and is only a diagnostic grouping key.
   // Enforce the service-wide budget atomically in Postgres instead of trusting it
@@ -130,15 +160,22 @@ Deno.serve(async (req) => {
     { p_cost: payload.logs.length, p_limit: 500 },
   );
   if (rateLimitError) {
-    console.error("[diagnostics-ingest] rate limiter unavailable", rateLimitError.message);
+    console.error(
+      "[diagnostics-ingest] rate limiter unavailable",
+      rateLimitError.message,
+    );
     return json({ error: "Diagnostic service unavailable" }, 503, origin);
   }
-  if (withinRateLimit !== true) return json({ error: "Service rate limit reached" }, 429, origin);
+  if (withinRateLimit !== true) {
+    return json({ error: "Service rate limit reached" }, 429, origin);
+  }
 
   const rows = payload.logs.map((item: any) => ({
     client_id: clientId,
     platform: item?.platform === "android" ? "android" : "web",
-    level: ["error", "warn", "info"].includes(item?.level) ? item.level : "error",
+    level: ["error", "warn", "info"].includes(item?.level)
+      ? item.level
+      : "error",
     event: scrub(item?.event || "client_event", 80) || "client_event",
     message: scrub(item?.message || "No message", 1000) || "No message",
     stack: scrub(item?.stack, 1600),
