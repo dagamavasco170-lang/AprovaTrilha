@@ -39,12 +39,18 @@ const cors = (origin: string) => ({
 });
 const json = (body: unknown, status: number, origin: string) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json" } });
+const IP_ADDRESS_PATTERN = /(?<![0-9a-f:.])(?:\d{1,3}\.){3}\d{1,3}(?![\da-f:.])|(?<![0-9a-f:])(?:[0-9a-f]{0,4}:){2,7}(?:[0-9a-f]{0,4}|(?:\d{1,3}\.){3}\d{1,3})(?![0-9a-f:.])/gi;
 const scrub = (input: unknown, max: number) => String(input ?? "")
   .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[email]")
   .replace(/Bearer\s+[A-Za-z0-9._~-]+/gi, "Bearer [redacted]")
   .replace(/(token|password|secret|apikey|api_key|authorization|private_key)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
   .replace(/https?:\/\/[^\s?#]+[^\s]*/gi, (value) => value.split("?")[0].split("#")[0])
   .replace(/\b(?:[A-Fa-f0-9_-]{32,})\b/g, "[token]")
+  .replace(IP_ADDRESS_PATTERN, (address, offset, source) => {
+    if (!ipaddr.isValid(address)) return address;
+    const bracketed = source[offset - 1] === "[" && source[offset + address.length] === "]";
+    return bracketed ? "redacted-ip" : "[ip]";
+  })
   .slice(0, max);
 
 Deno.serve(async (req) => {
