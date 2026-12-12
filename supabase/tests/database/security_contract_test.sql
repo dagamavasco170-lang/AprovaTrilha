@@ -2,7 +2,7 @@
 -- Catalog-only assertions: no production data is read or modified.
 begin;
 
-select plan(120);
+select plan(128);
 
 select ok(
   not has_schema_privilege('anon', 'pgmq', 'USAGE'),
@@ -1185,6 +1185,24 @@ select throws_ok(
   'Apenas administradores podem revisar afirmações do Professor IA.',
   'admin app_metadata without an authenticated subject cannot call the tutor review RPC'
 );
+reset role;
+
+-- UPDATE is a separate privilege boundary: a role without UPDATE must not
+-- gain it merely because SELECT/INSERT/DELETE are already denied.
+set local role anon;
+set local request.jwt.claims = '{"role":"anon"}';
+select throws_ok($update public.app_diagnostics set created_at = created_at where false$, '42501', 'permission denied for table app_diagnostics', 'anon cannot update app_diagnostics');
+select throws_ok($update public.push_devices set created_at = created_at where false$, '42501', 'permission denied for table push_devices', 'anon cannot update push_devices');
+select throws_ok($update public.push_delivery_failures set failed_at = failed_at where false$, '42501', 'permission denied for table push_delivery_failures', 'anon cannot update push_delivery_failures');
+select throws_ok($update private.push_worker_runs set recorded_at = recorded_at where false$, '42501', 'permission denied for schema private', 'anon cannot update private.push_worker_runs');
+reset role;
+
+set local role authenticated;
+set local request.jwt.claims = '{"role":"authenticated"}';
+select throws_ok($update public.app_diagnostics set created_at = created_at where false$, '42501', 'permission denied for table app_diagnostics', 'authenticated cannot update app_diagnostics');
+select throws_ok($update public.push_devices set created_at = created_at where false$, '42501', 'permission denied for table push_devices', 'authenticated cannot update push_devices');
+select throws_ok($update public.push_delivery_failures set failed_at = failed_at where false$, '42501', 'permission denied for table push_delivery_failures', 'authenticated cannot update push_delivery_failures');
+select throws_ok($update private.push_worker_runs set recorded_at = recorded_at where false$, '42501', 'permission denied for schema private', 'authenticated cannot update private.push_worker_runs');
 reset role;
 
 select * from finish();
