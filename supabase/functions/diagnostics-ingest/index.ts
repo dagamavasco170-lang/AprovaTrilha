@@ -40,9 +40,10 @@ const cors = (origin: string) => ({
   "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin)
     ? origin
     : "https://dagamavasco170-lang.github.io",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Headers":
+    "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
+  Vary: "Origin",
 });
 const json = (body: unknown, status: number, origin: string) =>
   new Response(JSON.stringify(body), {
@@ -59,15 +60,15 @@ const scrub = (input: unknown, max: number) =>
       /(token|password|secret|apikey|api_key|authorization|private_key)\s*[:=]\s*[^\s,;]+/gi,
       "$1=[redacted]",
     )
-    .replace(/https?:\/\/[^\s?#]+[^\s]*/gi, (value) =>
-      value.split("?")[0].split("#")[0],
+    .replace(
+      /https?:\/\/[^\s?#]+[^\s]*/gi,
+      (value) => value.split("?")[0].split("#")[0],
     )
     .replace(/\b(?:[A-Fa-f0-9_-]{32,})\b/g, "[token]")
     .replace(IP_ADDRESS_PATTERN, (address, offset, source) => {
       if (!ipaddr.isValid(address)) return address;
       const bracketed =
-        source[offset - 1] === "[" &&
-        source[offset + address.length] === "]";
+        source[offset - 1] === "[" && source[offset + address.length] === "]";
       return bracketed ? "redacted-ip" : "[ip]";
     })
     .slice(0, max);
