@@ -63,12 +63,12 @@ const scrub = (input: unknown, max: number) =>
     )
     .replace(/\b(?:[A-Fa-f0-9_-]{32,})\b/g, "[token]")
     .replace(IP_ADDRESS_PATTERN, (address, offset, source) => {
-    if (!ipaddr.isValid(address)) return address;
-    const bracketed =
-      source[offset - 1] === "[" &&
-      source[offset + address.length] === "]";
-    return bracketed ? "redacted-ip" : "[ip]";
-  })
+      if (!ipaddr.isValid(address)) return address;
+      const bracketed =
+        source[offset - 1] === "[" &&
+        source[offset + address.length] === "]";
+      return bracketed ? "redacted-ip" : "[ip]";
+    })
     .slice(0, max);
 
 Deno.serve(async (req) => {
