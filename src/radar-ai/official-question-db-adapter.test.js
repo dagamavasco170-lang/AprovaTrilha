@@ -85,7 +85,9 @@ describe("mapReviewedOfficialQuestion", () => {
   it("maps a linked, human-approved question with matching content and provenance", () => {
     const { question, review, answer } = createHumanApproval();
 
-    expect(mapReviewedOfficialQuestion(question, review, answer)).toMatchObject({
+    expect(
+      mapReviewedOfficialQuestion(question, review, answer),
+    ).toMatchObject({
       id: question.id,
       questionVerified: true,
       provenanceVerified: true,
@@ -104,11 +106,13 @@ describe("mapReviewedOfficialQuestion", () => {
     expect(mapReviewedOfficialQuestion(null, review, answer)).toBeNull();
     expect(mapReviewedOfficialQuestion(question, null, answer)).toBeNull();
     expect(mapReviewedOfficialQuestion(question, review, null)).toBeNull();
-    expect(mapReviewedOfficialQuestion(
-      question,
-      { ...review, published_question_id: "another-question" },
-      answer,
-    )).toBeNull();
+    expect(
+      mapReviewedOfficialQuestion(
+        question,
+        { ...review, published_question_id: "another-question" },
+        answer,
+      ),
+    ).toBeNull();
   });
 
   it.each([
@@ -145,7 +149,9 @@ describe("mapReviewedOfficialQuestion", () => {
   it("accepts machine approval only with complete evidence and the matching publish run", () => {
     const { question, review, answer, run } = createMachineApproval();
 
-    expect(mapReviewedOfficialQuestion(question, review, answer, run)).toMatchObject({
+    expect(
+      mapReviewedOfficialQuestion(question, review, answer, run),
+    ).toMatchObject({
       id: question.id,
       questionVerified: true,
       provenanceVerified: true,
@@ -154,23 +160,11 @@ describe("mapReviewedOfficialQuestion", () => {
   });
 
   it.each([
-    ["missing run", null, undefined],
-    [
-      "wrong run id",
-      { id: "other-run", mode: "publish", status: "completed" },
-      undefined,
-    ],
-    [
-      "non-publish mode",
-      { id: "run-1", mode: "preview", status: "completed" },
-      undefined,
-    ],
-    [
-      "failed run",
-      { id: "run-1", mode: "publish", status: "failed" },
-      undefined,
-    ],
-  ])("rejects machine approval with %s", (_label, run, _unused) => {
+    ["missing run", null],
+    ["wrong run id", { id: "other-run", mode: "publish", status: "completed" }],
+    ["non-publish mode", { id: "run-1", mode: "preview", status: "completed" }],
+    ["failed run", { id: "run-1", mode: "publish", status: "failed" }],
+  ])("rejects machine approval with %s", (_label, run) => {
     const fixture = createMachineApproval();
 
     expect(
