@@ -1,3 +1,4 @@
+- [2026-12-12] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - aplica a quebra de linha Prettier na declaração do padrão IPv4/IPv6 após a validação estática identificar divergência.
 - [2026-12-12] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - ajusta a formatação Prettier da sanitização de IPs para liberar os checks estáticos da PR.
 - [2026-12-12] [Supabase/segurança] supabase/functions/diagnostics-ingest/index.ts - mascara IPv4 e IPv6 em campos de diagnóstico para impedir armazenamento de endereços IP identificáveis.
 - [2026-12-12] [documentação] README.md - normaliza os blocos Markdown com uma única linha em branco entre seções, corrigindo a reprovação do Prettier sem alterar o conteúdo.
