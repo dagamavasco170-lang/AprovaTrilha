@@ -182,9 +182,9 @@ test(
       /Validate Android version against latest published release/,
     );
     const baseVersion = androidGradle.match(/versionName ['"]([^'"]+)['"]/);
-    const baseCode = androidGradle.match(/versionCode (\\d+)/);
+    const baseCode = androidGradle.match(/versionCode ([0-9]+)/);
     const stableRelease = androidReadme.match(
-      /Versão estável publicada: (\\d+\\.\\d+\\.\\d+) \\(versionCode (\\d+)\\), release `android-v(\\d+\\.\\d+\\.\\d+)`/,
+      /Versão estável publicada: ([0-9]+[.][0-9]+[.][0-9]+) [(]versionCode ([0-9]+)[)], release `android-v([0-9]+[.][0-9]+[.][0-9]+)`/,
     );
     assert.ok(baseVersion && baseCode);
     assert.ok(stableRelease, "README Android deve identificar a release estável e seu versionCode");
