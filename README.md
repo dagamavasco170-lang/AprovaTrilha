@@ -72,7 +72,6 @@ As alterações são guardadas como sobreposições: fichas preexistentes podem 
 
 Versão estável: **1.3.1801**. [Baixar APK para instalar no Android](https://github.com/dagamavasco170-lang/editalradar/releases/download/android-v1.3.1801/EditalRadar-Android-v1.3.1801.apk) · [Abrir a GitHub Release e conferir AAB e checksums](https://github.com/dagamavasco170-lang/editalradar/releases/tag/android-v1.3.1801). A atualização preserva a assinatura permanente do aplicativo. Consulte a release para conferir os arquivos e validações da versão.
 
-
 ## Instalação e uso offline
 
 O EditalRadar pode ser instalado no celular ou computador pelo menu de instalação do navegador. No iPhone/iPad, use Compartilhar → Adicionar à Tela de Início no Safari. O service worker mantém a interface e os arquivos estáticos em cache para permitir a abertura após a primeira visita online. Sem internet, o catálogo já carregado e os dados locais continuam acessíveis; login, sincronização com a conta e atualização do catálogo dependem de conexão. O navegador atualiza o aplicativo quando uma nova versão é publicada.
@@ -111,7 +110,6 @@ O monitoramento compara retificações oficiais com concursos já cadastrados. A
 
 Os valores remuneratórios estruturados incluem natureza do valor (por exemplo, inicial, após curso de formação ou até determinado teto), periodicidade, observação, fonte e data de verificação. A remuneração só é exibida quando há fonte oficial identificável. Vagas imediatas e cadastro de reserva são campos separados; a ausência de um campo significa que a informação não está discriminada nesta ficha.
 
-
 ## Geração e revisão automática de questões
 
 A fábrica de questões autorais é autônoma: o GitHub Actions amplia continuamente um catálogo multidisciplinar de 82 temas iniciais, usando Wikilivros, Wikipédia, Wikiversidade e Wikcionário sob licenças CC BY-SA, além de conteúdos do Politize! com reutilização mediante crédito. Não coleta páginas de governos, órgãos públicos ou sites que proíbem raspagem, reprodução ou uso comercial. A licença e a atribuição da fonte são gravadas com a questão e seu relatório de revisão; conteúdos derivados de CC BY-SA recebem a mesma licença. O sistema gera questões inéditas e executa uma segunda chamada de revisão para fundamentação, gabarito, alternativas e justificativa. Validações determinísticas conferem estrutura, citação literal do texto-base e duplicidade. Apenas questões com nota mínima de 90/100 e todos os critérios atendidos são publicadas automaticamente; casos incertos ficam bloqueados na fila de exceções. A licença e a atribuição da fonte são gravadas com cada questão e seu relatório de revisão. Conteúdos derivados de CC BY-SA recebem a mesma licença. O cadastro de questões reais mantém uma verificação separada de origem e direitos autorais/licença.
@@ -120,7 +118,6 @@ Configure `GEMINI_API_KEY` em Supabase → Edge Functions → Secrets. O modelo 
 
 A extração de texto de páginas HTML oficiais é automática. Para PDF ou imagem, informe manualmente um trecho oficial. A cota gratuita do Gemini está sujeita aos limites e condições do Google e pode ficar indisponível. Para garantir que o uso permaneça sem cobrança, não habilite faturamento no projeto Google usado para a chave; o código não possui provedor pago nem fallback, mas a modalidade de conta/API é controlada pelo Google. Na cota gratuita, conteúdo enviado pode ser utilizado pelo Google para melhoria de produtos, conforme termos vigentes.
 
-
 ## Diagnóstico automático e privacidade
 
 O site e o aplicativo Android/WebView enviam automaticamente registros técnicos de falhas para análise e correção, quando a conexão está disponível. São coletados eventos de erro, mensagens técnicas limitadas, stack traces, versão/commit, caminho da página sem parâmetros e agente do navegador. O identificador técnico é aleatório e local ao dispositivo/navegador; não enviamos IP ao banco de diagnósticos.
@@ -128,7 +125,6 @@ O site e o aplicativo Android/WebView enviam automaticamente registros técnicos
 A ingestão filtra emails, tokens, credenciais e parâmetros de URL, limita o tamanho e a frequência dos registros e mantém o banco inacessível diretamente aos usuários. Os diagnósticos são eliminados automaticamente após 30 dias. A captura é voltada a falhas JavaScript, recursos que não carregam, promessas rejeitadas e falhas nativas da WebView (HTTP, TLS e encerramento do renderizador).
 
 Os workflows do GitHub continuam mantendo seus logs próprios em **Actions** e agora abrem uma issue automaticamente quando um workflow monitorado falha, com link para os logs completos e sem duplicar issues abertas do mesmo commit/workflow. Um workflow diário também pode publicar no GitHub somente contagens agregadas dos erros do cliente (sem mensagens, stack traces, IDs ou IPs), mas precisa dos secrets `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` configurados em Settings → Secrets and variables → Actions. Os logs técnicos completos do cliente ficam no backend de diagnósticos para análise; não são publicados como issues abertas, para evitar expor mensagens/stack traces de usuários.
-
 
 ## Backfill de imagens de páginas de provas (operacional)
 
