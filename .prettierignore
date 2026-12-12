@@ -1,2 +1,4 @@
 # Legacy monolithic application component; formatting debt is tracked separately.
 src/App.jsx
+# Legacy question bank keeps its existing compact data formatting.
+src/lib/question-bank.js
