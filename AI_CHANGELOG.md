@@ -1,0 +1,1 @@
+- [2026-12-12] [documentação Android] README.md, android/README.md - sincroniza a versão estável documentada com a release publicada android-v1.3.1801 e corrige links de instalação.
