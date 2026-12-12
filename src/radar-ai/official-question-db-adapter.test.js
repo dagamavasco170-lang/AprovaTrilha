@@ -85,9 +85,7 @@ describe("mapReviewedOfficialQuestion", () => {
   it("maps a linked, human-approved question with matching content and provenance", () => {
     const { question, review, answer } = createHumanApproval();
 
-    expect(
-      mapReviewedOfficialQuestion(question, review, answer),
-    ).toMatchObject({
+    expect(mapReviewedOfficialQuestion(question, review, answer)).toMatchObject({
       id: question.id,
       questionVerified: true,
       provenanceVerified: true,
@@ -124,13 +122,20 @@ describe("mapReviewedOfficialQuestion", () => {
     ["rights review", { rights_review_status: "pending" }],
     [
       "official release",
-      { rights_basis: "official_publication", official_release_verified: false },
+      {
+        rights_basis: "official_publication",
+        official_release_verified: false,
+      },
     ],
   ])("rejects a human approval with mismatched %s", (_label, reviewChanges) => {
     const { question, review, answer } = createHumanApproval();
 
     expect(
-      mapReviewedOfficialQuestion(question, { ...review, ...reviewChanges }, answer),
+      mapReviewedOfficialQuestion(
+        question,
+        { ...review, ...reviewChanges },
+        answer,
+      ),
     ).toBeNull();
   });
 
