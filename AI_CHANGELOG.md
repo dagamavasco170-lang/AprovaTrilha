@@ -1,1 +1,2 @@
+- [2026-12-12] [testes/Android e documentação] scripts/platform-resilience.node-test.mjs, README.md - valida a versão distribuída separadamente da versão-base do Gradle e corrige a formatação Markdown que bloqueava o Prettier.
 - [2026-12-12] [documentação Android] README.md, android/README.md - sincroniza a versão estável documentada com a release publicada android-v1.3.1801 e corrige links de instalação.
