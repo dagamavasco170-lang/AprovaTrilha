@@ -118,7 +118,7 @@ describe("mapReviewedOfficialQuestion", () => {
     ["reviewer", { reviewed_by: null }],
     ["review timestamp", { reviewed_at: null }],
     ["rights review", { rights_review_status: "pending" }],
-    ["official release", { official_release_verified: false }],
+    ["official release", { rights_basis: "official_publication", official_release_verified: false }],
   ])("rejects a human approval with mismatched %s", (_label, reviewChanges) => {
     const { question, review, answer } = createHumanApproval();
 
