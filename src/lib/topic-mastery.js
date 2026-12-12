@@ -51,4 +51,100 @@ export function buildTopicMastery({
     row.attempts++;
     if (attempt.correct === true) row.correct++;
     else row.wrong++;
-  ���q�^
+    const at = toTimestamp(attempt.at);
+    if (at !== null && (row.lastActivity === null || at > row.lastActivity))
+      row.lastActivity = at;
+  }
+  return [...topics.values()]
+    .map((row) => {
+      const history = attempts
+        .filter(
+          (attempt) =>
+            row.questionIds.includes(String(attempt.questionId)) &&
+            toTimestamp(attempt.at) !== null,
+        )
+        .sort((a, b) => toTimestamp(a.at) - toTimestamp(b.at));
+      let streak = 0;
+      for (let i = history.length - 1; i >= 0; i--) {
+        if (history[i].correct === true) streak++;
+        else break;
+      }
+      const accuracy = row.attempts
+        ? Math.round((row.correct / row.attempts) * 100)
+        : 0;
+      const mastery =
+        row.attempts < 2
+          ? "starting"
+          : accuracy >= 80
+            ? "strong"
+            : "developing";
+      const intervalDays =
+        row.attempts === 0
+          ? 0
+          : streak >= 5 && accuracy >= 85
+            ? 14
+            : streak >= 3 && accuracy >= 80
+              ? 7
+              : accuracy >= 85
+                ? 7
+                : accuracy >= 65
+                  ? 3
+                  : 1;
+      const unlockedLevel =
+        streak >= 5 && accuracy >= 85
+          ? "Difícil"
+          : streak >= 3 && accuracy >= 70
+            ? "Médio"
+            : "Fácil";
+      const nextLevel =
+        unlockedLevel === "Fácil"
+          ? "Médio"
+          : unlockedLevel === "Médio"
+            ? "Difícil"
+            : "Difícil";
+      const dueAt =
+        row.lastActivity === null
+          ? now
+          : row.lastActivity + intervalDays * DAY_MS;
+      return {
+        ...row,
+        accuracy,
+        mastery,
+        streak,
+        unlockedLevel,
+        nextLevel,
+        intervalDays,
+        dueAt,
+        due: dueAt <= now,
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(b.due) - Number(a.due) ||
+        b.wrong - a.wrong ||
+        a.accuracy - b.accuracy ||
+        a.topic.localeCompare(b.topic, "pt-BR"),
+    );
+}
+
+export function buildWeeklyStudyProgress({
+  attempts = [],
+  now = Date.now(),
+} = {}) {
+  const start = now - 6 * DAY_MS;
+  const byDay = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(start + index * DAY_MS);
+    return { date: date.toISOString().slice(0, 10), attempts: 0, correct: 0 };
+  });
+  const days = new Map(byDay.map((day) => [day.date, day]));
+  for (const attempt of attempts) {
+    const at = toTimestamp(attempt?.at);
+    if (at === null || at < start || at > now) continue;
+    const day = days.get(new Date(at).toISOString().slice(0, 10));
+    if (day) {
+      day.attempts++;
+      if (attempt.correct === true) day.correct++;
+    }
+  }
+  return byDay;
+}
