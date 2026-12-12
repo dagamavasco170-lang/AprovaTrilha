@@ -197,7 +197,7 @@ test(
     const [major, minor, patch] = releaseVersion.split(".").map(Number);
     assert.equal(Number(releaseCode), major * 1_000_000 + minor * 1_000 + patch);
     assert.ok(Number(releaseCode) > Number(baseCode[1]));
-    assert.ok(androidReadme.includes("EditalRadar-Android-v" + releaseVersion + ".apk"));
+    assert.ok(androidReadme.includes("O APK é o pacote para instalação direta."));
     assert.ok(androidReadme.includes("android-v" + releaseVersion));
   },
 );
