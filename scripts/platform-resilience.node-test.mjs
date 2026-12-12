@@ -181,19 +181,24 @@ test(
       androidWorkflow,
       /Validate Android version against latest published release/,
     );
-    const versionName = androidGradle.match(/versionName ['"]([^'"]+)['"]/);
-    const versionCode = androidGradle.match(/versionCode (\d+)/);
-    assert.ok(versionName && versionCode);
-    const versionDescription =
-      versionName[1] + " (versionCode " + versionCode[1] + ")";
-    assert.ok(
-      androidReadme.includes(
-        "Versão estável publicada: " + versionDescription,
-      ) ||
-        androidReadme.includes("Versão estável: " + versionDescription) ||
-        androidReadme.includes("Versão em validação: " + versionDescription),
+    const baseVersion = androidGradle.match(/versionName ['"]([^'"]+)['"]/);
+    const baseCode = androidGradle.match(/versionCode ([0-9]+)/);
+    const stableRelease = androidReadme.match(
+      /Versão estável publicada: ([0-9]+[.][0-9]+[.][0-9]+) [(]versionCode ([0-9]+)[)], release `android-v([0-9]+[.][0-9]+[.][0-9]+)`/,
     );
-    assert.ok(androidReadme.includes("android-v" + versionName[1]));
+    assert.ok(baseVersion && baseCode);
+    assert.ok(stableRelease, "README Android deve identificar a release estável e seu versionCode");
+    const [, releaseVersion, releaseCode, releaseTagVersion] = stableRelease;
+    assert.equal(releaseTagVersion, releaseVersion);
+    assert.equal(
+      releaseVersion.split(".").slice(0, 2).join("."),
+      baseVersion[1].split(".").slice(0, 2).join("."),
+    );
+    const [major, minor, patch] = releaseVersion.split(".").map(Number);
+    assert.equal(Number(releaseCode), major * 1_000_000 + minor * 1_000 + patch);
+    assert.ok(Number(releaseCode) > Number(baseCode[1]));
+    assert.ok(androidReadme.includes("O APK é o pacote para instalação direta."));
+    assert.ok(androidReadme.includes("android-v" + releaseVersion));
   },
 );
 
