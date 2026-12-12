@@ -82,8 +82,12 @@ export const normalizeQuestionProgress = (value) => {
     ? value.simulations.filter((simulation) =>
       simulation && typeof simulation.id === "string"
       && Array.isArray(simulation.questionIds)
-      && typeof simulation.correct === "number"
-      && typeof simulation.total === "number"
+      && simulation.questionIds.every((questionId) => typeof questionId === "string")
+      && Number.isInteger(simulation.correct)
+      && Number.isInteger(simulation.total)
+      && simulation.correct >= 0
+      && simulation.total >= 0
+      && simulation.correct <= simulation.total
     ).slice(-100)
     : [];
   return { attempts, saved, simulations };
