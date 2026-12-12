@@ -1,3 +1,7 @@
+- [2026-12-12] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - aplica a formatação integral do Prettier 3.5.3, corrigindo as divergências de cabeçalhos CORS, sanitização de URL e callback de IP identificadas pelo CI.
+- [2026-12-12] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - aplica a quebra de linha Prettier na declaração do padrão IPv4/IPv6 após a validação estática identificar divergência.
+- [2026-12-12] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - ajusta a formatação Prettier da sanitização de IPs para liberar os checks estáticos da PR.
+- [2026-12-12] [Supabase/segurança] supabase/functions/diagnostics-ingest/index.ts - mascara IPv4 e IPv6 em campos de diagnóstico para impedir armazenamento de endereços IP identificáveis.
 - [2026-12-12] [documentação] README.md - normaliza os blocos Markdown com uma única linha em branco entre seções, corrigindo a reprovação do Prettier sem alterar o conteúdo.
 - [2026-12-12] [testes/Android e documentação] README.md, scripts/platform-resilience.node-test.mjs - corrige quebra de linha literal que invalidava Markdown e alinha a asserção ao texto real sobre o APK, sem presumir nome de artefato.
 - [2026-12-12] [testes/Android e documentação] scripts/platform-resilience.node-test.mjs, README.md - valida a versão distribuída separadamente da versão-base do Gradle e corrige a formatação Markdown que bloqueava o Prettier.
