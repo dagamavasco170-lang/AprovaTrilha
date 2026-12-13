@@ -77,8 +77,7 @@ internal fun EditalRadarNativeHeader(
                                 .clickable(onClick = onRetry)
                                 .semantics {
                                     contentDescription = "Estado atual: ${state.statusText}"
-                                }
-                                .padding(
+                                }.padding(
                                     horizontal = 16.dp,
                                     vertical = 10.dp,
                                 ),
@@ -97,8 +96,7 @@ internal fun EditalRadarNativeHeader(
                                 .widthIn(min = 112.dp)
                                 .semantics {
                                     contentDescription = state.updateDescription
-                                }
-                                .padding(end = 4.dp),
+                                }.padding(end = 4.dp),
                     ) {
                         Text(
                             text = state.updateText,
