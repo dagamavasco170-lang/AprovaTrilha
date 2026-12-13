@@ -86,17 +86,18 @@ class NativeStudyQuestionRouteTest {
             )
         }
 
-        composeRule.waitUntil(5_000) {
+        val fallbackNodes =
             composeRule.onAllNodesWithText(
                 "Não foi possível carregar a imagem da página original.",
             )
-                .fetchSemanticsNodes()
-                .isNotEmpty()
+        composeRule.waitUntil(5_000) {
+            fallbackNodes.fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText(
-            "Não foi possível carregar a imagem da página original.",
-        )
-            .assertIsDisplayed()
+        val fallbackNode =
+            composeRule.onNodeWithText(
+                "Não foi possível carregar a imagem da página original.",
+            )
+        fallbackNode.assertIsDisplayed()
         composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
     }
 
