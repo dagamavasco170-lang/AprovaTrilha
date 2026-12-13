@@ -1,8 +1,10 @@
 package br.com.editalradar.app
 
+import android.content.Intent
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,4 +40,37 @@ class MainActivityWebViewSecurityTest {
             }
         }
     }
+    @Test
+    fun pushNotificationShowsWebViewWhenNativeScreenIsVisible() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val dashboardField = MainActivity::class.java.getDeclaredField("nativeDashboardComposeView")
+                dashboardField.isAccessible = true
+                val dashboard = dashboardField.get(activity) as android.view.View
+                dashboard.visibility = android.view.View.VISIBLE
+
+                val catalogField = MainActivity::class.java.getDeclaredField("nativeCatalogComposeView")
+                catalogField.isAccessible = true
+                val catalog = catalogField.get(activity) as android.view.View
+                catalog.visibility = android.view.View.VISIBLE
+
+                val webViewField = MainActivity::class.java.getDeclaredField("webView")
+                webViewField.isAccessible = true
+                val webView = webViewField.get(activity) as WebView
+                webView.visibility = android.view.View.GONE
+
+                activity.onNewIntent(
+                    Intent(activity, MainActivity::class.java).putExtra(
+                        MainActivity.EXTRA_PUSH_URL,
+                        "/editalradar/#concursos",
+                    ),
+                )
+
+                assertEquals(android.view.View.GONE, dashboard.visibility)
+                assertEquals(android.view.View.GONE, catalog.visibility)
+                assertEquals(android.view.View.VISIBLE, webView.visibility)
+            }
+        }
+    }
+
 }
