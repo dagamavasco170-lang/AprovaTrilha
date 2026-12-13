@@ -191,7 +191,7 @@ class NativeStudyVideoLessonsScreenTest {
         }
 
         assertTrue(catalogCalls == 2)
-        composeRule.onNodeWithText("Falha temporária ao carregar videoaulas.").assertDoesNotExist()
+        composeRule.onAllNodesWithText("Falha temporária ao carregar videoaulas.").assertCountEquals(0)
     }
 
     @Test
