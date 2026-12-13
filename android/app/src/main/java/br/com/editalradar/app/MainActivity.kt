@@ -1179,8 +1179,11 @@ class MainActivity : ComponentActivity() {
             "{detail:$detail}));"
         postToTrustedWebPage(script)
         return {
-            pendingStudyBridgeCallbacks.remove(requestId)
-            pendingStudyBridgeTimeouts.remove(requestId)?.let(studyBridgeHandler::removeCallbacks)
+            // Coroutine cancellation may run off the main thread; serialize bridge state changes.
+            studyBridgeHandler.post {
+                pendingStudyBridgeCallbacks.remove(requestId)
+                pendingStudyBridgeTimeouts.remove(requestId)?.let(studyBridgeHandler::removeCallbacks)
+            }
         }
     }
 
