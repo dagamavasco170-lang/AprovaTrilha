@@ -54,6 +54,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.runtime.mutableStateOf
@@ -256,7 +259,15 @@ class MainActivity : ComponentActivity() {
         nativeStudyComposeView = ComposeView(this).apply {
             visibility = View.GONE
             setContent {
-                when {
+                MaterialTheme(
+                    colorScheme =
+                        if (nativeDarkThemeEnabled.value) {
+                            darkColorScheme()
+                        } else {
+                            lightColorScheme()
+                        },
+                ) {
+                    when {
                     nativeStudyVideoLessonsVisible.value -> {
                         NativeStudyVideoLessonsScreen(
                             userId = nativeStudyVideoLessonsUserId.value,
@@ -271,6 +282,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { closeNativeStudyQuestion() }
                         )
                     }
+                }
                 }
             }
         }
