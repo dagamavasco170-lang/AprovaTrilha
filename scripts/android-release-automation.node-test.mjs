@@ -5,9 +5,10 @@ import { readFile } from "node:fs/promises";
 const readProjectFile = (path) =>
   readFile(new URL(path, import.meta.url), "utf8");
 
-const [androidWorkflow, webWorkflow] = await Promise.all([
+const [androidWorkflow, webWorkflow, androidSmokeScript] = await Promise.all([
   readProjectFile("../.github/workflows/android-release.yml"),
   readProjectFile("../.github/workflows/build.yml"),
+  readProjectFile("./android-emulator-smoke.sh"),
 ]);
 
 test("Android gera uma versão única e crescente em cada push na main", () => {
@@ -85,4 +86,11 @@ test("Vercel é validada automaticamente em cada push na main", () => {
     webWorkflow.includes("curl --fail --location --connect-timeout 10"),
   );
   assert.ok(!webWorkflow.includes("Verificar produção na Vercel (opcional)"));
+});
+
+test("release smoke autentica a consulta da API de releases sem expor token em URLs", () => {
+  assert.ok(androidWorkflow.includes("GH_TOKEN: ${{ github.token }}"));
+  assert.ok(androidSmokeScript.includes(\x27: "${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases no smoke de atualização}"\x27));
+  assert.ok(androidSmokeScript.includes(\x27--header "Authorization: Bearer ${GH_TOKEN}"\x27));
+  assert.ok(androidSmokeScript.includes(\x27--header "Accept: application/vnd.github+json"\x27));
 });
