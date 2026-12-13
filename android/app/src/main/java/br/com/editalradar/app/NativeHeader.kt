@@ -71,31 +71,34 @@ internal fun EditalRadarNativeHeader(
                         fontWeight = FontWeight.Medium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = onRetry)
-                            .semantics {
-                                contentDescription = "Estado atual: ${state.statusText}"
-                            }
-                            .padding(
-                                horizontal = 16.dp,
-                                vertical = 10.dp,
-                            ),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .clickable(onClick = onRetry)
+                                .semantics {
+                                    contentDescription = "Estado atual: ${state.statusText}"
+                                }
+                                .padding(
+                                    horizontal = 16.dp,
+                                    vertical = 10.dp,
+                                ),
                     )
                     Button(
                         onClick = onUpdate,
                         enabled = state.updateEnabled,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(state.updateBackgroundColor),
-                            contentColor = Color(state.updateTextColor),
-                        ),
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .widthIn(min = 112.dp)
-                            .semantics {
-                                contentDescription = state.updateDescription
-                            }
-                            .padding(end = 4.dp),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = Color(state.updateBackgroundColor),
+                                contentColor = Color(state.updateTextColor),
+                            ),
+                        modifier =
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .widthIn(min = 112.dp)
+                                .semantics {
+                                    contentDescription = state.updateDescription
+                                }
+                                .padding(end = 4.dp),
                     ) {
                         Text(
                             text = state.updateText,
@@ -108,15 +111,15 @@ internal fun EditalRadarNativeHeader(
                     val progressPercent = state.pageLoadProgress.coerceIn(0, 100)
                     LinearProgressIndicator(
                         progress = { progressPercent / 100f },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics {
-                                contentDescription =
-                                    "Carregando EditalRadar: $progressPercent%"
-                            },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .semantics {
+                                    contentDescription =
+                                        "Carregando EditalRadar: $progressPercent%"
+                                },
                         color = Color(state.pageLoadIndicatorColor),
-                        trackColor = Color(state.statusBackgroundColor)
-                            .copy(alpha = 0.22f),
+                        trackColor = Color(state.statusBackgroundColor).copy(alpha = 0.22f),
                     )
                 }
             }
