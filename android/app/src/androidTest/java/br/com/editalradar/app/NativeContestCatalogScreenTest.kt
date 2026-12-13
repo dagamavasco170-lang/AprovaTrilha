@@ -20,6 +20,7 @@ class NativeContestCatalogScreenTest {
     fun displaysNativeCatalogAndOpensSelectedContest() {
         var openedId = ""
         var requestedPage = 0
+        var preliminaryFilterEnabled = false
         val page =
             NativeCatalogPage(
                 total = 1,
@@ -51,7 +52,10 @@ class NativeContestCatalogScreenTest {
                 favoritesOnly = false,
                 darkTheme = false,
                 refreshKey = 0,
-                onRequestPage = { _, pageNumber, _ -> requestedPage = pageNumber },
+                onRequestPage = { filters, pageNumber, _ ->
+                    requestedPage = pageNumber
+                    preliminaryFilterEnabled = filters.ocultarPreliminares
+                },
                 onOpenContest = { openedId = it },
                 onBackFromDetail = {},
                 onOpenOfficialSource = {},
@@ -59,13 +63,14 @@ class NativeContestCatalogScreenTest {
         }
 
         composeRule.onNodeWithText("Concursos").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Ocultar registros preliminares").assertIsDisplayed()
+        composeRule.onNodeWithText("Ocultar registros preliminares").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Auditor Fiscal").assertIsDisplayed()
         composeRule.onNodeWithText("Banco Central").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Abrir concurso: Auditor Fiscal").performClick()
 
         assertEquals("42", openedId)
         composeRule.waitUntil(timeoutMillis = 2_000) { requestedPage == 1 }
+        composeRule.waitUntil(timeoutMillis = 2_000) { preliminaryFilterEnabled }
     }
 
     @Test
