@@ -71,12 +71,12 @@ internal fun EditalRadarNativeHeader(
                         fontWeight = FontWeight.Medium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                            .clickable(onClick = onRetry)
-                            .semantics {
+                        modifier = Modifier.weight(1f).
+                            clickable(onClick = onRetry).
+                            semantics {
                                 contentDescription = "Estado atual: ${state.statusText}"
-                            }
-                            .padding(
+                            }.
+                            padding(
                                 horizontal = 16.dp,
                                 vertical = 10.dp,
                             ),
@@ -89,12 +89,12 @@ internal fun EditalRadarNativeHeader(
                                 containerColor = Color(state.updateBackgroundColor),
                                 contentColor = Color(state.updateTextColor),
                             ),
-                        modifier = Modifier.heightIn(min = 48.dp)
-                            .widthIn(min = 112.dp)
-                            .semantics {
+                        modifier = Modifier.heightIn(min = 48.dp).
+                            widthIn(min = 112.dp).
+                            semantics {
                                 contentDescription = state.updateDescription
-                            }
-                            .padding(end = 4.dp),
+                            }.
+                            padding(end = 4.dp),
                     ) {
                         Text(
                             text = state.updateText,
@@ -107,8 +107,8 @@ internal fun EditalRadarNativeHeader(
                     val progressPercent = state.pageLoadProgress.coerceIn(0, 100)
                     LinearProgressIndicator(
                         progress = { progressPercent / 100f },
-                        modifier = Modifier.fillMaxWidth()
-                            .semantics {
+                        modifier = Modifier.fillMaxWidth().
+                            semantics {
                                 contentDescription =
                                     "Carregando EditalRadar: $progressPercent%"
                             },
