@@ -263,6 +263,10 @@ internal fun NativeContestCatalogScreen(
                                                 ocultarPreliminares = it
                                                 currentPage = 1
                                             },
+                                            modifier =
+                                                Modifier.semantics {
+                                                    contentDescription = "Ocultar registros preliminares"
+                                                },
                                         )
                                         Text(
                                             text = "Ocultar registros preliminares",
