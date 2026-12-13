@@ -35,44 +35,44 @@ test("Android gera uma versão única e crescente em cada push na main", () => {
 test(
   "Android gera APK/AAB em cada push e publica release com assinatura pronta",
   () => {
-  assert.ok(androidWorkflow.includes("Upload build artifacts"));
-  assert.ok(
-    androidWorkflow.includes(
-      "Build verification APK when signing is not configured",
-    ),
-  );
-  assert.ok(androidWorkflow.includes("Build permanently signed APK and AAB"));
-  assert.ok(androidWorkflow.includes("release_ready:"));
-  assert.ok(
-    androidWorkflow.includes(
-      "needs.android-build.outputs.release_ready == 'true'",
-    ),
-  );
-  assert.ok(
-    androidWorkflow.includes("needs.android-smoke.result == 'success'"),
-  );
-  assert.ok(androidWorkflow.includes("github.event_name == 'push'"));
-  assert.ok(androidWorkflow.includes("uses: softprops/action-gh-release@v3"));
-  assert.ok(
-    androidWorkflow.includes(
-      "tag_name: android-v${{ needs.android-build.outputs.version_name }}",
-    ),
-  );
-  assert.ok(
-    !androidWorkflow.includes(
-      "needs.android-build.outputs.release_required == 'true'",
-    ),
-  );
-  assert.ok(androidWorkflow.includes("github.event_name != 'pull_request'"));
-  assert.ok(androidWorkflow.includes("id: freshness"));
-  assert.ok(
-    androidWorkflow.includes('core.setOutput("is_latest", String(isLatest))'),
-  );
-  assert.ok(
-    androidWorkflow.includes(
-      "make_latest: ${{ steps.freshness.outputs.is_latest }}",
-    ),
-  );
+    assert.ok(androidWorkflow.includes("Upload build artifacts"));
+    assert.ok(
+      androidWorkflow.includes(
+        "Build verification APK when signing is not configured",
+      ),
+    );
+    assert.ok(androidWorkflow.includes("Build permanently signed APK and AAB"));
+    assert.ok(androidWorkflow.includes("release_ready:"));
+    assert.ok(
+      androidWorkflow.includes(
+        "needs.android-build.outputs.release_ready == 'true'",
+      ),
+    );
+    assert.ok(
+      androidWorkflow.includes("needs.android-smoke.result == 'success'"),
+    );
+    assert.ok(androidWorkflow.includes("github.event_name == 'push'"));
+    assert.ok(androidWorkflow.includes("uses: softprops/action-gh-release@v3"));
+    assert.ok(
+      androidWorkflow.includes(
+        "tag_name: android-v${{ needs.android-build.outputs.version_name }}",
+      ),
+    );
+    assert.ok(
+      !androidWorkflow.includes(
+        "needs.android-build.outputs.release_required == 'true'",
+      ),
+    );
+    assert.ok(androidWorkflow.includes("github.event_name != 'pull_request'"));
+    assert.ok(androidWorkflow.includes("id: freshness"));
+    assert.ok(
+      androidWorkflow.includes('core.setOutput("is_latest", String(isLatest))'),
+    );
+    assert.ok(
+      androidWorkflow.includes(
+        "make_latest: ${{ steps.freshness.outputs.is_latest }}",
+      ),
+    );
   },
 );
 
