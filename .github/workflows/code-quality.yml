@@ -70,7 +70,6 @@ jobs:
           fi
           npx --yes prettier@3.5.3 --check "${files[@]}"
 
-
       - name: Validate web manifests and XML formatting
         shell: bash
         run: |
