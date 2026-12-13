@@ -428,7 +428,7 @@ fun NativeStudyVideoLessonsScreen(
             }
 
             if (filteredLessons.isEmpty()) {
-                item(key = "video-no-results") {
+                item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
