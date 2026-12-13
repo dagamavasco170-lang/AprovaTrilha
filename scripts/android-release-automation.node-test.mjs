@@ -79,7 +79,8 @@ test(
         "make_latest: ${{ steps.freshness.outputs.is_latest }}",
       ),
     );
-});
+  },
+);
 
 test("Vercel é validada automaticamente em cada push na main", () => {
   assert.ok(
@@ -97,7 +98,7 @@ test("Vercel é validada automaticamente em cada push na main", () => {
 });
 
 test("release smoke autentica a API sem expor token em URLs", () => {
-    assert.ok(androidWorkflow.includes("GH_TOKEN: ${{ github.token }}"));
+  assert.ok(androidWorkflow.includes("GH_TOKEN: ${{ github.token }}"));
     assert.ok(
       androidSmokeScript.includes(
         ": \"${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases " +
@@ -114,5 +115,4 @@ test("release smoke autentica a API sem expor token em URLs", () => {
         "--header \"Accept: application/vnd.github+json\"",
       ),
     );
-  },
-);
+});
