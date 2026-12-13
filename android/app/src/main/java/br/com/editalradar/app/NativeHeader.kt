@@ -68,7 +68,7 @@ internal fun EditalRadarNativeHeader(
                             .weight(1f)
                             .clickable(onClick = onRetry)
                             .semantics {
-                                contentDescription = "Estado da conexão. Toque para tentar novamente."
+                                contentDescription = "Estado atual: ${state.statusText}"
                             }
                             .padding(horizontal = 16.dp, vertical = 10.dp)
                     )
