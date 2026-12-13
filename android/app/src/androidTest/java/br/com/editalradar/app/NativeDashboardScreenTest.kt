@@ -1,5 +1,6 @@
 package br.com.editalradar.app
 
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -58,6 +59,21 @@ class NativeDashboardScreenTest {
         assertEquals(true, openedContests)
         assertEquals(true, openedFavorites)
         assertEquals(true, openedStudy)
+    }
+
+    @Test
+    fun displayedCompletedTaskCountNeverExceedsTotalTasks() {
+        composeRule.setContent {
+            NativeDashboardScreen(
+                summary = NativeDashboardSummary(completedTasks = 9, totalTasks = 4),
+                onOpenContests = {},
+                onOpenStudy = {},
+                onOpenFavorites = {},
+            )
+        }
+
+        composeRule.onNodeWithText("4 de 4 tarefas concluídas").assertIsDisplayed()
+        composeRule.onNodeWithText("9 de 4 tarefas concluídas").assertDoesNotExist()
     }
 
     @Test
