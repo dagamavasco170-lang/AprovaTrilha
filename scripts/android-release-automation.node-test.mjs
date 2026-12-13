@@ -41,7 +41,9 @@ test(
         "Build verification APK when signing is not configured",
       ),
     );
-    assert.ok(androidWorkflow.includes("Build permanently signed APK and AAB"));
+    assert.ok(
+      androidWorkflow.includes("Build permanently signed APK and AAB"),
+    );
     assert.ok(androidWorkflow.includes("release_ready:"));
     assert.ok(
       androidWorkflow.includes(
@@ -52,7 +54,9 @@ test(
       androidWorkflow.includes("needs.android-smoke.result == 'success'"),
     );
     assert.ok(androidWorkflow.includes("github.event_name == 'push'"));
-    assert.ok(androidWorkflow.includes("uses: softprops/action-gh-release@v3"));
+    assert.ok(
+      androidWorkflow.includes("uses: softprops/action-gh-release@v3"),
+    );
     assert.ok(
       androidWorkflow.includes(
         "tag_name: android-v${{ needs.android-build.outputs.version_name }}",
@@ -63,7 +67,9 @@ test(
         "needs.android-build.outputs.release_required == 'true'",
       ),
     );
-    assert.ok(androidWorkflow.includes("github.event_name != 'pull_request'"));
+    assert.ok(
+      androidWorkflow.includes("github.event_name != 'pull_request'"),
+    );
     assert.ok(androidWorkflow.includes("id: freshness"));
     assert.ok(
       androidWorkflow.includes('core.setOutput("is_latest", String(isLatest))'),
@@ -97,8 +103,7 @@ test(
     assert.ok(androidWorkflow.includes("GH_TOKEN: ${{ github.token }}"));
     assert.ok(
       androidSmokeScript.includes(
-        ": \"${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases " +
-          "no smoke de atualização}\"",
+        ": \"${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases no smoke de atualização}\"",
       ),
     );
     assert.ok(
