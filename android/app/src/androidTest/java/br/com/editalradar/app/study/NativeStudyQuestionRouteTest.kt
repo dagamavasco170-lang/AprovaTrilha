@@ -87,17 +87,15 @@ class NativeStudyQuestionRouteTest {
         }
 
         composeRule.waitUntil(5_000) {
-            composeRule
-                .onAllNodesWithText(
-                    "Não foi possível carregar a imagem da página original.",
-                )
+            composeRule.onAllNodesWithText(
+                "Não foi possível carregar a imagem da página original.",
+            )
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        composeRule
-            .onNodeWithText(
-                "Não foi possível carregar a imagem da página original.",
-            )
+        composeRule.onNodeWithText(
+            "Não foi possível carregar a imagem da página original.",
+        )
             .assertIsDisplayed()
         composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
     }
