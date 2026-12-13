@@ -87,7 +87,7 @@ fun NativeStudyQuestionRoute(
         loadQuestion()
     }
 
-    MaterialTheme {
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
