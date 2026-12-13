@@ -73,8 +73,11 @@ if [[ "$RELEASE_READY" == "true" ]]; then
 
   # Seleciona a versão estável imediatamente anterior, não apenas /latest.
   # Isso mantém o fluxo repetível caso a mesma versão seja reexecutada após publicar.
+  : "${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases no smoke de atualização}"
   RELEASES_JSON="$(
     curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+      --header "Authorization: Bearer ${GH_TOKEN}" \
+      --header "Accept: application/vnd.github+json" \
       "https://api.github.com/repos/dagamavasco170-lang/editalradar/releases?per_page=50"
   )"
 
