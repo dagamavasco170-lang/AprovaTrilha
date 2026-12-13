@@ -88,9 +88,24 @@ test("Vercel é validada automaticamente em cada push na main", () => {
   assert.ok(!webWorkflow.includes("Verificar produção na Vercel (opcional)"));
 });
 
-test("release smoke autentica a consulta da API de releases sem expor token em URLs", () => {
-  assert.ok(androidWorkflow.includes("GH_TOKEN: ${{ github.token }}"));
-  assert.ok(androidSmokeScript.includes(": \"${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases no smoke de atualização}\""));
-  assert.ok(androidSmokeScript.includes("--header \"Authorization: Bearer ${GH_TOKEN}\""));
-  assert.ok(androidSmokeScript.includes("--header \"Accept: application/vnd.github+json\""));
-});
+test(
+  "release smoke autentica a consulta da API de releases sem expor token em URLs",
+  () => {
+    assert.ok(androidWorkflow.includes("GH_TOKEN: ${{ github.token }}"));
+    assert.ok(
+      androidSmokeScript.includes(
+        ": \"${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases no smoke de atualização}\"",
+      ),
+    );
+    assert.ok(
+      androidSmokeScript.includes(
+        "--header \"Authorization: Bearer ${GH_TOKEN}\"",
+      ),
+    );
+    assert.ok(
+      androidSmokeScript.includes(
+        "--header \"Accept: application/vnd.github+json\"",
+      ),
+    );
+  },
+);
