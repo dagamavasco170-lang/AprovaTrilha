@@ -1,7 +1,6 @@
 package br.com.editalradar.app
 
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
