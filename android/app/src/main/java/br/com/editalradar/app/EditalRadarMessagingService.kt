@@ -14,21 +14,24 @@ import com.google.firebase.messaging.RemoteMessage
 internal fun resolvePushNotificationTitle(
     dataTitle: String?,
     notificationTitle: String?,
-): String =
-    (
-    dataTitle?.takeIf { it.isNotBlank() }
-        ?: notificationTitle?.takeIf { it.isNotBlank() }
-        ?: "EditalRadar"
+): String {
+    return (
+        dataTitle?.takeIf { it.isNotBlank() }
+            ?: notificationTitle?.takeIf { it.isNotBlank() }
+            ?: "EditalRadar"
     ).take(90)
+}
 
 internal fun resolvePushNotificationBody(
     dataBody: String?,
     notificationBody: String?,
-): String = (
-    dataBody?.takeIf { it.isNotBlank() }
-        ?: notificationBody?.takeIf { it.isNotBlank() }
-        ?: "Há uma nova atualização no seu acompanhamento."
+): String {
+    return (
+        dataBody?.takeIf { it.isNotBlank() }
+            ?: notificationBody?.takeIf { it.isNotBlank() }
+            ?: "Há uma nova atualização no seu acompanhamento."
     ).take(350)
+}
 
 class EditalRadarMessagingService : FirebaseMessagingService() {
     companion object {
@@ -71,26 +74,29 @@ class EditalRadarMessagingService : FirebaseMessagingService() {
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Atualizações do EditalRadar",
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = "Avisos sobre novos concursos e alterações no catálogo"
-            }
+            val channel =
+                NotificationChannel(
+                    CHANNEL_ID,
+                    "Atualizações do EditalRadar",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    description = "Avisos sobre novos concursos e alterações no catálogo"
+                }
             manager.createNotificationChannel(channel)
         }
 
-        val openIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(MainActivity.EXTRA_PUSH_URL, destination)
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            (System.currentTimeMillis() and 0x7fffffff).toInt(),
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val openIntent =
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(MainActivity.EXTRA_PUSH_URL, destination)
+            }
+        val pendingIntent =
+            PendingIntent.getActivity(
+                this,
+                (System.currentTimeMillis() and 0x7fffffff).toInt(),
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
         val builder =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -98,15 +104,16 @@ class EditalRadarMessagingService : FirebaseMessagingService() {
             } else {
                 Notification.Builder(this)
             }
-        val notification = builder
-            .setSmallIcon(R.drawable.ic_stat_editalradar)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(Notification.BigTextStyle().bigText(body))
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .setPriority(Notification.PRIORITY_DEFAULT)
-            .build()
+        val notification =
+            builder
+                .setSmallIcon(R.drawable.ic_stat_editalradar)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(Notification.BigTextStyle().bigText(body))
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .setPriority(Notification.PRIORITY_DEFAULT)
+                .build()
 
         manager.notify((System.currentTimeMillis() and 0x7fffffff).toInt(), notification)
     }
