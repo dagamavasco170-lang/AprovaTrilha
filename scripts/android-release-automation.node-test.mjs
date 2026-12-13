@@ -32,7 +32,9 @@ test("Android gera uma versão única e crescente em cada push na main", () => {
   assert.ok(androidWorkflow.includes("versionName"));
   assert.ok(androidWorkflow.includes("versionCode"));
 });
-test("Android gera APK/AAB em cada push e publica release com assinatura pronta", () => {
+test(
+  "Android gera APK/AAB em cada push e publica release com assinatura pronta",
+  () => {
   assert.ok(androidWorkflow.includes("Upload build artifacts"));
   assert.ok(
     androidWorkflow.includes(
@@ -71,7 +73,8 @@ test("Android gera APK/AAB em cada push e publica release com assinatura pronta"
       "make_latest: ${{ steps.freshness.outputs.is_latest }}",
     ),
   );
-});
+  },
+);
 
 test("Vercel é validada automaticamente em cada push na main", () => {
   assert.ok(
