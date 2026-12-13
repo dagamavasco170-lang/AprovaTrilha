@@ -1184,10 +1184,9 @@ test("falha temporária ao consultar atualização não bloqueia novas tentativa
 });
 
 test("atualizador nativo consulta apenas releases oficiais e evita downgrade", () => {
-  assert.ok(
-    appUpdate.includes(
-      "https://api.github.com/repos/dagamavasco170-lang/editalradar/releases/latest",
-    ),
+  assert.match(
+    appUpdate,
+    /^\s*private const val API_URL\s*=\s*\n\s*"https:\/\/api\.github\.com\/repos\/dagamavasco170-lang\/editalradar\/releases\/latest"\s*$/m,
   );
   assert.ok(appUpdate.includes('Regex("^android-v'));
   assert.ok(appUpdate.includes("versionCode <= installedVersionCode()"));
