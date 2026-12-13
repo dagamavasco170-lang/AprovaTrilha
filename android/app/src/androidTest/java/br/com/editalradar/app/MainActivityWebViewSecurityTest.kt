@@ -61,10 +61,11 @@ class MainActivityWebViewSecurityTest {
                 val webView = webViewField.get(activity) as WebView
                 webView.visibility = android.view.View.GONE
 
-                val openPushDestination = MainActivity::class.java.getDeclaredMethod(
-                    "openPushDestination",
-                    String::class.java,
-                )
+                val openPushDestination =
+                    MainActivity::class.java.getDeclaredMethod(
+                        "openPushDestination",
+                        String::class.java,
+                    )
                 openPushDestination.isAccessible = true
                 openPushDestination.invoke(activity, "/editalradar/#concursos")
 
