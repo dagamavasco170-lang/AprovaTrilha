@@ -4,6 +4,7 @@ import android.content.Intent
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -60,7 +61,8 @@ class MainActivityWebViewSecurityTest {
                 val webView = webViewField.get(activity) as WebView
                 webView.visibility = android.view.View.GONE
 
-                activity.onNewIntent(
+                InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(
+                    activity,
                     Intent(activity, MainActivity::class.java).putExtra(
                         MainActivity.EXTRA_PUSH_URL,
                         "/editalradar/#concursos",
