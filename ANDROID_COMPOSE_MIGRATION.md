@@ -90,7 +90,7 @@ A migração deve ser executada de forma incremental para que o app permaneça c
 
 ### Fase 1: Preparação do Build e Fundação Compose
 
-- [ ] Migrar arquivos Gradle de Groovy (`.gradle`) para Kotlin DSL (`.gradle.kts`) e centralizar dependências em `gradle/libs.versions.toml`.
+- [x] Migrar arquivos Gradle de Groovy (`.gradle`) para Kotlin DSL (`.gradle.kts`) e centralizar dependências em `gradle/libs.versions.toml`.
 - [ ] Habilitar o plugin `org.jetbrains.kotlin.plugin.compose` e configurar `buildFeatures { compose = true }`.
 - [ ] Configurar `MainActivity.kt` com `enableEdgeToEdge()` e tema Material 3 (`ui/theme/`), mantendo inicialmente a `WebView` encapsulada em um composable `LegacyWebViewScreen` apenas como fallback temporário durante a transição.
 - [ ] Preservar configurações de assinatura (`signingConfigs`) documentadas em `ANDROID_SIGNING.md` e segredos via variáveis de ambiente / `local.properties`.
