@@ -127,6 +127,12 @@ class NativeStudyVideoPlayerRecordingTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Classes de palavras para concursos").performClick()
+        composeRule.waitUntil(10_000) {
+            composeRule
+                .onAllNodesWithText("Marcar aula como concluída")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
         composeRule.onNodeWithText("Marcar aula como concluída").assertIsDisplayed()
 
         // WebView rendering runs outside Compose's idling clock. The recording
