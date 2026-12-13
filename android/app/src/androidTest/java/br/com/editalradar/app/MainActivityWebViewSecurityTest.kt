@@ -40,6 +40,7 @@ class MainActivityWebViewSecurityTest {
             }
         }
     }
+
     @Test
     fun pushNotificationShowsWebViewWhenNativeScreenIsVisible() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -72,5 +73,4 @@ class MainActivityWebViewSecurityTest {
             }
         }
     }
-
 }
