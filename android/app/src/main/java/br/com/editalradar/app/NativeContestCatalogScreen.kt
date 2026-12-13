@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -254,19 +256,22 @@ internal fun NativeContestCatalogScreen(
                                         },
                                     )
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .toggleable(
+                                                    value = ocultarPreliminares,
+                                                    role = Role.Checkbox,
+                                                    onValueChange = {
+                                                        ocultarPreliminares = it
+                                                        currentPage = 1
+                                                    },
+                                                ),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Checkbox(
                                             checked = ocultarPreliminares,
-                                            onCheckedChange = {
-                                                ocultarPreliminares = it
-                                                currentPage = 1
-                                            },
-                                            modifier =
-                                                Modifier.semantics {
-                                                    contentDescription = "Ocultar registros preliminares"
-                                                },
+                                            onCheckedChange = null,
                                         )
                                         Text(
                                             text = "Ocultar registros preliminares",
