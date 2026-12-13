@@ -64,6 +64,17 @@ class NativeDashboardScreenTest {
     fun emptyMilestoneStateIsExplicitAndProgressIsBounded() {
         assertEquals(0, NativeDashboardSummary(totalTasks = 0).taskProgressPercent)
         assertEquals(100, NativeDashboardSummary(completedTasks = 9, totalTasks = 4).taskProgressPercent)
+        assertEquals(
+            100,
+            NativeDashboardSummary(
+                completedTasks = Int.MAX_VALUE,
+                totalTasks = Int.MAX_VALUE,
+            ).taskProgressPercent,
+        )
+        assertEquals(
+            0,
+            NativeDashboardSummary(completedTasks = Int.MIN_VALUE, totalTasks = 1).taskProgressPercent,
+        )
 
         composeRule.setContent {
             NativeDashboardScreen(
