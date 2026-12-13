@@ -28,12 +28,12 @@ class NativeHeaderAccessibilityTest {
             )
         }
 
-        composeRule
-            .onNodeWithContentDescription(
+        val statusNode =
+            composeRule.onNodeWithContentDescription(
                 "Estado atual: Sem conexão. O conteúdo salvo continua disponível.",
             )
-            .assertIsDisplayed()
-            .performClick()
+        statusNode.assertIsDisplayed()
+        statusNode.performClick()
 
         assertEquals(1, retryCount)
     }
