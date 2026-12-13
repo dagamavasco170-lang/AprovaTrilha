@@ -47,7 +47,9 @@ class NativeStudyQuestionRouteTest {
             gate.complete(sampleQuestion(originalPageImageUrl = "https://example.org/signed-page.jpg"))
         }
 
-        composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Enunciado oficial  sem normalizar.")
+            .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Página original da prova").assertExists()
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("a. Alternativa A"))
         composeRule.onNodeWithText("a. Alternativa A").performClick()
@@ -88,12 +90,15 @@ class NativeStudyQuestionRouteTest {
             composeRule
                 .onAllNodesWithText(
                     "Não foi possível carregar a imagem da página original.",
-                ).fetchSemanticsNodes().isNotEmpty()
+                )
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         composeRule
             .onNodeWithText(
                 "Não foi possível carregar a imagem da página original.",
-            ).assertIsDisplayed()
+            )
+            .assertIsDisplayed()
         composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
     }
 
