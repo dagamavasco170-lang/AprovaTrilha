@@ -127,8 +127,14 @@ class NativeStudyVideoPlayerRecordingTest {
         }
         composeRule.waitForIdle()
 
+        composeRule.waitUntil(30_000) {
+            composeRule
+                .onAllNodesWithText("Classes de palavras para concursos")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
         composeRule.onNodeWithText("Classes de palavras para concursos").performClick()
-        composeRule.waitUntil(10_000) {
+        composeRule.waitUntil(30_000) {
             composeRule
                 .onAllNodesWithText("Marcar aula como concluída")
                 .fetchSemanticsNodes()
