@@ -67,19 +67,19 @@ android/
 
 ## 3. Stack Tecnológica Recomendada
 
-| Camada | Tecnologia / Biblioteca | Justificativa |
-| :--- | :--- | :--- |
-| **Linguagem & Build** | Kotlin 2.1+ / Gradle Kotlin DSL (`.kts`) + `libs.versions.toml` | Suporte nativo ao plugin `org.jetbrains.kotlin.plugin.compose` e builds determinísticos. |
-| **UI & Design System** | Jetpack Compose + Material 3 (`androidx.compose.material3`) | Construção declarativa, alta performance e suporte nativo a acessibilidade (`semantics`). |
-| **Navegação** | Navigation Compose (`androidx.navigation:navigation-compose`) | Navegação type-safe com `@Serializable` e suporte nativo ao botão Voltar do sistema. |
-| **Injeção de Dependência** | Hilt (`com.google.dagger:hilt-android`) | Ciclo de vida seguro para `ViewModel`, `Repository` e `WorkManager`. |
-| **Backend & Auth** | Supabase Kotlin SDK (`io.github.jan-tennert.supabase`) | Integração nativa com `Postgrest`, `Auth` (GoTrue), `Realtime` e `Functions` (Edge Functions). |
-| **Rede & Serialização** | Ktor Client (OkHttp engine) + `kotlinx.serialization` | Parsing seguro de JSON sem reflection pesada e timeouts configuráveis. |
-| **Persistência Local** | Room + Jetpack DataStore (Preferences) | Cache estruturado para leitura offline de editais e armazenamento seguro de preferências. |
-| **Tarefas em Background** | WorkManager (`androidx.work:work-runtime-ktx`) | Sincronização periódica de tokens FCM e limpeza de cache expirado. |
-| **Visualização de PDFs** | Custom Tabs (`androidx.browser`) / `PdfRenderer` nativo | Abertura segura de editais PDF oficiais sem expor `WebView` irrestrita. |
-| **Push Notifications** | Firebase Cloud Messaging (`firebase-messaging-ktx`) | Recebimento de alertas de novos editais e retificações em tempo real. |
-| **Testes** | JUnit 4/5, MockK, Turbine (Flows), Compose UI Test | Cobertura de ViewModels, UseCases, repositórios e fluxos críticos de interface. |
+| Camada                     | Tecnologia / Biblioteca                                         | Justificativa                                                                                  |
+| :----------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------------------------- |
+| **Linguagem & Build**      | Kotlin 2.1+ / Gradle Kotlin DSL (`.kts`) + `libs.versions.toml` | Suporte nativo ao plugin `org.jetbrains.kotlin.plugin.compose` e builds determinísticos.       |
+| **UI & Design System**     | Jetpack Compose + Material 3 (`androidx.compose.material3`)     | Construção declarativa, alta performance e suporte nativo a acessibilidade (`semantics`).      |
+| **Navegação**              | Navigation Compose (`androidx.navigation:navigation-compose`)   | Navegação type-safe com `@Serializable` e suporte nativo ao botão Voltar do sistema.           |
+| **Injeção de Dependência** | Hilt (`com.google.dagger:hilt-android`)                         | Ciclo de vida seguro para `ViewModel`, `Repository` e `WorkManager`.                           |
+| **Backend & Auth**         | Supabase Kotlin SDK (`io.github.jan-tennert.supabase`)          | Integração nativa com `Postgrest`, `Auth` (GoTrue), `Realtime` e `Functions` (Edge Functions). |
+| **Rede & Serialização**    | Ktor Client (OkHttp engine) + `kotlinx.serialization`           | Parsing seguro de JSON sem reflection pesada e timeouts configuráveis.                         |
+| **Persistência Local**     | Room + Jetpack DataStore (Preferences)                          | Cache estruturado para leitura offline de editais e armazenamento seguro de preferências.      |
+| **Tarefas em Background**  | WorkManager (`androidx.work:work-runtime-ktx`)                  | Sincronização periódica de tokens FCM e limpeza de cache expirado.                             |
+| **Visualização de PDFs**   | Custom Tabs (`androidx.browser`) / `PdfRenderer` nativo         | Abertura segura de editais PDF oficiais sem expor `WebView` irrestrita.                        |
+| **Push Notifications**     | Firebase Cloud Messaging (`firebase-messaging-ktx`)             | Recebimento de alertas de novos editais e retificações em tempo real.                          |
+| **Testes**                 | JUnit 4/5, MockK, Turbine (Flows), Compose UI Test              | Cobertura de ViewModels, UseCases, repositórios e fluxos críticos de interface.                |
 
 ---
 
