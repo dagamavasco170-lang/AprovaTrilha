@@ -1,3 +1,4 @@
+- [2026-12-12] [testes/segurança] scripts/platform-resilience.node-test.mjs - substitui comparação parcial de URL por correspondência ancorada da constante oficial para eliminar alerta CodeQL sem alterar a validação do atualizador.
 - [2026-12-12] [PWA/estabilidade] public/sw.js, scripts/platform-resilience.node-test.mjs - isola o cache de instalação do Service Worker e atualiza as asserções para evitar contaminação do cache ativo quando o pré-cache falha.
 - [2026-12-12] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - aplica a formatação integral do Prettier 3.5.3, corrigindo as divergências de cabeçalhos CORS, sanitização de URL e callback de IP identificadas pelo CI.
 - [2026-12-12] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - aplica a quebra de linha Prettier na declaração do padrão IPv4/IPv6 após a validação estática identificar divergência.
