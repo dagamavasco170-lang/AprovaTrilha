@@ -57,7 +57,9 @@ class NativeStudyVideoLessonsScreenTest {
 
         composeRule.onNodeWithText("Buscar assunto ou aula").performTextInput("assunto inexistente")
         composeRule.onNodeWithText("Nenhuma aula encontrada").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Nenhuma aula encontrada").assertCountEquals(1)
         composeRule.onNodeWithText("Tente outro termo ou selecione outra disciplina.").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Nenhuma aula encontrada para esse filtro.").assertCountEquals(0)
 
         composeRule.onNodeWithText("Limpar filtros").performClick()
         composeRule.onNodeWithText("Classes de palavras para concursos").assertIsDisplayed()
