@@ -14,7 +14,8 @@ import com.google.firebase.messaging.RemoteMessage
 internal fun resolvePushNotificationTitle(
     dataTitle: String?,
     notificationTitle: String?,
-): String = (
+): String =
+    (
     dataTitle?.takeIf { it.isNotBlank() }
         ?: notificationTitle?.takeIf { it.isNotBlank() }
         ?: "EditalRadar"
