@@ -103,7 +103,8 @@ test(
     assert.ok(androidWorkflow.includes("GH_TOKEN: ${{ github.token }}"));
     assert.ok(
       androidSmokeScript.includes(
-        ": \"${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases no smoke de atualização}\"",
+        ": \"${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases " +
+          "no smoke de atualização}\"",
       ),
     );
     assert.ok(
