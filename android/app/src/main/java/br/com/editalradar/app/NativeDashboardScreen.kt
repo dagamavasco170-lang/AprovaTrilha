@@ -46,7 +46,7 @@ internal data class NativeDashboardSummary(
             if (totalTasks <= 0) {
                 0
             } else {
-                (completedTasks * 100 / totalTasks).coerceIn(0, 100)
+                (completedTasks.toLong() * 100L / totalTasks).coerceIn(0L, 100L).toInt()
             }
 }
 

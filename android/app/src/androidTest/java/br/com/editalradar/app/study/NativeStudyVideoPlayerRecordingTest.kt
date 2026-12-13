@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -127,6 +128,12 @@ class NativeStudyVideoPlayerRecordingTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Classes de palavras para concursos").performClick()
+        composeRule.waitUntil(10_000) {
+            composeRule
+                .onAllNodesWithText("Marcar aula como concluída")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
         composeRule.onNodeWithText("Marcar aula como concluída").assertIsDisplayed()
 
         // WebView rendering runs outside Compose's idling clock. The recording
