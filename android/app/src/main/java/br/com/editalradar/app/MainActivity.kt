@@ -268,21 +268,21 @@ class MainActivity : ComponentActivity() {
                         },
                 ) {
                     when {
-                    nativeStudyVideoLessonsVisible.value -> {
-                        NativeStudyVideoLessonsScreen(
-                            userId = nativeStudyVideoLessonsUserId.value,
-                            repository = studyVideoLessonsRepository,
-                            onBack = { closeNativeStudyQuestion() }
-                        )
+                        nativeStudyVideoLessonsVisible.value -> {
+                            NativeStudyVideoLessonsScreen(
+                                userId = nativeStudyVideoLessonsUserId.value,
+                                repository = studyVideoLessonsRepository,
+                                onBack = { closeNativeStudyQuestion() }
+                            )
+                        }
+                        nativeStudyQuestionId.value != null -> {
+                            NativeStudyQuestionRoute(
+                                questionId = nativeStudyQuestionId.value!!,
+                                repository = studyQuestionRepository,
+                                onBack = { closeNativeStudyQuestion() }
+                            )
+                        }
                     }
-                    nativeStudyQuestionId.value != null -> {
-                        NativeStudyQuestionRoute(
-                            questionId = nativeStudyQuestionId.value!!,
-                            repository = studyQuestionRepository,
-                            onBack = { closeNativeStudyQuestion() }
-                        )
-                    }
-                }
                 }
             }
         }
