@@ -68,7 +68,7 @@ android/
 ## 3. Stack Tecnológica Recomendada
 
 | Camada                     | Tecnologia / Biblioteca                                         | Justificativa                                                                                  |
-| :----------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------------------------- |
+| :------------------------- | :-------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
 | **Linguagem & Build**      | Kotlin 2.1+ / Gradle Kotlin DSL (`.kts`) + `libs.versions.toml` | Suporte nativo ao plugin `org.jetbrains.kotlin.plugin.compose` e builds determinísticos.       |
 | **UI & Design System**     | Jetpack Compose + Material 3 (`androidx.compose.material3`)     | Construção declarativa, alta performance e suporte nativo a acessibilidade (`semantics`).      |
 | **Navegação**              | Navigation Compose (`androidx.navigation:navigation-compose`)   | Navegação type-safe com `@Serializable` e suporte nativo ao botão Voltar do sistema.           |
