@@ -11,6 +11,24 @@ import android.app.Notification
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
+internal fun resolvePushNotificationTitle(
+    dataTitle: String?,
+    notificationTitle: String?
+): String {
+    return (dataTitle?.takeIf { it.isNotBlank() }
+        ?: notificationTitle?.takeIf { it.isNotBlank() }
+        ?: "EditalRadar").take(90)
+}
+
+internal fun resolvePushNotificationBody(
+    dataBody: String?,
+    notificationBody: String?
+): String {
+    return (dataBody?.takeIf { it.isNotBlank() }
+        ?: notificationBody?.takeIf { it.isNotBlank() }
+        ?: "Há uma nova atualização no seu acompanhamento.").take(350)
+}
+
 class EditalRadarMessagingService : FirebaseMessagingService() {
     companion object {
         private const val CHANNEL_ID = "editalradar_updates"
@@ -29,11 +47,8 @@ class EditalRadarMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
         val data = message.data
-        val title = (data["title"] ?: message.notification?.title ?: "EditalRadar")
-            .take(90)
-        val body = (data["body"] ?: message.notification?.body
-            ?: "Há uma nova atualização no seu acompanhamento.")
-            .take(350)
+        val title = resolvePushNotificationTitle(data["title"], message.notification?.title)
+        val body = resolvePushNotificationBody(data["body"], message.notification?.body)
         val destination = data["url"] ?: "/"
         showPushNotification(title, body, destination)
     }
@@ -73,7 +88,7 @@ class EditalRadarMessagingService : FirebaseMessagingService() {
         }
         val notification = builder
             .setSmallIcon(R.drawable.ic_stat_editalradar)
-            .setContentTitle(title.ifBlank { "EditalRadar" })
+            .setContentTitle(title)
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
             .setContentIntent(pendingIntent)
