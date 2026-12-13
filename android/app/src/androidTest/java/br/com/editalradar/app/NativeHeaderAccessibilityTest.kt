@@ -1,5 +1,8 @@
 package br.com.editalradar.app
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,9 +33,10 @@ class NativeHeaderAccessibilityTest {
 
         val statusNode =
             composeRule.onNodeWithContentDescription(
-                "Estado atual: Sem conexão. O conteúdo salvo continua disponível.",
+                "Estado atual: Sem conexão. O conteúdo salvo continua disponível. Toque para tentar novamente.",
             )
         statusNode.assertIsDisplayed()
+        statusNode.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         statusNode.performClick()
 
         assertEquals(1, retryCount)
