@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,7 +79,9 @@ internal fun EditalRadarNativeHeader(
                                 .clickable(onClick = onRetry)
                                 .semantics {
                                     role = Role.Button
-                                    contentDescription = "Estado atual: ${state.statusText}. Toque para tentar novamente."
+                                    contentDescription =
+                                        "Estado atual: ${state.statusText}. " +
+                                        "Toque para tentar novamente."
                                 }.padding(
                                     horizontal = 16.dp,
                                     vertical = 10.dp,
