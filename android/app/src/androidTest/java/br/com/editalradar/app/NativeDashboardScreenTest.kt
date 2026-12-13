@@ -61,6 +61,20 @@ class NativeDashboardScreenTest {
     }
 
     @Test
+    fun displayedCompletedTaskCountNeverExceedsTotalTasks() {
+        composeRule.setContent {
+            NativeDashboardScreen(
+                summary = NativeDashboardSummary(completedTasks = 9, totalTasks = 4),
+                onOpenContests = {},
+                onOpenStudy = {},
+                onOpenFavorites = {},
+            )
+        }
+
+        composeRule.onNodeWithText("4 de 4 tarefas concluídas").assertIsDisplayed()
+    }
+
+    @Test
     fun emptyMilestoneStateIsExplicitAndProgressIsBounded() {
         assertEquals(0, NativeDashboardSummary(totalTasks = 0).taskProgressPercent)
         assertEquals(100, NativeDashboardSummary(completedTasks = 9, totalTasks = 4).taskProgressPercent)
