@@ -136,6 +136,65 @@ class NativeStudyVideoLessonsScreenTest {
     }
 
     @Test
+    fun retriesRemoteCatalogAfterInitialLoadFailure() {
+        var catalogCalls = 0
+        val repository =
+            object : StudyVideoLessonsRepository {
+                override suspend fun getLessons(): List<NativeVideoLesson> {
+                    catalogCalls += 1
+                    if (catalogCalls == 1) {
+                        throw IllegalStateException("Falha temporária ao carregar videoaulas.")
+                    }
+                    return listOf(
+                        NativeVideoLesson(
+                            id = "retried-lesson",
+                            title = "Aula recuperada após nova tentativa",
+                            subject = "Direito Penal",
+                            topic = "Crimes contra a administração",
+                            channel = "Canal de concursos",
+                            videoId = "abcdefghijk",
+                        ),
+                    )
+                }
+
+                override suspend fun getProgress() = emptyList<NativeVideoLessonProgress>()
+
+                override suspend fun saveProgress(
+                    videoId: String,
+                    watched: Boolean?,
+                    opened: Boolean,
+                    lastPositionSeconds: Int?,
+                ) = Unit
+
+                override suspend fun searchLessons(
+                    query: String,
+                    subject: String?,
+                    board: String?,
+                ) = emptyList<NativeVideoLesson>()
+            }
+
+        composeRule.setContent {
+            NativeStudyVideoLessonsScreen(
+                userId = "video-lessons-retry-test-user",
+                repository = repository,
+                onBack = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Falha temporária ao carregar videoaulas.").assertIsDisplayed()
+        composeRule.onNodeWithText("Tentar novamente").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule
+                .onAllNodesWithText("Aula recuperada após nova tentativa")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        assertTrue(catalogCalls == 2)
+        composeRule.onNodeWithText("Falha temporária ao carregar videoaulas.").assertDoesNotExist()
+    }
+
+    @Test
     fun detectsYouTubeBotVerificationInsteadOfTreatingEmbedLoadAsPlayback() {
         assertTrue(isYouTubeBotVerificationRequired("true"))
         assertFalse(isYouTubeBotVerificationRequired("false"))
