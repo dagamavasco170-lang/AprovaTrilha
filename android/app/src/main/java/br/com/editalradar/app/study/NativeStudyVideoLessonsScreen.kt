@@ -61,8 +61,18 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.WebViewMediaIntegrityApiStatusConfig
 import br.com.editalradar.app.YouTubeEmbedNavigationPolicy
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
+
+internal suspend fun <T> runCatchingCancellable(block: suspend () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Throwable) {
+        Result.failure(error)
+    }
 
 private const val YOUTUBE_WEBVIEW_LOG_TAG = "EditalRadarYouTube"
 internal const val YOUTUBE_ANDROID_APP_REFERRER = "https://br.com.editalradar.app/"
@@ -166,7 +176,7 @@ fun NativeStudyVideoLessonsScreen(
     LaunchedEffect(repository, userId) {
         if (repository == null) return@LaunchedEffect
         isLoadingCatalog = true
-        runCatching { repository.getLessons() }
+        runCatchingCancellable { repository.getLessons() }
             .onSuccess { remoteLessons ->
                 if (remoteLessons.isNotEmpty()) {
                     lessons =
@@ -182,7 +192,7 @@ fun NativeStudyVideoLessonsScreen(
                         }
                 }
             }.onFailure { remoteError = it.message ?: "Não foi possível carregar o catálogo." }
-        runCatching { repository.getProgress() }
+        runCatchingCancellable { repository.getProgress() }
             .onSuccess { progress ->
                 val watchedVideoIds = progress.filter { it.watched }.map { it.videoId }.toSet()
                 watchedIds = lessons.filter { it.videoId in watchedVideoIds }.map { it.id }.toSet()
@@ -226,7 +236,7 @@ fun NativeStudyVideoLessonsScreen(
         coroutineScope.launch {
             val videoId = lessons.firstOrNull { it.id == lessonId }?.videoId
             if (videoId != null) {
-                runCatching { repository?.saveProgress(videoId, watched = lessonId in updated) }
+                runCatchingCancellable { repository?.saveProgress(videoId, watched = lessonId in updated) }
                     .onFailure { remoteError = it.message ?: "O progresso será mantido neste dispositivo." }
             }
         }
@@ -370,7 +380,7 @@ fun NativeStudyVideoLessonsScreen(
                             onClick = {
                                 coroutineScope.launch {
                                     isSearching = true
-                                    runCatching { repository.searchLessons(searchQuery) }
+                                    runCatchingCancellable { repository.searchLessons(searchQuery) }
                                         .onSuccess { results ->
                                             val mapped =
                                                 results.map { lesson ->
@@ -427,7 +437,7 @@ fun NativeStudyVideoLessonsScreen(
                                 lastLessonId = lesson.id
                                 preferences.edit().putString(lastLessonKey, lesson.id).apply()
                                 coroutineScope.launch {
-                                    runCatching { repository?.saveProgress(lesson.videoId, opened = true) }
+                                    runCatchingCancellable { repository?.saveProgress(lesson.videoId, opened = true) }
                                         .onFailure { remoteError = it.message ?: "A abertura não foi sincronizada." }
                                 }
                             },
