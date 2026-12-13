@@ -76,6 +76,17 @@ import java.io.FileInputStream
 import java.util.UUID
 import org.json.JSONObject
 
+internal fun shouldReportTrustedTopLevelSslFailure(
+    isMainWebView: Boolean,
+    currentUrl: String?,
+    failedUrl: String?,
+    isTrustedAppUrl: Boolean,
+): Boolean =
+    isMainWebView &&
+        isTrustedAppUrl &&
+        !failedUrl.isNullOrBlank() &&
+        failedUrl == currentUrl
+
 class MainActivity : ComponentActivity() {
     companion object {
         private const val HOME_URL = "https://dagamavasco170-lang.github.io/editalradar/"
@@ -827,12 +838,29 @@ class MainActivity : ComponentActivity() {
                 // Nunca permite ignorar certificado inválido ou conexão TLS adulterada.
                 handler?.cancel()
                 val failedUrl = error?.url
-                if (view === webView && !failedUrl.isNullOrBlank() && failedUrl == view?.url) {
+                val isTrustedAppUrl = failedUrl?.let { url ->
+                    runCatching { isInternalAppUrl(Uri.parse(url)) }.getOrDefault(false)
+                } == true
+                if (
+                    shouldReportTrustedTopLevelSslFailure(
+                        isMainWebView = view === webView,
+                        currentUrl = view?.url,
+                        failedUrl = failedUrl,
+                        isTrustedAppUrl = isTrustedAppUrl,
+                    )
+                ) {
                     nativeHeaderState.pageLoadProgress = 100
                     nativeHeaderState.isPageLoading = false
+                    dispatchWebDiagnostic(
+                        "error",
+                        "android_webview_ssl_error",
+                        "SSL certificate validation failed; connection blocked",
+                    )
+                    setStatusWarning(
+                        "Não foi possível estabelecer uma conexão segura. Tente novamente mais tarde.",
+                        severe = true,
+                    )
                 }
-                dispatchWebDiagnostic("error", "android_webview_ssl_error", "SSL certificate validation failed; connection blocked")
-                setStatusWarning("Não foi possível estabelecer uma conexão segura. Tente novamente mais tarde.", severe = true)
             }
 
             @android.annotation.TargetApi(Build.VERSION_CODES.O)
