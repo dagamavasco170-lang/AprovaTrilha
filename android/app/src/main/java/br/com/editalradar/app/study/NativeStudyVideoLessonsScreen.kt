@@ -513,15 +513,6 @@ fun NativeStudyVideoLessonsScreen(
                 }
             }
 
-            if (filteredLessons.isEmpty()) {
-                item(key = "video-no-results") {
-                    Text(
-                        text = "Nenhuma aula encontrada para esse filtro.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(12.dp),
-                    )
-                }
-            }
         }
     }
 }
