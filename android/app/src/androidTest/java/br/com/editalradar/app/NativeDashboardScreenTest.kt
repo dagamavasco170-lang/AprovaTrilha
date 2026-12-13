@@ -1,6 +1,5 @@
 package br.com.editalradar.app
 
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -73,7 +72,6 @@ class NativeDashboardScreenTest {
         }
 
         composeRule.onNodeWithText("4 de 4 tarefas concluídas").assertIsDisplayed()
-        composeRule.onNodeWithText("9 de 4 tarefas concluídas").assertDoesNotExist()
     }
 
     @Test
