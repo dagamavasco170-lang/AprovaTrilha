@@ -37,30 +37,26 @@ test("Android gera uma versão única e crescente em cada push na main", () => {
   ]);
 });
 
-test(
-  "Android gera APK/AAB em cada push e publica release com assinatura pronta",
-  () => {
-    assertIncludes(androidWorkflow, [
-      "Upload build artifacts",
-      "Build verification APK when signing is not configured",
-      "Build permanently signed APK and AAB",
-      "release_ready:",
-      "needs.android-build.outputs.release_ready == 'true'",
-      "needs.android-smoke.result == 'success'",
-      "github.event_name == 'push'",
-      "uses: softprops/action-gh-release@v3",
-      "tag_name: android-v${{ needs.android-build.outputs." +
-        "version_name }}",
-      "github.event_name != 'pull_request'",
-      "id: freshness",
-      'core.setOutput("is_latest", String(isLatest))',
-      "make_latest: ${{ steps.freshness.outputs.is_latest }}",
-    ]);
-    assertExcludes(androidWorkflow, [
-      "needs.android-build.outputs.release_required == 'true'",
-    ]);
-  },
-);
+test("Android gera APK/AAB em cada push e publica release com assinatura pronta", () => {
+  assertIncludes(androidWorkflow, [
+    "Upload build artifacts",
+    "Build verification APK when signing is not configured",
+    "Build permanently signed APK and AAB",
+    "release_ready:",
+    "needs.android-build.outputs.release_ready == 'true'",
+    "needs.android-smoke.result == 'success'",
+    "github.event_name == 'push'",
+    "uses: softprops/action-gh-release@v3",
+    "tag_name: android-v${{ needs.android-build.outputs." + "version_name }}",
+    "github.event_name != 'pull_request'",
+    "id: freshness",
+    'core.setOutput("is_latest", String(isLatest))',
+    "make_latest: ${{ steps.freshness.outputs.is_latest }}",
+  ]);
+  assertExcludes(androidWorkflow, [
+    "needs.android-build.outputs.release_required == 'true'",
+  ]);
+});
 
 test("Vercel é validada automaticamente em cada push na main", () => {
   assertIncludes(webWorkflow, [
@@ -72,17 +68,15 @@ test("Vercel é validada automaticamente em cada push na main", () => {
     "npx playwright test e2e/version.spec.js",
     "curl --fail --location --connect-timeout 10",
   ]);
-  assertExcludes(webWorkflow, [
-    "Verificar produção na Vercel (opcional)",
-  ]);
+  assertExcludes(webWorkflow, ["Verificar produção na Vercel (opcional)"]);
 });
 
 test("release smoke autentica a API sem expor token em URLs", () => {
   assertIncludes(androidWorkflow, ["GH_TOKEN: ${{ github.token }}"]);
   assertIncludes(androidSmokeScript, [
-    ": \"${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases " +
-      "no smoke de atualização}\"",
-    "--header \"Authorization: Bearer ${GH_TOKEN}\"",
-    "--header \"Accept: application/vnd.github+json\"",
+    ': "${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases ' +
+      'no smoke de atualização}"',
+    '--header "Authorization: Bearer ${GH_TOKEN}"',
+    '--header "Accept: application/vnd.github+json"',
   ]);
 });
