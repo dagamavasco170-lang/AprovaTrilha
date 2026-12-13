@@ -33,7 +33,8 @@ class NativeHeaderAccessibilityTest {
 
         val statusNode =
             composeRule.onNodeWithContentDescription(
-                "Estado atual: Sem conexão. O conteúdo salvo continua disponível. Toque para tentar novamente.",
+                "Estado atual: Sem conexão. O conteúdo salvo continua disponível. " +
+                    "Toque para tentar novamente.",
             )
         statusNode.assertIsDisplayed()
         statusNode.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
