@@ -14,7 +14,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.WebViewMediaIntegrityApiStatusConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -188,6 +191,23 @@ class NativeStudyVideoLessonsScreenTest {
                 webView.destroy()
             }
         }
+    }
+
+    @Test
+    fun propagatesCoroutineCancellationInsteadOfReturningFailure() {
+        val cancellation = CancellationException("Video lesson screen was disposed")
+
+        val thrown =
+            try {
+                runBlocking {
+                    runCatchingCancellable { throw cancellation }
+                }
+                null
+            } catch (error: CancellationException) {
+                error
+            }
+
+        assertSame(cancellation, thrown)
     }
 
     @Test
