@@ -37,6 +37,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -171,12 +172,15 @@ fun NativeStudyVideoLessonsScreen(
     var isLoadingCatalog by remember { mutableStateOf(repository != null) }
     var isSearching by remember { mutableStateOf(false) }
     var remoteError by remember { mutableStateOf<String?>(null) }
+    var canRetryRemoteData by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
-    LaunchedEffect(repository, userId) {
-        if (repository == null) return@LaunchedEffect
+    suspend fun refreshRemoteData() {
+        val activeRepository = repository ?: return
         isLoadingCatalog = true
-        runCatchingCancellable { repository.getLessons() }
+        remoteError = null
+        canRetryRemoteData = false
+        runCatchingCancellable { activeRepository.getLessons() }
             .onSuccess { remoteLessons ->
                 if (remoteLessons.isNotEmpty()) {
                     lessons =
@@ -191,16 +195,24 @@ fun NativeStudyVideoLessonsScreen(
                             )
                         }
                 }
-            }.onFailure { remoteError = it.message ?: "Não foi possível carregar o catálogo." }
-        runCatchingCancellable { repository.getProgress() }
+            }.onFailure {
+                remoteError = it.message ?: "Não foi possível carregar o catálogo."
+                canRetryRemoteData = true
+            }
+        runCatchingCancellable { activeRepository.getProgress() }
             .onSuccess { progress ->
                 val watchedVideoIds = progress.filter { it.watched }.map { it.videoId }.toSet()
                 watchedIds = lessons.filter { it.videoId in watchedVideoIds }.map { it.id }.toSet()
                 preferences.edit().putStringSet(progressKey, watchedIds.toMutableSet()).apply()
             }.onFailure {
                 remoteError = it.message ?: "Não foi possível sincronizar o progresso."
+                canRetryRemoteData = true
             }
         isLoadingCatalog = false
+    }
+
+    LaunchedEffect(repository, userId) {
+        refreshRemoteData()
     }
     val lastLessonKey = "last:$progressKey"
     var lastLessonId by remember(progressKey) {
@@ -395,7 +407,11 @@ fun NativeStudyVideoLessonsScreen(
                                                 }
                                             lessons = (lessons + mapped).distinctBy { it.videoId }
                                             remoteError = null
-                                        }.onFailure { remoteError = it.message ?: "Busca indisponível." }
+                                            canRetryRemoteData = false
+                                        }.onFailure {
+                                            remoteError = it.message ?: "Busca indisponível."
+                                            canRetryRemoteData = false
+                                        }
                                     isSearching = false
                                 }
                             },
@@ -407,11 +423,21 @@ fun NativeStudyVideoLessonsScreen(
                     }
                     if (isLoadingCatalog) Text("Carregando catálogo...")
                     remoteError?.let { message ->
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            if (repository != null && canRetryRemoteData) {
+                                OutlinedButton(
+                                    onClick = { coroutineScope.launch { refreshRemoteData() } },
+                                    enabled = !isLoadingCatalog,
+                                ) {
+                                    Text(if (isLoadingCatalog) "Atualizando..." else "Tentar novamente")
+                                }
+                            }
+                        }
                     }
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
