@@ -427,6 +427,39 @@ fun NativeStudyVideoLessonsScreen(
                 }
             }
 
+            if (filteredLessons.isEmpty()) {
+                item(key = "video-no-results") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = "Nenhuma aula encontrada",
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "Tente outro termo ou selecione outra disciplina.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(
+                                onClick = {
+                                    searchQuery = ""
+                                    selectedSubject = "Todas"
+                                },
+                            ) {
+                                Text("Limpar filtros")
+                            }
+                        }
+                    }
+                }
+            }
+
             items(filteredLessons, key = { it.id }) { lesson ->
                 Card(
                     modifier =
