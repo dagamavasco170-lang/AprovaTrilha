@@ -10,7 +10,8 @@
 Atualmente, o cliente Android do **EditalRadar** atua como um wrapper híbrido em torno do PWA (`src/`, `public/`, `index.html`), utilizando `WebView` e pontes `@JavascriptInterface` para autenticação, notificações push (FCM) e abertura de editais. Embora funcional para entrega inicial, essa abordagem impõe limitações de fluidez, consumo de memória, navegação nativa e ciclo de vida.
 
 ### Objetivos Principais
-1. **Experiência 100% Nativa:** Substituir a `WebView` principal por interfaces declarativas em **Jetpack Compose (Material 3)** com suporte completo a *Edge-to-Edge*, *Predictive Back* e temas claro/escuro.
+
+1. **Experiência 100% Nativa:** Substituir a `WebView` principal por interfaces declarativas em **Jetpack Compose (Material 3)** com suporte completo a _Edge-to-Edge_, _Predictive Back_ e temas claro/escuro.
 2. **Paridade Funcional e Regras de Negócio:** Preservar integralmente as regras do EditalRadar:
    - Validação estrita de origem oficial (domínios `.gov.br`, diários oficiais, bancas examinadoras) e links **HTTPS** obrigatórios.
    - Respeito à **Política de Transcrição Fiel do PDF Oficial**, hashes de integridade, nota mínima de qualidade (`90/100`) e licenciamento `CC BY-SA`.
@@ -88,12 +89,14 @@ android/
 A migração deve ser executada de forma incremental para que o app permaneça compilável e publicável em todas as etapas.
 
 ### Fase 1: Preparação do Build e Fundação Compose
+
 - [ ] Migrar arquivos Gradle de Groovy (`.gradle`) para Kotlin DSL (`.gradle.kts`) e centralizar dependências em `gradle/libs.versions.toml`.
 - [ ] Habilitar o plugin `org.jetbrains.kotlin.plugin.compose` e configurar `buildFeatures { compose = true }`.
 - [ ] Configurar `MainActivity.kt` com `enableEdgeToEdge()` e tema Material 3 (`ui/theme/`), mantendo inicialmente a `WebView` encapsulada em um composable `LegacyWebViewScreen` apenas como fallback temporário durante a transição.
 - [ ] Preservar configurações de assinatura (`signingConfigs`) documentadas em `ANDROID_SIGNING.md` e segredos via variáveis de ambiente / `local.properties`.
 
 ### Fase 2: Camada de Dados, Autenticação e Segurança
+
 - [ ] Configurar o cliente **Supabase-kt** apontando para a mesma instância utilizada pelo PWA (`SUPABASE_URL` e `SUPABASE_ANON_KEY` injetados via `BuildConfig`).
 - [ ] Implementar autenticação nativa (E-mail/Senha e OAuth/Deep Link `editalradar://login-callback` no `AndroidManifest.xml`), substituindo o compartilhamento de sessão via `@JavascriptInterface`.
 - [ ] Criar `UrlSecurityValidator`:
@@ -102,6 +105,7 @@ A migração deve ser executada de forma incremental para que o app permaneça c
 - [ ] Implementar `SafeLogger` para garantir **zero vazamento** de tokens JWT, tokens FCM, e-mails ou dados sensíveis no Logcat em builds `release`.
 
 ### Fase 3: Núcleo do Radar de Editais (Telas Principais)
+
 - [ ] Implementar `RadarScreen` (lista paginada com `LazyColumn`, `PullToRefreshBox`, barra de busca com debounce e chips de filtro por estado/esfera/escolaridade/situação).
 - [ ] Implementar `EditalDetailScreen`:
   - Exibição estruturada de órgão, banca, vagas, remuneração, período de inscrição e cronograma.
@@ -110,20 +114,23 @@ A migração deve ser executada de forma incremental para que o app permaneça c
 - [ ] Configurar `Room` para salvar editais consultados e permitir leitura offline instantânea.
 
 ### Fase 4: Favoritos, Alertas Personalizados e FCM Nativo
+
 - [ ] Migrar `FirebaseMessagingService` para Kotlin idiomático:
-  - Criar canais de notificação (`NotificationChannel`) categorizados: *Novos Editais*, *Retificações e Resultados* e *Lembretes de Prazo*.
+  - Criar canais de notificação (`NotificationChannel`) categorizados: _Novos Editais_, _Retificações e Resultados_ e _Lembretes de Prazo_.
   - Registrar/atualizar o token FCM diretamente na tabela/RPC do Supabase associado ao `user_id` autenticado (eliminando a ponte `AndroidBridge.saveFcmToken`).
   - Tratar `PendingIntent` com deep link direto para a rota `EditalDetailRoute(editalId)` no Navigation Compose.
 - [ ] Solicitar permissão `Manifest.permission.POST_NOTIFICATIONS` de forma contextual no Android 13+ (API 33+) via `rememberLauncherForActivityResult`.
 - [ ] Implementar `FavoritosScreen` sincronizada com o banco Supabase para gerenciar concursos monitorados.
 
 ### Fase 5: Remoção Completa da `WebView` e Limpeza de Código Legado
+
 - [ ] Verificar paridade de 100% das jornadas críticas entre o PWA e o app Compose.
 - [ ] Remover `WebView`, `WebViewClient`, `WebChromeClient` e todas as classes com `@JavascriptInterface`.
 - [ ] Remover dependências obsoletas de assets web empacotados em `android/app/src/main/assets/` (caso existam) e limpar regras não utilizadas do `proguard-rules.pro`.
 - [ ] Validar `AndroidManifest.xml`: garantir `android:usesCleartextTraffic="false"` e remover permissões desnecessárias.
 
 ### Fase 6: Testes Automatizados, CI/CD e Rollout
+
 - [ ] Adicionar suíte de testes unitários para `UseCases`, `Repositories` e `ViewModels` (testando estados `Loading`, `Success`, `Empty` e `Error`).
 - [ ] Adicionar testes de UI em Compose (`createComposeRule()`) cobrindo:
   - Renderização da lista de editais e aplicação de filtros.
