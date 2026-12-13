@@ -30,32 +30,39 @@ import androidx.compose.ui.unit.dp
 internal class NativeHeaderState {
     var statusText by mutableStateOf("Preparando seu EditalRadar…")
     var statusTextColor by mutableStateOf(android.graphics.Color.WHITE)
-    var statusBackgroundColor by mutableStateOf(android.graphics.Color.rgb(24, 105, 87))
+    var statusBackgroundColor by mutableStateOf(
+        android.graphics.Color.rgb(24, 105, 87),
+    )
     var updateText by mutableStateOf("Atualizações")
     var updateEnabled by mutableStateOf(true)
     var updateDescription by mutableStateOf("Verificar atualizações do EditalRadar")
     var updateTextColor by mutableStateOf(android.graphics.Color.WHITE)
-    var updateBackgroundColor by mutableStateOf(android.graphics.Color.rgb(32, 75, 116))
+    var updateBackgroundColor by mutableStateOf(
+        android.graphics.Color.rgb(32, 75, 116),
+    )
     var pageLoadProgress by mutableStateOf(0)
     var isPageLoading by mutableStateOf(false)
-    var pageLoadIndicatorColor by mutableStateOf(android.graphics.Color.rgb(33, 151, 115))
+    var pageLoadIndicatorColor by mutableStateOf(
+        android.graphics.Color.rgb(33, 151, 115),
+    )
 }
 
+@Suppress("ktlint:standard:function-naming")
 @Composable
 internal fun EditalRadarNativeHeader(
     state: NativeHeaderState,
     onRetry: () -> Unit,
-    onUpdate: () -> Unit
+    onUpdate: () -> Unit,
 ) {
     MaterialTheme {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(state.statusBackgroundColor)
+            color = Color(state.statusBackgroundColor),
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = state.statusText,
@@ -70,22 +77,31 @@ internal fun EditalRadarNativeHeader(
                             .semantics {
                                 contentDescription = "Estado atual: ${state.statusText}"
                             }
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .padding(
+                                horizontal = 16.dp,
+                                vertical = 10.dp,
+                            ),
                     )
                     Button(
                         onClick = onUpdate,
                         enabled = state.updateEnabled,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(state.updateBackgroundColor),
-                            contentColor = Color(state.updateTextColor)
+                            contentColor = Color(state.updateTextColor),
                         ),
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .widthIn(min = 112.dp)
-                            .semantics { contentDescription = state.updateDescription }
-                            .padding(end = 4.dp)
+                            .semantics {
+                                contentDescription = state.updateDescription
+                            }
+                            .padding(end = 4.dp),
                     ) {
-                        Text(text = state.updateText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            text = state.updateText,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 if (state.isPageLoading) {
@@ -95,10 +111,12 @@ internal fun EditalRadarNativeHeader(
                         modifier = Modifier
                             .fillMaxWidth()
                             .semantics {
-                                contentDescription = "Carregando EditalRadar: $progressPercent%"
+                                contentDescription =
+                                    "Carregando EditalRadar: $progressPercent%"
                             },
                         color = Color(state.pageLoadIndicatorColor),
-                        trackColor = Color(state.statusBackgroundColor).copy(alpha = 0.22f)
+                        trackColor = Color(state.statusBackgroundColor)
+                            .copy(alpha = 0.22f),
                     )
                 }
             }
