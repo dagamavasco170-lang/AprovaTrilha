@@ -70,6 +70,10 @@ jobs:
           fi
           npx --yes prettier@3.5.3 --check "${files[@]}"
 
+      - name: Print canonical Prettier formatting for Android release regression test
+        if: always()
+        run: npx --yes prettier@3.5.3 scripts/android-release-automation.node-test.mjs
+
       - name: Validate web manifests and XML formatting
         shell: bash
         run: |
