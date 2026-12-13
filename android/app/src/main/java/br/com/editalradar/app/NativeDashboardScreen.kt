@@ -122,7 +122,8 @@ internal fun NativeDashboardScreen(
                             Text(
                                 text =
                                     if (summary.totalTasks > 0) {
-                                        "${summary.completedTasks.coerceIn(0, summary.totalTasks)} de ${summary.totalTasks} tarefas concluídas"
+                                        "${summary.completedTasks.coerceIn(0, summary.totalTasks)} de " +
+                                            "${summary.totalTasks} tarefas concluídas"
                                     } else {
                                         "Organize suas próximas sessões na Área de Estudos."
                                     },
