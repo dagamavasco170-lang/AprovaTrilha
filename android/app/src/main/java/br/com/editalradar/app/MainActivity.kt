@@ -1703,9 +1703,27 @@ class MainActivity : ComponentActivity() {
         if (!handleAuthIntent(intent)) {
             val pushUrl = intent.getStringExtra(EXTRA_PUSH_URL)
             if (!pushUrl.isNullOrBlank() && ::webView.isInitialized) {
-                webView.loadUrl(resolvePushUrl(pushUrl))
+                openPushDestination(pushUrl)
             }
         }
+    }
+
+    private fun openPushDestination(pushUrl: String) {
+        nativeDashboardComposeView.visibility = View.GONE
+        nativeCatalogComposeView.visibility = View.GONE
+        nativeStudyComposeView.visibility = View.GONE
+        nativeStudyQuestionId.value = null
+        nativeStudyVideoLessonsVisible.value = false
+        nativeStudyVideoLessonsUserId.value = null
+        nativeContestDetail.value = null
+        nativeCatalogDetailLoading.value = false
+        pendingNativeCatalogDetailRequestId = null
+        pendingNativeCatalogDetailTimeout?.let(studyBridgeHandler::removeCallbacks)
+        pendingNativeCatalogDetailTimeout = null
+
+        webView.visibility = View.VISIBLE
+        webView.loadUrl(resolvePushUrl(pushUrl))
+        updateWebViewBackNavigation(webView.canGoBack())
     }
 
     private fun resolvePushUrl(value: String): String {
