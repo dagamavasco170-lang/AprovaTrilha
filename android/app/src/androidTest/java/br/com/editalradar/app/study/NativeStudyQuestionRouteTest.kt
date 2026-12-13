@@ -47,7 +47,9 @@ class NativeStudyQuestionRouteTest {
             gate.complete(sampleQuestion(originalPageImageUrl = "https://example.org/signed-page.jpg"))
         }
 
-        composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Enunciado oficial  sem normalizar.")
+            .assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Página original da prova").assertExists()
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("a. Alternativa A"))
         composeRule.onNodeWithText("a. Alternativa A").performClick()
@@ -63,6 +65,40 @@ class NativeStudyQuestionRouteTest {
         assertEquals(true, repository.recordedCorrect)
         assertEquals("exam_import", repository.recordedOrigin)
         assertEquals("server-attempt", repository.recordedAttemptId)
+    }
+
+    @Test
+    fun unavailableOriginalPageImageShowsReadableFallback() {
+        val repository =
+            FakeStudyQuestionRepository(
+                questionResult = {
+                    sampleQuestion(
+                        originalPageImageUrl = "file:///data/local/tmp/editalradar-missing-original-page.jpg",
+                    )
+                },
+            )
+
+        composeRule.setContent {
+            NativeStudyQuestionRoute(
+                questionId = 42L,
+                repository = repository,
+                onBack = {},
+            )
+        }
+
+        val fallbackNodes =
+            composeRule.onAllNodesWithText(
+                "Não foi possível carregar a imagem da página original.",
+            )
+        composeRule.waitUntil(5_000) {
+            fallbackNodes.fetchSemanticsNodes().isNotEmpty()
+        }
+        val fallbackNode =
+            composeRule.onNodeWithText(
+                "Não foi possível carregar a imagem da página original.",
+            )
+        fallbackNode.assertIsDisplayed()
+        composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
     }
 
     @Test
