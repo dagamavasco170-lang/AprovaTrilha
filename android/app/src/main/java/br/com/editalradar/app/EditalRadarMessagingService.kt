@@ -14,24 +14,22 @@ import com.google.firebase.messaging.RemoteMessage
 internal fun resolvePushNotificationTitle(
     dataTitle: String?,
     notificationTitle: String?,
-): String {
-    return (
+): String =
+    (
         dataTitle?.takeIf { it.isNotBlank() }
             ?: notificationTitle?.takeIf { it.isNotBlank() }
             ?: "EditalRadar"
     ).take(90)
-}
 
 internal fun resolvePushNotificationBody(
     dataBody: String?,
     notificationBody: String?,
-): String {
-    return (
+): String =
+    (
         dataBody?.takeIf { it.isNotBlank() }
             ?: notificationBody?.takeIf { it.isNotBlank() }
             ?: "Há uma nova atualização no seu acompanhamento."
     ).take(350)
-}
 
 class EditalRadarMessagingService : FirebaseMessagingService() {
     companion object {
