@@ -66,6 +66,38 @@ class NativeStudyQuestionRouteTest {
     }
 
     @Test
+    fun unavailableOriginalPageImageShowsReadableFallback() {
+        val repository =
+            FakeStudyQuestionRepository(
+                questionResult = {
+                    sampleQuestion(
+                        originalPageImageUrl = "file:///data/local/tmp/editalradar-missing-original-page.jpg",
+                    )
+                },
+            )
+
+        composeRule.setContent {
+            NativeStudyQuestionRoute(
+                questionId = 42L,
+                repository = repository,
+                onBack = {},
+            )
+        }
+
+        composeRule.waitUntil(5_000) {
+            composeRule
+                .onAllNodesWithText(
+                    "Não foi possível carregar a imagem da página original.",
+                ).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule
+            .onNodeWithText(
+                "Não foi possível carregar a imagem da página original.",
+            ).assertIsDisplayed()
+        composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
+    }
+
+    @Test
     fun failedProgressWriteCanRetryWithoutCheckingAnswerAgain() {
         val repository =
             FakeStudyQuestionRepository(
