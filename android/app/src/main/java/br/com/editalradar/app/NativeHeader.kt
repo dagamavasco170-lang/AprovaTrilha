@@ -75,8 +75,9 @@ internal fun EditalRadarNativeHeader(
                         modifier =
                             Modifier
                                 .weight(1f)
-                                .clickable(role = Role.Button, onClick = onRetry)
+                                .clickable(onClick = onRetry)
                                 .semantics {
+                                    role = Role.Button
                                     contentDescription =
                                         "Estado atual: ${state.statusText}. " +
                                             "Toque para tentar novamente."
