@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.webkit.WebSettingsCompat
@@ -43,6 +44,24 @@ class NativeStudyVideoLessonsScreenTest {
 
         composeRule.onAllNodesWithText("Classes de palavras para concursos").assertCountEquals(0)
         composeRule.onNodeWithText("Controle de constitucionalidade").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsEmptySearchStateAndAllowsClearingFilters() {
+        composeRule.setContent {
+            NativeStudyVideoLessonsScreen(
+                userId = "video-lessons-empty-search-test-user",
+                onBack = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Buscar assunto ou aula").performTextInput("assunto inexistente")
+        composeRule.onNodeWithText("Nenhuma aula encontrada").assertIsDisplayed()
+        composeRule.onNodeWithText("Tente outro termo ou selecione outra disciplina.").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Limpar filtros").performClick()
+        composeRule.onNodeWithText("Classes de palavras para concursos").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Nenhuma aula encontrada").assertCountEquals(0)
     }
 
     @Test
