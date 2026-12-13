@@ -8,7 +8,7 @@ class PushNotificationContentTest {
     fun fallsBackToNotificationTitleWhenDataTitleIsBlank() {
         assertEquals(
             "Atualização oficial",
-            resolvePushNotificationTitle(" ", "Atualização oficial")
+            resolvePushNotificationTitle(" ", "Atualização oficial"),
         )
     }
 
@@ -21,7 +21,7 @@ class PushNotificationContentTest {
     fun fallsBackToNotificationBodyWhenDataBodyIsBlank() {
         assertEquals(
             "Novo concurso disponível.",
-            resolvePushNotificationBody("  ", "Novo concurso disponível.")
+            resolvePushNotificationBody("  ", "Novo concurso disponível."),
         )
     }
 
@@ -29,7 +29,7 @@ class PushNotificationContentTest {
     fun fallsBackToDefaultBodyWhenBothBodiesAreBlank() {
         assertEquals(
             "Há uma nova atualização no seu acompanhamento.",
-            resolvePushNotificationBody("", null)
+            resolvePushNotificationBody("", null),
         )
     }
 
