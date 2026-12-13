@@ -59,6 +59,7 @@ class NativeContestCatalogScreenTest {
         }
 
         composeRule.onNodeWithText("Concursos").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Ocultar registros preliminares").assertIsDisplayed()
         composeRule.onNodeWithText("Auditor Fiscal").assertIsDisplayed()
         composeRule.onNodeWithText("Banco Central").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Abrir concurso: Auditor Fiscal").performClick()
