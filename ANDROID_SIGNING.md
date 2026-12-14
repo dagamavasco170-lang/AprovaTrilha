@@ -42,7 +42,6 @@ Abra o repositório EditalRadar e entre em **Settings → Secrets and variables 
 
 Não crie variáveis públicas para esses dados; use exclusivamente **Repository secrets**. Não envie nenhum desses valores nesta conversa.
 
-
 ### Configuração local opcional
 
 Para gerar uma versão assinada no computador, mantenha o arquivo JKS fora do repositório e adicione ao `android/local.properties` as propriedades abaixo. Esse arquivo é ignorado pelo Git:
