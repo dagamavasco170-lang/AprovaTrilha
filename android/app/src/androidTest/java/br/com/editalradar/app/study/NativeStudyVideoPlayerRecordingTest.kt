@@ -112,15 +112,17 @@ class NativeStudyVideoPlayerRecordingTest {
         // Exercise the real Activity composition and navigation instead of
         // replacing the root with an isolated ComposeView.
         composeRule.waitUntil(30_000) {
-            val readyField = MainActivity::class.java.getDeclaredField("webPageReady").apply {
-                isAccessible = true
-            }
+            val readyField =
+                MainActivity::class.java.getDeclaredField("webPageReady").apply {
+                    isAccessible = true
+                }
             readyField.getBoolean(composeRule.activity)
         }
         composeRule.activity.runOnUiThread {
-            val showVideoLessons = MainActivity::class.java
-                .getDeclaredMethod("showNativeStudyVideoLessons", String::class.java)
-                .apply { isAccessible = true }
+            val showVideoLessons =
+                MainActivity::class.java
+                    .getDeclaredMethod("showNativeStudyVideoLessons", String::class.java)
+                    .apply { isAccessible = true }
             showVideoLessons.invoke(composeRule.activity, "video-lessons-recording-test-user")
         }
         composeRule.waitForIdle()
