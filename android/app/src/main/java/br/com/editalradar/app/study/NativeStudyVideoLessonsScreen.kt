@@ -601,7 +601,6 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
 
     DisposableEffect(webView, lesson.videoId, lesson.title) {
         webView.setBackgroundColor(Color.BLACK)
-        webView.clipToOutline = true
         configureYouTubeWebViewSettings(webView)
         webView.getSettings().setAllowContentAccess(false)
         webView.webViewClient =
@@ -896,6 +895,7 @@ internal fun youtubeEmbedUrl(videoId: String): String? {
 internal fun youtubeEmbedHeaders(): Map<String, String> = mapOf("Referer" to YOUTUBE_ANDROID_APP_REFERRER)
 
 internal fun configureYouTubeWebViewSettings(webView: WebView) {
+    webView.clipToOutline = true
     configureYouTubeMediaIntegrity(webView)
     webView.settings.javaScriptEnabled = true
     webView.settings.domStorageEnabled = true
