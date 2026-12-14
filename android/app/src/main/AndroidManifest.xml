@@ -18,7 +18,6 @@
       </intent-filter>
     </activity>
     <activity android:name=".study.NativeYouTubePlayerActivity" android:exported="false" android:hardwareAccelerated="true" android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
-    <activity android:name=".study.NativeYouTubePlayerActivity" android:exported="false" android:hardwareAccelerated="true" android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
     <receiver android:name=".UpdateInstallReceiver" android:exported="false"/>
     <service android:name=".EditalRadarMessagingService" android:exported="false">
       <intent-filter>
