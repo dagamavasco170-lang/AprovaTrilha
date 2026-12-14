@@ -1,6 +1,5 @@
 package br.com.editalradar.app.study
 
-import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.compose.ui.test.assertCountEquals
@@ -227,7 +226,7 @@ class NativeStudyVideoLessonsScreenTest {
     }
 
     @Test
-    fun configuresWebViewForEmbeddedYouTubePlaybackWithoutEnablingFileAccess() {
+    fun keepsDefaultWebViewLayerForInlineYouTubeVideoWithoutEnablingFileAccess() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
 
@@ -237,7 +236,7 @@ class NativeStudyVideoLessonsScreenTest {
             val webView = WebView(context)
             try {
                 configureYouTubeWebViewSettings(webView)
-                assertTrue(webView.layerType == View.LAYER_TYPE_HARDWARE)
+                assertTrue(webView.layerType == WebView.LAYER_TYPE_NONE)
                 assertTrue(webView.settings.javaScriptEnabled)
                 assertTrue(webView.settings.domStorageEnabled)
                 assertFalse(webView.settings.mediaPlaybackRequiresUserGesture)
