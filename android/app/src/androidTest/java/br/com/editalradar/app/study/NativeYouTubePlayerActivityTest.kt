@@ -59,7 +59,7 @@ class NativeYouTubePlayerActivityTest {
     }
 
     @Test
-    fun recreatesWebViewWhenRendererTerminatesAndRetryIsPressed() {
+    fun recreatesWebViewAfterRendererGoneHandlerIsInvokedAndRetryIsPressed() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val intent =
             NativeYouTubePlayerActivity.createIntent(
@@ -78,6 +78,7 @@ class NativeYouTubePlayerActivityTest {
                     findWebView(activity.window.decorView)
                         ?: error("A WebView inicial não foi criada.")
 
+                // Exercise the recovery handler directly; this does not crash Chromium's renderer.
                 activity.handleRendererGone(failedPlayer)
 
                 assertTrue(
