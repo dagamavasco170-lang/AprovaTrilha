@@ -297,94 +297,90 @@ fun NativeStudyVideoLessonsScreen(
             color = MaterialTheme.colorScheme.primary,
         )
 
+        if (selectedLesson != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                NativeYouTubePlayer(lesson = selectedLesson)
+                Text(
+                    text = selectedLesson.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "${selectedLesson.subject} • ${selectedLesson.topic}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "Canal: ${selectedLesson.channel}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text =
+                        "Se o YouTube solicitar login ou uma verificação, ou o player não carregar, " +
+                            "abra esta aula diretamente no YouTube.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(
+                    onClick = {
+                        uriHandler.openUri(
+                            "https://www.youtube.com/watch?v=" + selectedLesson.videoId,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Abrir esta aula no YouTube")
+                }
+                Button(
+                    onClick = { toggleWatched(selectedLesson.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        if (selectedLesson.id in watchedIds) {
+                            "Desmarcar aula concluída"
+                        } else {
+                            "Marcar aula como concluída"
+                        },
+                    )
+                }
+            }
+        } else {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = "Escolha uma aula para começar",
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "O player será exibido nesta tela.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (lastLesson != null) {
+                        Button(
+                            onClick = { selectedLessonId = lastLesson.id },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Continuar última aula: ${lastLesson.title}")
+                        }
+                    }
+                }
+            }
+        }
+
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (selectedLesson != null) {
-                item(key = "selected-video-${selectedLesson.videoId}-${selectedLesson.title}") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NativeYouTubePlayer(lesson = selectedLesson)
-                        Text(
-                            text = selectedLesson.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = "${selectedLesson.subject} • ${selectedLesson.topic}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = "Canal: ${selectedLesson.channel}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text =
-                                "Se o YouTube solicitar login ou uma verificação, ou o player não carregar, " +
-                                    "abra esta aula diretamente no YouTube.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        TextButton(
-                            onClick = {
-                                uriHandler.openUri(
-                                    "https://www.youtube.com/watch?v=" + selectedLesson.videoId,
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("Abrir esta aula no YouTube")
-                        }
-                        Button(
-                            onClick = { toggleWatched(selectedLesson.id) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                if (selectedLesson.id in watchedIds) {
-                                    "Desmarcar aula concluída"
-                                } else {
-                                    "Marcar aula como concluída"
-                                },
-                            )
-                        }
-                    }
-                }
-            } else {
-                item(key = "video-empty-state") {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = "Escolha uma aula para começar",
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = "O player será exibido nesta tela.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            if (lastLesson != null) {
-                                Button(
-                                    onClick = { selectedLessonId = lastLesson.id },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text("Continuar última aula: ${lastLesson.title}")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             item(key = "video-filters") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
