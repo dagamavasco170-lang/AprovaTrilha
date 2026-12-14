@@ -2,7 +2,6 @@ package br.com.editalradar.app.study
 
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Rect
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
