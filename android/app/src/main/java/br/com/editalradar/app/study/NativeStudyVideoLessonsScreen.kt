@@ -894,6 +894,7 @@ internal fun youtubeEmbedHeaders(): Map<String, String> = mapOf("Referer" to YOU
 
 internal fun configureYouTubeWebViewSettings(webView: WebView) {
     configureYouTubeMediaIntegrity(webView)
+    webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
     webView.settings.javaScriptEnabled = true
     webView.settings.domStorageEnabled = true
     webView.settings.mediaPlaybackRequiresUserGesture = false
