@@ -73,11 +73,13 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
     private var loadMonitor: Runnable? = null
     private var videoId = ""
     private var videoTitle = ""
+    private var videoSubtitle = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         videoId = intent.getStringExtra(EXTRA_VIDEO_ID).orEmpty()
         videoTitle = intent.getStringExtra(EXTRA_VIDEO_TITLE).orEmpty()
+        videoSubtitle = listOf(intent.getStringExtra(EXTRA_VIDEO_SUBJECT), intent.getStringExtra(EXTRA_VIDEO_TOPIC), intent.getStringExtra(EXTRA_VIDEO_CHANNEL)).filterNotNull().filter(String::isNotBlank).joinToString(" • ")
         if (youtubeEmbedUrl(videoId) == null) {
             Log.w(PLAYER_LOG_TAG, "Rejected invalid YouTube video identifier")
             finish()
@@ -151,16 +153,29 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                 setOnClickListener { finish() }
             }
         header.addView(backButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val titleColumn =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(8), 0, 0, 0)
+            }
         val title =
             TextView(this).apply {
                 text = videoTitle.ifBlank { "Videoaula" }
                 textSize = 18f
                 maxLines = 2
                 setTextColor(Color.WHITE)
-                setPadding(dp(8), 0, 0, 0)
             }
+        titleColumn.addView(title)
+        val subtitle =
+            TextView(this).apply {
+                text = videoSubtitle
+                textSize = 12f
+                maxLines = 2
+                setTextColor(Color.LTGRAY)
+            }
+        titleColumn.addView(subtitle)
         header.addView(
-            title,
+            titleColumn,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
         root.addView(
