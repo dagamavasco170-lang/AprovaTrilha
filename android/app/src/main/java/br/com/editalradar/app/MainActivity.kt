@@ -2,6 +2,8 @@
 
 package br.com.editalradar.app
 
+import br.com.editalradar.app.ui.theme.editalRadarTheme
+
 import android.Manifest
 import android.app.AlertDialog
 import android.app.Notification
