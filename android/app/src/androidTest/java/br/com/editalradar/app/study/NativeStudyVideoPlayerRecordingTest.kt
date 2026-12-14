@@ -1,5 +1,8 @@
 package br.com.editalradar.app.study
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Rect
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import br.com.editalradar.app.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -112,7 +116,7 @@ class NativeStudyVideoPlayerRecordingTest {
     }
 
     @Test
-    fun capturesSelectedVideoLessonPlayerForDiagnostics() {
+    fun capturesSelectedVideoLessonAndComparesInlineRenderingLayers() {
         // Exercise the real Activity composition and navigation instead of
         // replacing the root with an isolated ComposeView.
         composeRule.waitUntil(30_000) {
@@ -185,12 +189,36 @@ class NativeStudyVideoPlayerRecordingTest {
                 "urls=${webViewDiagnostics[0]}",
         )
 
-        // Keep the captured reference even if the UI detaches it after a player error.
+        // Allow the embed to settle; bot verification is reported rather than mistaken for playback.
         Thread.sleep(70_000)
-        val result = arrayOf<String?>(null)
+        val playbackState = inspectPlayerDom(webView!!)
+        Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=$playbackState")
+
+        // A/B the current default layer against the historical forced hardware layer
+        // on the same attached inline WebView, without changing the Compose hierarchy.
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        try {
+            applyLayerType(webView, View.LAYER_TYPE_NONE)
+            Thread.sleep(2_000)
+            captureRenderingSample(webView, instrumentation, "default-none")
+
+            applyLayerType(webView, View.LAYER_TYPE_HARDWARE)
+            Thread.sleep(3_000)
+            captureRenderingSample(webView, instrumentation, "forced-hardware")
+
+            applyLayerType(webView, View.LAYER_TYPE_NONE)
+            Thread.sleep(3_000)
+            captureRenderingSample(webView, instrumentation, "restored-default-none")
+        } finally {
+            applyLayerType(webView, View.LAYER_TYPE_NONE)
+        }
+    }
+
+    private fun inspectPlayerDom(webView: WebView): String {
+        val result = arrayOf("INSPECTION_TIMEOUT")
         val completed = CountDownLatch(1)
         composeRule.activity.runOnUiThread {
-            webView!!.evaluateJavascript(
+            webView.evaluateJavascript(
                 """
                 (function() {
                     var text = (document.body && document.body.innerText || '').toLowerCase();
@@ -201,23 +229,87 @@ class NativeStudyVideoPlayerRecordingTest {
                     var video = document.querySelector('video');
                     if (!player) return 'PLAYER_NOT_READY';
                     if (!video) return 'PLAYER_READY_NO_VIDEO';
-                    if (!video.paused && video.currentTime > 0 && video.readyState >= 2) {
-                        return 'PLAYING';
-                    }
-                    if (video.currentTime > 0) return 'VIDEO_BUFFERED_OR_PAUSED';
-                    return 'THUMBNAIL_OR_PAUSED';
+                    var quality = video.getVideoPlaybackQuality
+                        ? video.getVideoPlaybackQuality() : null;
+                    return JSON.stringify({
+                        state: !video.paused && video.currentTime > 0 && video.readyState >= 2
+                            ? 'PLAYING' : 'NOT_PLAYING',
+                        currentTime: video.currentTime,
+                        readyState: video.readyState,
+                        videoWidth: video.videoWidth,
+                        videoHeight: video.videoHeight,
+                        totalVideoFrames: quality ? quality.totalVideoFrames : null,
+                        droppedVideoFrames: quality ? quality.droppedVideoFrames : null
+                    });
                 })();
                 """.trimIndent(),
             ) {
-                result[0] = it
+                result[0] = it ?: "NULL_RESULT"
                 completed.countDown()
             }
         }
-        assertTrue(
-            "Timed out while inspecting YouTube player DOM",
-            completed.await(15, TimeUnit.SECONDS),
+        assertTrue("Timed out while inspecting YouTube player DOM", completed.await(15, TimeUnit.SECONDS))
+        return result[0]
+    }
+
+    private fun applyLayerType(
+        webView: WebView,
+        layerType: Int,
+    ) {
+        val completed = CountDownLatch(1)
+        composeRule.activity.runOnUiThread {
+            webView.setLayerType(layerType, null)
+            webView.invalidate()
+            completed.countDown()
+        }
+        assertTrue("Timed out while changing WebView layer type", completed.await(5, TimeUnit.SECONDS))
+    }
+
+    private fun captureRenderingSample(
+        webView: WebView,
+        instrumentation: android.app.Instrumentation,
+        mode: String,
+    ) {
+        val location = IntArray(2)
+        val dimensions = IntArray(2)
+        val layerType = IntArray(1)
+        val hardwareAccelerated = BooleanArray(1)
+        val layoutReady = CountDownLatch(1)
+        composeRule.activity.runOnUiThread {
+            webView.getLocationOnScreen(location)
+            dimensions[0] = webView.width
+            dimensions[1] = webView.height
+            layerType[0] = webView.layerType
+            hardwareAccelerated[0] = webView.isHardwareAccelerated
+            layoutReady.countDown()
+        }
+        assertTrue("Timed out while reading WebView geometry", layoutReady.await(5, TimeUnit.SECONDS))
+
+        val screenshot: Bitmap = instrumentation.uiAutomation.takeScreenshot()
+        val left = (location[0] + dimensions[0] / 4).coerceIn(0, screenshot.width - 1)
+        val top = (location[1] + dimensions[1] / 5).coerceIn(0, screenshot.height - 1)
+        val right = (location[0] + dimensions[0] * 3 / 4).coerceIn(left + 1, screenshot.width)
+        val bottom = (location[1] + dimensions[1] * 4 / 5).coerceIn(top + 1, screenshot.height)
+        var sampledPixels = 0
+        var nonBlackPixels = 0
+        for (y in top until bottom step 8) {
+            for (x in left until right step 8) {
+                val pixel = screenshot.getPixel(x, y)
+                sampledPixels++
+                if (Color.red(pixel) + Color.green(pixel) + Color.blue(pixel) > 72) {
+                    nonBlackPixels++
+                }
+            }
+        }
+        val ratio = if (sampledPixels == 0) 0.0 else nonBlackPixels.toDouble() / sampledPixels
+        Log.i(
+            "EditalRadarYouTube",
+            "INLINE_RENDER_SAMPLE mode=$mode layerType=${layerType[0]} " +
+                "hardwareAccelerated=${hardwareAccelerated[0]} " +
+                "view=${dimensions[0]}x${dimensions[1]} sampled=$sampledPixels " +
+                "nonBlack=$nonBlackPixels ratio=$ratio",
         )
-        Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=${result[0]}")
+        screenshot.recycle()
     }
 
     private fun collectWebViews(
