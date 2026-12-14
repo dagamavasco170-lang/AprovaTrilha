@@ -231,12 +231,13 @@ class NativeStudyVideoPlayerRecordingTest {
         )
         Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=${result[0]}")
     }
- 
+
     private fun findResumedPlayerActivity(): NativeYouTubePlayerActivity? {
         val activeActivity = arrayOfNulls<NativeYouTubePlayerActivity>(1)
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             activeActivity[0] =
-                ActivityLifecycleMonitorRegistry.getInstance()
+                ActivityLifecycleMonitorRegistry
+                    .getInstance()
                     .getActivitiesInStage(Stage.RESUMED)
                     .filterIsInstance<NativeYouTubePlayerActivity>()
                     .firstOrNull()
