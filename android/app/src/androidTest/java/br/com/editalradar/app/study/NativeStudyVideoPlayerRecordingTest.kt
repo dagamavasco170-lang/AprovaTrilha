@@ -4,7 +4,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebChromeClient
+import android.webkit.WebView
 import android.widget.FrameLayout
+import android.util.Log
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,6 +21,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
@@ -142,8 +146,48 @@ class NativeStudyVideoPlayerRecordingTest {
         }
         composeRule.onNodeWithText("Marcar aula como concluída").assertIsDisplayed()
 
-        // WebView rendering runs outside Compose's idling clock. The recording
-        // script waits for the WebViewClient onPageFinished log before tapping.
+        // Let the embedded player settle before classifying its actual DOM state.
         Thread.sleep(70_000)
+        val webView = findWebView(composeRule.activity.window.decorView)
+        assertNotNull("YouTube WebView was not attached to the Activity", webView)
+
+        val result = arrayOf<String?>(null)
+        val completed = CountDownLatch(1)
+        composeRule.activity.runOnUiThread {
+            webView!!.evaluateJavascript(
+                """
+                (function() {
+                    var text = (document.body && document.body.innerText || '').toLowerCase();
+                    if (text.includes('sign in to confirm') && text.includes('not a bot')) {
+                        return 'BOT_VERIFICATION';
+                    }
+                    var player = document.querySelector('.html5-video-player');
+                    var video = document.querySelector('video');
+                    if (!player) return 'PLAYER_NOT_READY';
+                    if (!video) return 'PLAYER_READY_NO_VIDEO';
+                    if (!video.paused && video.currentTime > 0 && video.readyState >= 2) {
+                        return 'PLAYING';
+                    }
+                    if (video.currentTime > 0) return 'VIDEO_BUFFERED_OR_PAUSED';
+                    return 'THUMBNAIL_OR_PAUSED';
+                })();
+                """.trimIndent(),
+            ) {
+                result[0] = it
+                completed.countDown()
+            }
+        }
+        assertTrue("Timed out while inspecting YouTube player DOM", completed.await(15, TimeUnit.SECONDS))
+        Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=${result[0]}")
+    }
+
+    private fun findWebView(view: View): WebView? {
+        if (view is WebView) return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                findWebView(view.getChildAt(index))?.let { return it }
+            }
+        }
+        return null
     }
 }
