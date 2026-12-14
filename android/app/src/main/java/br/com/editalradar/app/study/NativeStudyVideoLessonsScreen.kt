@@ -13,11 +13,11 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
-import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -680,7 +680,8 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                         "O player foi interrompido pelo Android. Reinicie a videoaula para continuar."
                     Log.e(
                         YOUTUBE_WEBVIEW_LOG_TAG,
-                        "YouTube renderer process gone: didCrash=${detail.didCrash()} video=${lesson.videoId}",
+                        "YouTube renderer process gone: didCrash=${detail.didCrash()} " +
+                            "video=${lesson.videoId}",
                     )
                     return true
                 }
