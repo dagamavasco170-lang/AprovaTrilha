@@ -25,7 +25,7 @@ const [
   ),
   readProjectFile("../public/sw.js"),
   readProjectFile("../src/styles.css"),
-  readProjectFile("../android/app/build.gradle"),
+  readProjectFile("../android/app/build.gradle.kts"),
   readProjectFile("../.github/workflows/android-release.yml"),
   readProjectFile(
     "../android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt",
@@ -39,6 +39,7 @@ const [
 ]);
 const [
   androidProjectGradle,
+  versionCatalog,
   androidApkWorkflow,
   androidReadme,
   androidSmokeScript,
@@ -54,7 +55,8 @@ const [
   questionAutomationScript,
   questionFactory,
 ] = await Promise.all([
-  readProjectFile("../android/build.gradle"),
+  readProjectFile("../android/build.gradle.kts"),
+  readProjectFile("../android/gradle/libs.versions.toml"),
   readProjectFile("../.github/workflows/android-apk.yml"),
   readProjectFile("../android/README.md"),
   readProjectFile("../scripts/android-emulator-smoke.sh"),
@@ -259,7 +261,7 @@ test("Android calcula versão patch e versionCode monotônicos automaticamente",
     .map((match) => match[1])
     .join("\n");
   assert.ok(releasePathFilters.includes("android/app/src"));
-  assert.ok(releasePathFilters.includes("android/app/build.gradle"));
+  assert.ok(releasePathFilters.includes("android/app/build.gradle.kts"));
   assert.ok(releasePathFilters.includes("android/gradle.properties"));
   assert.ok(
     releasePathFilters.includes("scripts/platform-resilience.node-test.mjs"),
@@ -284,15 +286,15 @@ test("mudanças compartilhadas do site e testes web não disparam publicação A
 });
 
 test("workflow Android calcula a versão no CI e docs apontam para versão estável", () => {
-  assert.match(androidWorkflow, /versionName\\s\+/);
-  assert.match(androidWorkflow, /versionCode\\s\+/);
+  assert.ok(androidWorkflow.includes(String.raw`versionName\s*=\s*`));
+  assert.ok(androidWorkflow.includes(String.raw`versionCode\s*=\s*`));
   assert.match(androidWorkflow, /code = version\[0\] \* 1_000_000/);
   assert.doesNotMatch(
     androidWorkflow,
     /Validate Android version against latest published release/,
   );
-  const baseVersion = androidGradle.match(/versionName ['"]([^'"]+)['"]/);
-  const baseCode = androidGradle.match(/versionCode ([0-9]+)/);
+  const baseVersion = androidGradle.match(/versionName = ["']([^"']+)["']/);
+  const baseCode = androidGradle.match(/versionCode = ([0-9]+)/);
   const stableRelease = androidReadme.match(
     /Versão estável publicada: ([0-9]+[.][0-9]+[.][0-9]+) [(]versionCode ([0-9]+)[)], release `android-v([0-9]+[.][0-9]+[.][0-9]+)`/,
   );
@@ -714,19 +716,21 @@ test("build web transpila sintaxe para WebView antiga do Android 10", () => {
 });
 
 test("Android 16 usa Kotlin compatível com CodeQL, Gradle 8.14 e target API 36", () => {
-  assert.match(androidGradle, /compileSdk 36/);
-  assert.match(androidGradle, /targetSdk 36/);
+  assert.match(androidGradle, /compileSdk = 36/);
+  assert.match(androidGradle, /targetSdk = 36/);
+  assert.match(versionCatalog, /agp = "8\.13\.2"/);
+  assert.match(versionCatalog, /kotlin = "2\.4\.21"/);
   assert.match(
     androidProjectGradle,
-    /com\.android\.application' version '8\.13\.2'/,
+    /alias\(libs\.plugins\.android\.application\) apply false/,
   );
   assert.match(
     androidProjectGradle,
-    /org\.jetbrains\.kotlin\.android' version '2\.4\.21'/,
+    /alias\(libs\.plugins\.kotlin\.android\) apply false/,
   );
   assert.match(
     androidProjectGradle,
-    /org\.jetbrains\.kotlin\.plugin\.compose' version '2\.4\.21'/,
+    /alias\(libs\.plugins\.kotlin\.compose\) apply false/,
   );
   assert.ok(androidWorkflow.includes("gradle-version: 8.14"));
   assert.ok(androidApkWorkflow.includes("gradle-version: 8.14"));
@@ -1069,10 +1073,10 @@ test("assinatura de distribuição usa apenas a chave permanente recebida pelo a
   assert.match(androidGradle, /ANDROID_RELEASE_KEY_PASSWORD/);
   assert.match(
     androidGradle,
-    /signingConfig signingConfigs\.getByName\('release'\)/,
+    /signingConfig = signingConfigs\.getByName\("release"\)/,
   );
-  const versionCode = androidGradle.match(/^\s*versionCode (\d+)$/m);
-  const versionName = androidGradle.match(/^\s*versionName ['"]([^'"]+)['"]$/m);
+  const versionCode = androidGradle.match(/^\s*versionCode = (\d+)$/m);
+  const versionName = androidGradle.match(/^\s*versionName = ["']([^"']+)["']$/m);
   assert.ok(
     versionCode && Number(versionCode[1]) > 0,
     "versionCode deve ser um inteiro positivo",
@@ -1081,10 +1085,14 @@ test("assinatura de distribuição usa apenas a chave permanente recebida pelo a
     versionName && /^\d+\.\d+\.\d+$/.test(versionName[1]),
     "versionName deve seguir semver simples",
   );
-  assert.ok(androidGradle.includes("androidx.activity:activity-ktx:1.13.0"));
-  assert.ok(androidGradle.includes("androidx.fragment:fragment-ktx:1.9.1"));
-  assert.ok(androidGradle.includes("androidx.webkit:webkit:1.18.0"));
-  assert.doesNotMatch(androidGradle, /storePassword\s*['"][^'"]+['"]/);
+  assert.ok(versionCatalog.includes("androidx-activity-ktx"));
+  assert.ok(versionCatalog.includes("androidx-fragment-ktx"));
+  assert.ok(versionCatalog.includes("androidx-webkit"));
+  assert.doesNotMatch(androidGradle, /storePassword\s*=\s*["'][^"']+["']/);
+  assert.match(
+    androidGradle,
+    /compilerOptions \{[\s\S]*?jvmTarget\.set\(org\.jetbrains\.kotlin\.gradle\.dsl\.JvmTarget\.JVM_17\)/,
+  );
 });
 
 test("GitHub Actions nunca publica APK de depuração como atualização pública", () => {
