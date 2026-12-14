@@ -71,7 +71,6 @@ import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import br.com.editalradar.app.ui.theme.EditalRadarTheme
 import br.com.editalradar.app.study.NativeStudyQuestionRoute
 import br.com.editalradar.app.study.NativeStudyVideoLessonsScreen
 import br.com.editalradar.app.study.StudyQuestionRepository
