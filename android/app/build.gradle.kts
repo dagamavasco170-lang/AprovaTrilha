@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -9,20 +11,45 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
-// A chave privada nunca faz parte do repositório. O CI injeta estes valores
-// somente nos builds autorizados a gerar uma versão distribuível.
-val releaseStoreFilePath = System.getenv("ANDROID_RELEASE_KEYSTORE_FILE")
-val releaseStorePassword = System.getenv("ANDROID_RELEASE_STORE_PASSWORD")
-val releaseKeyAlias = System.getenv("ANDROID_RELEASE_KEY_ALIAS")
-val releaseKeyPassword = System.getenv("ANDROID_RELEASE_KEY_PASSWORD")
-val releaseSigningConfigured =
+// Signing secrets may come from CI environment variables or the developer's
+// untracked android/local.properties file. Environment variables take precedence.
+val localSigningProperties =
+    Properties().apply {
+        val propertiesFile = rootProject.file("local.properties")
+        if (propertiesFile.isFile) {
+            propertiesFile.inputStream().use(::load)
+        }
+    }
+val releaseStoreFilePath =
+    System.getenv("ANDROID_RELEASE_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+        ?: localSigningProperties.getProperty("android.release.keystoreFile")?.takeIf { it.isNotBlank() }
+val releaseStorePassword =
+    System.getenv("ANDROID_RELEASE_STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: localSigningProperties.getProperty("android.release.storePassword")?.takeIf { it.isNotBlank() }
+val releaseKeyAlias =
+    System.getenv("ANDROID_RELEASE_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+        ?: localSigningProperties.getProperty("android.release.keyAlias")?.takeIf { it.isNotBlank() }
+val releaseKeyPassword =
+    System.getenv("ANDROID_RELEASE_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: localSigningProperties.getProperty("android.release.keyPassword")?.takeIf { it.isNotBlank() }
+val releaseSigningValues =
     listOf(
         releaseStoreFilePath,
         releaseStorePassword,
         releaseKeyAlias,
         releaseKeyPassword,
-    ).all { !it.isNullOrBlank() } &&
-        file(releaseStoreFilePath.orEmpty()).isFile
+    )
+val hasReleaseSigningConfiguration = releaseSigningValues.any { !it.isNullOrBlank() }
+if (hasReleaseSigningConfiguration && releaseSigningValues.any { it.isNullOrBlank() }) {
+    throw GradleException(
+        "A assinatura Android está incompleta. Configure os quatro valores por ambiente ou local.properties.",
+    )
+}
+val releaseStoreFile = releaseStoreFilePath?.let(rootProject::file)
+if (hasReleaseSigningConfiguration && releaseStoreFile?.isFile != true) {
+    throw GradleException("O arquivo da chave de assinatura Android não foi encontrado.")
+}
+val releaseSigningConfigured = hasReleaseSigningConfiguration
 
 android {
     namespace = "br.com.editalradar.app"
@@ -40,7 +67,7 @@ android {
     signingConfigs {
         if (releaseSigningConfigured) {
             create("release") {
-                storeFile = file(releaseStoreFilePath!!)
+                storeFile = releaseStoreFile
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword

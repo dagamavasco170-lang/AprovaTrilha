@@ -8,6 +8,9 @@ dist
 playwright-report
 test-results
 
+# Local machine configuration and secrets
+**/local.properties
+
 # Firebase Android configuration (injected from CI secret)
 android/app/google-services.json
 
