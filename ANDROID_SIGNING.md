@@ -33,12 +33,12 @@ Isso copia o conteúdo codificado para a área de transferência. Não salve nem
 
 Abra o repositório EditalRadar e entre em **Settings → Secrets and variables → Actions → New repository secret**. Cadastre os quatro itens abaixo, um por vez:
 
-| Nome do segredo | Valor |
-|---|---|
-| `ANDROID_RELEASE_KEYSTORE_BASE64` | Conteúdo copiado no passo 3 |
-| `ANDROID_RELEASE_STORE_PASSWORD` | Senha do arquivo JKS |
-| `ANDROID_RELEASE_KEY_ALIAS` | `editalradar` |
-| `ANDROID_RELEASE_KEY_PASSWORD` | Senha da chave |
+| Nome do segredo                  | Valor                        |
+| --------------------------------- | ---------------------------- |
+| `ANDROID_RELEASE_KEYSTORE_BASE64` | Conteúdo copiado no passo 3  |
+| `ANDROID_RELEASE_STORE_PASSWORD`  | Senha do arquivo JKS         |
+| `ANDROID_RELEASE_KEY_ALIAS`       | `editalradar`                |
+| `ANDROID_RELEASE_KEY_PASSWORD`   | Senha da chave               |
 
 Não crie variáveis públicas para esses dados; use exclusivamente **Repository secrets**. Não envie nenhum desses valores nesta conversa.
 
