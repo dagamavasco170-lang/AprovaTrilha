@@ -314,7 +314,7 @@ class MainActivity : ComponentActivity() {
         val composeRoot = ComposeView(this).apply {
             setBackgroundColor(if (isDarkThemeEnabled) Color.rgb(13, 22, 36) else Color.WHITE)
             setContent {
-                EditalRadarTheme(darkTheme = isDarkThemeEnabled) {
+                editalRadarTheme(darkTheme = isDarkThemeEnabled) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
