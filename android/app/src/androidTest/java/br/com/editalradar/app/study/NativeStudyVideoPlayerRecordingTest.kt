@@ -185,7 +185,7 @@ class NativeStudyVideoPlayerRecordingTest {
     }
 
     private fun findWebView(view: View): WebView? {
-        if (view is WebView) return view
+        if (view is WebView) return view.takeIf { it.url?.contains("youtube.com/embed/") == true }
         if (view is ViewGroup) {
             for (index in 0 until view.childCount) {
                 findWebView(view.getChildAt(index))?.let { return it }
