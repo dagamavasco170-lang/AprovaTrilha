@@ -571,7 +571,12 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
     val timeoutRunnable = remember(webView, lesson.videoId) {
         object : Runnable {
             override fun run() {
-                if (hasYouTubePlayerLoadTimedOut(loadStartedAt.value, SystemClock.elapsedRealtime())) {
+                if (
+                    hasYouTubePlayerLoadTimedOut(
+                        loadStartedAt.value,
+                        SystemClock.elapsedRealtime(),
+                    )
+                ) {
                     isLoading = false
                     playerError = YOUTUBE_PLAYER_TIMEOUT_MESSAGE
                     webView.stopLoading()
@@ -786,7 +791,7 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                     isLoading = true
                     loadStartedAt.value = SystemClock.elapsedRealtime()
                     timeoutHandler.removeCallbacks(timeoutRunnable)
-                    timeoutHandler.postDelayed(timeoutRunnable, YOUTUBE_PLAYER_LOAD_TIMEOUT_MS)
+                    timeoutHandler.postDelayed(timeoutRunnable, 750L)
                     webView.reload()
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -873,7 +878,6 @@ internal class YouTubeFullscreenController(
 }
 
 internal fun isYouTubeBotVerificationRequired(evaluatedResult: String?): Boolean = evaluatedResult == "true"
-
 
 internal fun hasYouTubePlayerLoadTimedOut(
     startedAtMs: Long,
