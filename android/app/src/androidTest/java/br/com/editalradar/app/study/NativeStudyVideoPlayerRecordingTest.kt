@@ -1,11 +1,12 @@
 package br.com.editalradar.app.study
 
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebChromeClient
+import android.webkit.WebView
 import android.widget.FrameLayout
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -20,6 +21,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
@@ -110,20 +113,21 @@ class NativeStudyVideoPlayerRecordingTest {
 
     @Test
     fun capturesSelectedVideoLessonPlayerForDiagnostics() {
-        // MainActivity installs its own native/Compose content during onCreate.
-        // Replace the content root explicitly instead of calling the test rule's
-        // setContent(), which fails when the Activity has already set content.
+        // Exercise the real Activity composition and navigation instead of
+        // replacing the root with an isolated ComposeView.
+        composeRule.waitUntil(30_000) {
+            val readyField =
+                MainActivity::class.java.getDeclaredField("webPageReady").apply {
+                    isAccessible = true
+                }
+            readyField.getBoolean(composeRule.activity)
+        }
         composeRule.activity.runOnUiThread {
-            composeRule.activity.setContentView(
-                ComposeView(composeRule.activity).apply {
-                    setContent {
-                        NativeStudyVideoLessonsScreen(
-                            userId = "video-lessons-recording-test-user",
-                            onBack = {},
-                        )
-                    }
-                },
-            )
+            val showVideoLessons =
+                MainActivity::class.java
+                    .getDeclaredMethod("showNativeStudyVideoLessons", String::class.java)
+                    .apply { isAccessible = true }
+            showVideoLessons.invoke(composeRule.activity, "video-lessons-recording-test-user")
         }
         composeRule.waitForIdle()
 
@@ -142,8 +146,89 @@ class NativeStudyVideoPlayerRecordingTest {
         }
         composeRule.onNodeWithText("Marcar aula como concluída").assertIsDisplayed()
 
-        // WebView rendering runs outside Compose's idling clock. The recording
-        // script waits for the WebViewClient onPageFinished log before tapping.
+        // Capture the attached WebView before a provider error can detach its AndroidView.
+        val webViewResult = arrayOfNulls<WebView>(1)
+        val webViewDiagnostics = arrayOf("")
+        composeRule.waitUntil(30_000) {
+            val discoveryCompleted = CountDownLatch(1)
+            composeRule.activity.runOnUiThread {
+                val webViews = mutableListOf<WebView>()
+                collectWebViews(composeRule.activity.window.decorView, webViews)
+                val youtubeWebView =
+                    webViews.firstOrNull { candidate ->
+                        val url = candidate.url.orEmpty()
+                        url.contains("youtube.com", ignoreCase = true) ||
+                            url.contains("youtube-nocookie.com", ignoreCase = true)
+                    }
+                webViewResult[0] = youtubeWebView ?: webViews.singleOrNull()
+                webViewDiagnostics[0] =
+                    webViews.joinToString(separator = ", ") { candidate ->
+                        candidate.url?.substringBefore("?") ?: "<sem-url>"
+                    }
+                discoveryCompleted.countDown()
+            }
+            assertTrue(
+                "Timed out while discovering the attached YouTube WebView",
+                discoveryCompleted.await(5, TimeUnit.SECONDS),
+            )
+            webViewResult[0] != null
+        }
+        val webView = webViewResult[0]
+        assertNotNull(
+            "No unambiguous YouTube WebView was attached to the Activity. " +
+                "WebViews found: ${webViewDiagnostics[0]}",
+            webView,
+        )
+        Log.i(
+            "EditalRadarYouTube",
+            "WEBVIEW_DIAGNOSTIC=count=${webViewDiagnostics[0].split(", ").count { it.isNotBlank() }}; " +
+                "urls=${webViewDiagnostics[0]}",
+        )
+
+        // Keep the captured reference even if the UI detaches it after a player error.
         Thread.sleep(70_000)
+        val result = arrayOf<String?>(null)
+        val completed = CountDownLatch(1)
+        composeRule.activity.runOnUiThread {
+            webView!!.evaluateJavascript(
+                """
+                (function() {
+                    var text = (document.body && document.body.innerText || '').toLowerCase();
+                    if (text.includes('sign in to confirm') && text.includes('not a bot')) {
+                        return 'BOT_VERIFICATION';
+                    }
+                    var player = document.querySelector('.html5-video-player');
+                    var video = document.querySelector('video');
+                    if (!player) return 'PLAYER_NOT_READY';
+                    if (!video) return 'PLAYER_READY_NO_VIDEO';
+                    if (!video.paused && video.currentTime > 0 && video.readyState >= 2) {
+                        return 'PLAYING';
+                    }
+                    if (video.currentTime > 0) return 'VIDEO_BUFFERED_OR_PAUSED';
+                    return 'THUMBNAIL_OR_PAUSED';
+                })();
+                """.trimIndent(),
+            ) {
+                result[0] = it
+                completed.countDown()
+            }
+        }
+        assertTrue(
+            "Timed out while inspecting YouTube player DOM",
+            completed.await(15, TimeUnit.SECONDS),
+        )
+        Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=${result[0]}")
+    }
+
+    private fun collectWebViews(
+        view: View,
+        result: MutableList<WebView>,
+    ) {
+        if (view is WebView) result += view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                collectWebViews(view.getChildAt(index), result)
+            }
+        }
     }
 }
