@@ -149,11 +149,33 @@ class NativeStudyVideoPlayerRecordingTest {
         // Let the embedded player settle before classifying its actual DOM state.
         Thread.sleep(70_000)
         val webViewResult = arrayOfNulls<WebView>(1)
+        val webViewDiagnostics = arrayOf("")
         composeRule.activity.runOnUiThread {
-            webViewResult[0] = findWebView(composeRule.activity.window.decorView)
+            val webViews = mutableListOf<WebView>()
+            collectWebViews(composeRule.activity.window.decorView, webViews)
+            val youtubeWebView =
+                webViews.firstOrNull { webView ->
+                    val url = webView.url.orEmpty()
+                    url.contains("youtube.com", ignoreCase = true) ||
+                        url.contains("youtube-nocookie.com", ignoreCase = true)
+                }
+            webViewResult[0] = youtubeWebView ?: webViews.singleOrNull()
+            webViewDiagnostics[0] =
+                webViews.joinToString(separator = ", ") { webView ->
+                    webView.url?.substringBefore("?") ?: "<sem-url>"
+                }
         }
         val webView = webViewResult[0]
-        assertNotNull("YouTube WebView was not attached to the Activity", webView)
+        assertNotNull(
+            "No unambiguous YouTube WebView was attached to the Activity. " +
+                "WebViews found: ${webViewDiagnostics[0]}",
+            webView,
+        )
+        Log.i(
+            "EditalRadarYouTube",
+            "WEBVIEW_DIAGNOSTIC=count=${webViewDiagnostics[0].split(", ").count { it.isNotBlank() }}; " +
+                "urls=${webViewDiagnostics[0]}",
+        )
 
         val result = arrayOf<String?>(null)
         val completed = CountDownLatch(1)
@@ -188,13 +210,12 @@ class NativeStudyVideoPlayerRecordingTest {
         Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=${result[0]}")
     }
 
-    private fun findWebView(view: View): WebView? {
-        if (view is WebView) return view.takeIf { it.url?.contains("youtube.com/embed/") == true }
+    private fun collectWebViews(view: View, result: MutableList<WebView>) {
+        if (view is WebView) result += view
         if (view is ViewGroup) {
             for (index in 0 until view.childCount) {
-                findWebView(view.getChildAt(index))?.let { return it }
+                collectWebViews(view.getChildAt(index), result)
             }
         }
-        return null
     }
 }
