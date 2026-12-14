@@ -1,3 +1,4 @@
+- [2026-12-14] [Android/Compose] android/app/src/main/java/br/com/editalradar/app/MainActivity.kt, android/app/src/main/java/br/com/editalradar/app/ui/theme/Theme.kt - ativa Edge-to-Edge com insets seguros, aplica tema Material 3 global e encapsula o contêiner legado em LegacyWebViewScreen como fallback da migração.
 - [2026-12-14] [Android/documentação] ANDROID_COMPOSE_MIGRATION.md - marca como concluída a configuração do plugin Kotlin Compose e de buildFeatures.compose, já presente e validada no build Gradle da PR #612.
 - [2026-12-14] [Android/CI] .github/workflows/android-release.yml - gera versionName com aspas duplas no Kotlin DSL, evitando erro de compilação do build.gradle.kts durante lintRelease.
 - [2026-12-14] [Android/build] android/app/build.gradle.kts - aplica o Compose BOM também ao classpath androidTest, resolvendo a dependência ui-test-junit4 sem versão durante o Android Lint.
