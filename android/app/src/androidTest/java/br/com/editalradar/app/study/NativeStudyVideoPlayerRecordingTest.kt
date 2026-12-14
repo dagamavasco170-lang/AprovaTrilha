@@ -1,12 +1,12 @@
 package br.com.editalradar.app.study
 
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.FrameLayout
-import android.util.Log
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -177,7 +177,10 @@ class NativeStudyVideoPlayerRecordingTest {
                 completed.countDown()
             }
         }
-        assertTrue("Timed out while inspecting YouTube player DOM", completed.await(15, TimeUnit.SECONDS))
+        assertTrue(
+            "Timed out while inspecting YouTube player DOM",
+            completed.await(15, TimeUnit.SECONDS),
+        )
         Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=${result[0]}")
     }
 
