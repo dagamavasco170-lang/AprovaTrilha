@@ -2,6 +2,8 @@
 
 package br.com.editalradar.app
 
+import br.com.editalradar.app.ui.theme.editalRadarTheme
+
 import android.Manifest
 import android.app.AlertDialog
 import android.app.Notification
@@ -30,7 +32,6 @@ import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
 import android.view.WindowManager
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
@@ -48,17 +49,23 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.JavaScriptReplyProxy
@@ -155,6 +162,15 @@ class MainActivity : ComponentActivity() {
         setTheme(
             if (isDarkThemeEnabled) android.R.style.Theme_Material_NoActionBar
             else android.R.style.Theme_Material_Light_NoActionBar
+        )
+        val systemBarStyle = if (isDarkThemeEnabled) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(
+            statusBarStyle = systemBarStyle,
+            navigationBarStyle = systemBarStyle
         )
         // Release lint requires Fragment 1.3+ with Activity Result; module pins 1.9.1.
         notificationPermissionLauncher = registerForActivityResult(
@@ -299,41 +315,31 @@ class MainActivity : ComponentActivity() {
         val composeRoot = ComposeView(this).apply {
             setBackgroundColor(if (isDarkThemeEnabled) Color.rgb(13, 22, 36) else Color.WHITE)
             setContent {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    EditalRadarNativeHeader(
-                        state = nativeHeaderState,
-                        onRetry = { retryCurrentPage() },
-                        onUpdate = { checkForUpdates(manual = true) }
-                    )
-                    AndroidView(
-                        factory = { contentRoot },
-                        modifier = Modifier.weight(1f).fillMaxWidth()
-                    )
-                    if (nativeStudyQuestionId.value == null && !nativeStudyVideoLessonsVisible.value) {
-                        NativeAppNavigationBar(
-                            selectedRoute = nativeSelectedRoute.value,
-                            darkTheme = nativeDarkThemeEnabled.value,
-                            onDestinationSelected = ::navigateNativeDestination
+                editalRadarTheme(darkTheme = isDarkThemeEnabled) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                    ) {
+                        EditalRadarNativeHeader(
+                            state = nativeHeaderState,
+                            onRetry = { retryCurrentPage() },
+                            onUpdate = { checkForUpdates(manual = true) }
                         )
+                        LegacyWebViewScreen(
+                            content = contentRoot,
+                            modifier = Modifier.weight(1f).fillMaxWidth()
+                        )
+                        if (nativeStudyQuestionId.value == null && !nativeStudyVideoLessonsVisible.value) {
+                            NativeAppNavigationBar(
+                                selectedRoute = nativeSelectedRoute.value,
+                                darkTheme = nativeDarkThemeEnabled.value,
+                                onDestinationSelected = ::navigateNativeDestination
+                            )
+                        }
                     }
                 }
             }
-        }
-        composeRoot.setOnApplyWindowInsetsListener { view, insets ->
-            // O teclado usa SOFT_INPUT_ADJUST_RESIZE; não somar IME ao padding de barras.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val safeInsets = insets.getInsets(
-                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
-                )
-                view.setPadding(safeInsets.left, safeInsets.top, safeInsets.right, safeInsets.bottom)
-            } else {
-                @Suppress("DEPRECATION")
-                view.setPadding(
-                    insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
-                    insets.systemWindowInsetRight, insets.systemWindowInsetBottom
-                )
-            }
-            insets
         }
         setContentView(composeRoot)
     }
@@ -2054,4 +2060,15 @@ class MainActivity : ComponentActivity() {
         }
         super.onDestroy()
     }
+}
+
+@Composable
+private fun LegacyWebViewScreen(
+    content: View,
+    modifier: Modifier = Modifier
+) {
+    AndroidView(
+        factory = { content },
+        modifier = modifier
+    )
 }

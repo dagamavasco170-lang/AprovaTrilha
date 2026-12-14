@@ -857,9 +857,10 @@ test("navegação de retorno WebView usa o dispatcher AndroidX", () => {
 });
 
 test("layout Android preserva áreas seguras ao usar edge-to-edge", () => {
-  assert.ok(android.includes("setOnApplyWindowInsetsListener"));
-  assert.ok(android.includes("WindowInsets.Type.systemBars()"));
-  assert.ok(android.includes("WindowInsets.Type.displayCutout()"));
+  assert.ok(android.includes("enableEdgeToEdge("));
+  assert.ok(android.includes("WindowInsets.safeDrawing"));
+  assert.ok(android.includes("windowInsetsPadding(WindowInsets.safeDrawing)"));
+  assert.doesNotMatch(android, /setOnApplyWindowInsetsListener/);
 });
 
 test("WebView respeita o ciclo de vida e recupera a página inicial", () => {
@@ -893,8 +894,9 @@ test("controles nativos Android respeitam alvos de toque de 48 dp", () => {
   assert.ok(nativeHeader.includes(".weight(1f)"));
   assert.ok(android.includes("val composeRoot = ComposeView(this)"));
   assert.ok(android.includes("setContentView(composeRoot)"));
+  assert.ok(android.includes("LegacyWebViewScreen("));
   assert.ok(android.includes("AndroidView("));
-  assert.ok(android.includes("factory = { contentRoot }"));
+  assert.ok(android.includes("factory = { content }"));
   assert.ok(android.includes("Modifier.weight(1f).fillMaxWidth()"));
 });
 
