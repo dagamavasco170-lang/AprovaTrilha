@@ -5,7 +5,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebChromeClient
 import android.widget.FrameLayout
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -110,20 +109,19 @@ class NativeStudyVideoPlayerRecordingTest {
 
     @Test
     fun capturesSelectedVideoLessonPlayerForDiagnostics() {
-        // MainActivity installs its own native/Compose content during onCreate.
-        // Replace the content root explicitly instead of calling the test rule's
-        // setContent(), which fails when the Activity has already set content.
+        // Exercise the real Activity composition and navigation instead of
+        // replacing the root with an isolated ComposeView.
+        composeRule.waitUntil(30_000) {
+            val readyField = MainActivity::class.java.getDeclaredField("webPageReady").apply {
+                isAccessible = true
+            }
+            readyField.getBoolean(composeRule.activity)
+        }
         composeRule.activity.runOnUiThread {
-            composeRule.activity.setContentView(
-                ComposeView(composeRule.activity).apply {
-                    setContent {
-                        NativeStudyVideoLessonsScreen(
-                            userId = "video-lessons-recording-test-user",
-                            onBack = {},
-                        )
-                    }
-                },
-            )
+            val showVideoLessons = MainActivity::class.java
+                .getDeclaredMethod("showNativeStudyVideoLessons", String::class.java)
+                .apply { isAccessible = true }
+            showVideoLessons.invoke(composeRule.activity, "video-lessons-recording-test-user")
         }
         composeRule.waitForIdle()
 
