@@ -146,24 +146,32 @@ class NativeStudyVideoPlayerRecordingTest {
         }
         composeRule.onNodeWithText("Marcar aula como concluída").assertIsDisplayed()
 
-        // Let the embedded player settle before classifying its actual DOM state.
-        Thread.sleep(70_000)
+        // Capture the attached WebView before a provider error can detach its AndroidView.
         val webViewResult = arrayOfNulls<WebView>(1)
         val webViewDiagnostics = arrayOf("")
-        composeRule.activity.runOnUiThread {
-            val webViews = mutableListOf<WebView>()
-            collectWebViews(composeRule.activity.window.decorView, webViews)
-            val youtubeWebView =
-                webViews.firstOrNull { webView ->
-                    val url = webView.url.orEmpty()
-                    url.contains("youtube.com", ignoreCase = true) ||
-                        url.contains("youtube-nocookie.com", ignoreCase = true)
-                }
-            webViewResult[0] = youtubeWebView ?: webViews.singleOrNull()
-            webViewDiagnostics[0] =
-                webViews.joinToString(separator = ", ") { webView ->
-                    webView.url?.substringBefore("?") ?: "<sem-url>"
-                }
+        composeRule.waitUntil(30_000) {
+            val discoveryCompleted = CountDownLatch(1)
+            composeRule.activity.runOnUiThread {
+                val webViews = mutableListOf<WebView>()
+                collectWebViews(composeRule.activity.window.decorView, webViews)
+                val youtubeWebView =
+                    webViews.firstOrNull { candidate ->
+                        val url = candidate.url.orEmpty()
+                        url.contains("youtube.com", ignoreCase = true) ||
+                            url.contains("youtube-nocookie.com", ignoreCase = true)
+                    }
+                webViewResult[0] = youtubeWebView ?: webViews.singleOrNull()
+                webViewDiagnostics[0] =
+                    webViews.joinToString(separator = ", ") { candidate ->
+                        candidate.url?.substringBefore("?") ?: "<sem-url>"
+                    }
+                discoveryCompleted.countDown()
+            }
+            assertTrue(
+                "Timed out while discovering the attached YouTube WebView",
+                discoveryCompleted.await(5, TimeUnit.SECONDS),
+            )
+            webViewResult[0] != null
         }
         val webView = webViewResult[0]
         assertNotNull(
@@ -177,6 +185,8 @@ class NativeStudyVideoPlayerRecordingTest {
                 "urls=${webViewDiagnostics[0]}",
         )
 
+        // Keep the captured reference even if the UI detaches it after a player error.
+        Thread.sleep(70_000)
         val result = arrayOf<String?>(null)
         val completed = CountDownLatch(1)
         composeRule.activity.runOnUiThread {
