@@ -60,7 +60,6 @@ class NativeYouTubePlayerActivityTest {
         }
     }
 
-
     @Test
     fun rejectsInvalidVideoIntentsBeforeCreatingWebView() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
