@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
@@ -54,6 +55,63 @@ class NativeYouTubePlayerActivityTest {
             scenario.moveToState(Lifecycle.State.RESUMED)
             scenario.onActivity { activity ->
                 assertNotNull(findWebView(activity.window.decorView))
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+
+    @Test
+    fun restoresWebViewNavigationStateAfterActivityRecreation() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent =
+            NativeYouTubePlayerActivity.createIntent(
+                context = context,
+                videoId = "jotiPMGFOqo",
+                title = "Aula de teste",
+                subject = "Língua Portuguesa",
+                topic = "Classes de palavras",
+                channel = "Canal de concursos",
+            )
+        val scenario = ActivityScenario.launch<NativeYouTubePlayerActivity>(intent)
+        var originalPlayer: WebView? = null
+        var originalUrl: String? = null
+
+        try {
+            scenario.onActivity { activity ->
+                val player =
+                    findWebView(activity.window.decorView)
+                        ?: error("A WebView inicial não foi criada.")
+                originalPlayer = player
+                originalUrl = player.url
+                assertNotNull("A WebView deve ter uma URL para salvar", originalUrl)
+                assertTrue(
+                    "A URL inicial deve ser o embed HTTPS oficial",
+                    originalUrl?.startsWith("https://www.youtube.com/embed/") == true,
+                )
+            }
+
+            scenario.recreate()
+
+            scenario.onActivity { activity ->
+                val restoredPlayer =
+                    findWebView(activity.window.decorView)
+                        ?: error("A WebView não foi recriada com a Activity.")
+                assertNotSame(
+                    "A recriação da Activity deve criar uma nova instância de WebView",
+                    originalPlayer,
+                    restoredPlayer,
+                )
+                assertEquals(
+                    "A navegação atual deve ser restaurada sem reiniciar em outro endereço",
+                    originalUrl,
+                    restoredPlayer.url,
+                )
+                assertTrue(
+                    "A WebView restaurada deve continuar no host FrameLayout nativo",
+                    restoredPlayer.parent is FrameLayout,
+                )
             }
         } finally {
             scenario.close()
