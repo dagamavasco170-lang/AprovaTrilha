@@ -51,8 +51,9 @@ jobs:
           set -euo pipefail
           run_recording=true
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            git fetch origin "$GITHUB_BASE_REF" --depth=1
-            changed_paths="$(git diff --name-only "origin/$GITHUB_BASE_REF...HEAD")"
+            git fetch --no-tags origin "$GITHUB_BASE_REF"
+            base_sha="$(git rev-parse FETCH_HEAD)"
+            changed_paths="$(git diff --name-only "$base_sha...HEAD")"
             if ! grep -Eq "^(android/app/src/|android/app/build.gradle$|android/build.gradle$|android/settings.gradle$|android/gradle.properties$|scripts/android-video-player-record.sh$)" <<<"$changed_paths"; then
               run_recording=false
             fi
