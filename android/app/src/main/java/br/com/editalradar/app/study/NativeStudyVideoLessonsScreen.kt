@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -76,6 +79,9 @@ internal suspend fun <T> runCatchingCancellable(block: suspend () -> T): Result<
     }
 
 private const val YOUTUBE_WEBVIEW_LOG_TAG = "EditalRadarYouTube"
+internal const val YOUTUBE_PLAYER_LOAD_TIMEOUT_MS = 25_000L
+private const val YOUTUBE_PLAYER_TIMEOUT_MESSAGE =
+    "O player demorou mais que o esperado para carregar. Verifique sua conexão e tente novamente."
 internal const val YOUTUBE_ANDROID_APP_REFERRER = "https://br.com.editalradar.app/"
 private const val YOUTUBE_ANDROID_APP_ORIGIN = "https://br.com.editalradar.app"
 
@@ -548,6 +554,7 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     var playerError by remember(lesson.videoId) { mutableStateOf<String?>(null) }
+    var isLoading by remember(lesson.videoId) { mutableStateOf(true) }
     val loggedYouTubeHosts =
         remember(lesson.videoId) {
             ConcurrentHashMap.newKeySet<String>()
@@ -559,6 +566,17 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
             createdWebView
         }
     webView.getSettings().setAllowContentAccess(false)
+    val timeoutHandler = remember(webView) { Handler(Looper.getMainLooper()) }
+    val loadStartedAt = remember(lesson.videoId) { mutableStateOf(0L) }
+    val timeoutRunnable = remember(webView, lesson.videoId) {
+        Runnable {
+            if (hasYouTubePlayerLoadTimedOut(loadStartedAt.value, SystemClock.elapsedRealtime())) {
+                isLoading = false
+                playerError = YOUTUBE_PLAYER_TIMEOUT_MESSAGE
+                webView.stopLoading()
+            }
+        }
+    }
 
     DisposableEffect(webView, lesson.videoId, lesson.title) {
         webView.setBackgroundColor(Color.BLACK)
@@ -571,6 +589,8 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                     url: String,
                 ) {
                     super.onPageFinished(view, url)
+                    timeoutHandler.removeCallbacks(timeoutRunnable)
+                    isLoading = false
                     Log.i(
                         YOUTUBE_WEBVIEW_LOG_TAG,
                         "YouTube embed page finished: video=${lesson.videoId}",
@@ -644,6 +664,8 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                             "description=${error.description} mainFrame=${request.isForMainFrame}",
                     )
                     if (request.isForMainFrame) {
+                        timeoutHandler.removeCallbacks(timeoutRunnable)
+                        isLoading = false
                         playerError =
                             "Não foi possível carregar o player. Verifique sua conexão e tente novamente."
                     }
@@ -667,6 +689,8 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                         host.endsWith("youtube-nocookie.com") ||
                         host.endsWith("googlevideo.com")
                     ) {
+                        timeoutHandler.removeCallbacks(timeoutRunnable)
+                        isLoading = false
                         playerError =
                             "O YouTube não conseguiu carregar esta videoaula neste dispositivo."
                     }
@@ -699,6 +723,8 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                     return true
                 }
             }
+        loadStartedAt.value = SystemClock.elapsedRealtime()
+        timeoutHandler.postDelayed(timeoutRunnable, YOUTUBE_PLAYER_LOAD_TIMEOUT_MS)
         youtubeEmbedUrl(lesson.videoId)?.let { embedUrl ->
             webView.loadUrl(
                 embedUrl,
@@ -707,6 +733,7 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
         }
 
         onDispose {
+            timeoutHandler.removeCallbacks(timeoutRunnable)
             fullscreenController.dispose()
             webView.webChromeClient = null
             webView.stopLoading()
@@ -716,6 +743,13 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (isLoading && playerError == null) {
+            Text(
+                text = "Carregando player...",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (playerError == null) {
             AndroidView(
                 factory = { webView },
@@ -732,6 +766,19 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
+            OutlinedButton(
+                onClick = {
+                    playerError = null
+                    isLoading = true
+                    loadStartedAt.value = SystemClock.elapsedRealtime()
+                    timeoutHandler.removeCallbacks(timeoutRunnable)
+                    timeoutHandler.postDelayed(timeoutRunnable, YOUTUBE_PLAYER_LOAD_TIMEOUT_MS)
+                    webView.reload()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Tentar novamente")
+            }
         }
     }
 }
@@ -812,6 +859,13 @@ internal class YouTubeFullscreenController(
 }
 
 internal fun isYouTubeBotVerificationRequired(evaluatedResult: String?): Boolean = evaluatedResult == "true"
+
+
+internal fun hasYouTubePlayerLoadTimedOut(
+    startedAtMs: Long,
+    nowMs: Long,
+): Boolean =
+    nowMs >= startedAtMs && nowMs - startedAtMs >= YOUTUBE_PLAYER_LOAD_TIMEOUT_MS
 
 internal fun youtubeEmbedUrl(videoId: String): String? {
     if (!videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) return null
