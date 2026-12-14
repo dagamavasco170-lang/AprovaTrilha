@@ -210,7 +210,10 @@ class NativeStudyVideoPlayerRecordingTest {
         Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=${result[0]}")
     }
 
-    private fun collectWebViews(view: View, result: MutableList<WebView>) {
+    private fun collectWebViews(
+        view: View,
+        result: MutableList<WebView>,
+    ) {
         if (view is WebView) result += view
         if (view is ViewGroup) {
             for (index in 0 until view.childCount) {
