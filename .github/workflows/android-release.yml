@@ -11,9 +11,9 @@ on:
     branches: [main]
     paths:
       - "android/app/src/**"
-      - "android/app/build.gradle"
-      - "android/build.gradle"
-      - "android/settings.gradle"
+      - "android/app/build.gradle.kts"
+      - "android/build.gradle.kts"
+      - "android/settings.gradle.kts"
       - "android/gradle.properties"
       - "android/gradle/**"
       - "android/gradlew"
@@ -124,7 +124,7 @@ jobs:
               required=true
             else
               changed_files="$(git diff --name-only "$latest_tag" HEAD)"
-              if printf '%s\n' "$changed_files" | grep -Eq '^(android/app/src/|android/app/build.gradle$|android/build.gradle$|android/settings.gradle$|android/gradle.properties$|android/gradle/|android/gradlew(\.bat)?$)'; then
+              if printf '%s\n' "$changed_files" | grep -Eq '^(android/app/src/|android/app/build.gradle.kts$|android/build.gradle.kts$|android/settings.gradle.kts$|android/gradle.properties$|android/gradle/|android/gradlew(\.bat)?$)'; then
                 required=true
               fi
             fi
@@ -157,9 +157,9 @@ jobs:
           import re
           from pathlib import Path
 
-          path = Path("android/app/build.gradle")
+          path = Path("android/app/build.gradle.kts")
           source = path.read_text()
-          match = re.search(r"""(?m)^\s*versionName\s+['"]([^'"]+)['"]""", source)
+          match = re.search(r"""(?m)^\s*versionName\s*=\s*['"]([^'"]+)['"]""", source)
           if not match:
               raise SystemExit("Não foi possível ler versionName do Gradle.")
           current = tuple(map(int, match.group(1).split(".")))
@@ -168,7 +168,7 @@ jobs:
 
           if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
               version = current
-              code_match = re.search(r"(?m)^\s*versionCode\s+(\d+)", source)
+              code_match = re.search(r"(?m)^\s*versionCode\s*=\s*(\d+)", source)
               code = int(code_match.group(1)) if code_match else 1
           else:
               run_number = int(os.environ["GITHUB_RUN_NUMBER"])
@@ -181,13 +181,13 @@ jobs:
               raise SystemExit(f"versionCode fora do limite do Google Play: {code}")
 
           updated = re.sub(
-              r"(?m)^(\s*versionCode\s+)\d+",
+              r"(?m)^(\s*versionCode\s*=\s*)\d+",
               lambda item: item.group(1) + str(code),
               source,
               count=1,
           )
           updated = re.sub(
-              r"""(?m)^(\s*versionName\s+)['"][^'"]+['"]""",
+              r"""(?m)^(\s*versionName\s*=\s*)['"][^'"]+['"]""",
               lambda item: item.group(1) + "'" + ".".join(map(str, version)) + "'",
               updated,
               count=1,
