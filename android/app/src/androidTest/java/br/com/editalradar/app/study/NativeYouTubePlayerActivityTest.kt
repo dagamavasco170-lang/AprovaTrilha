@@ -3,6 +3,7 @@ package br.com.editalradar.app.study
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import android.widget.Button
 import android.widget.FrameLayout
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -10,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,11 +58,72 @@ class NativeYouTubePlayerActivityTest {
         }
     }
 
+    @Test
+    fun recreatesWebViewWhenRendererTerminatesAndRetryIsPressed() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent =
+            NativeYouTubePlayerActivity.createIntent(
+                context = context,
+                videoId = "jotiPMGFOqo",
+                title = "Aula de teste",
+                subject = "Língua Portuguesa",
+                topic = "Classes de palavras",
+                channel = "Canal de concursos",
+            )
+        val scenario = ActivityScenario.launch<NativeYouTubePlayerActivity>(intent)
+
+        try {
+            scenario.onActivity { activity ->
+                val failedPlayer =
+                    findWebView(activity.window.decorView)
+                        ?: error("A WebView inicial não foi criada.")
+
+                activity.handleRendererGone(failedPlayer)
+
+                assertTrue(
+                    "A WebView encerrada deve ser removida do host",
+                    failedPlayer.parent == null,
+                )
+                val retryButton =
+                    findRetryButton(activity.window.decorView)
+                        ?: error("O botão de nova tentativa não foi exibido.")
+                assertTrue(retryButton.visibility == View.VISIBLE)
+
+                retryButton.performClick()
+
+                val recoveredPlayer =
+                    findWebView(activity.window.decorView)
+                        ?: error("A nova WebView não foi criada após a tentativa.")
+                assertNotSame(
+                    "A recuperação deve criar uma instância nova da WebView",
+                    failedPlayer,
+                    recoveredPlayer,
+                )
+                assertTrue(
+                    "A nova WebView deve voltar ao host nativo",
+                    recoveredPlayer.parent is FrameLayout,
+                )
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
     private fun findWebView(view: View): WebView? {
         if (view is WebView) return view
         if (view is ViewGroup) {
             for (index in 0 until view.childCount) {
                 findWebView(view.getChildAt(index))?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun findRetryButton(view: View): Button? {
+        if (view is Button && view.text == "Tentar novamente") return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                findRetryButton(view.getChildAt(index))?.let { return it }
             }
         }
         return null

@@ -329,20 +329,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                     view: WebView,
                     detail: RenderProcessGoneDetail,
                 ): Boolean {
-                    if (playerWebView === view) {
-                        Log.e(PLAYER_LOG_TAG, "YouTube WebView renderer process terminated")
-                        mainHandler.removeCallbacksAndMessages(null)
-                        fullscreenController?.dispose()
-                        fullscreenController = null
-                        isFullscreen = false
-                        videoContainer.removeView(view)
-                        playerWebView = null
-                        view.webChromeClient = null
-                        view.destroy()
-                        showError(
-                            "O player foi interrompido pelo Android. Tente reiniciar a videoaula.",
-                        )
-                    }
+                    handleRendererGone(view)
                     return true
                 }
             }
@@ -394,6 +381,23 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
             }
             webView.loadUrl(embedUrl, youtubeEmbedHeaders())
         }
+    }
+
+    internal fun handleRendererGone(view: WebView) {
+        if (playerWebView !== view) return
+
+        Log.e(PLAYER_LOG_TAG, "YouTube WebView renderer process terminated")
+        mainHandler.removeCallbacksAndMessages(null)
+        fullscreenController?.dispose()
+        fullscreenController = null
+        isFullscreen = false
+        videoContainer.removeView(view)
+        playerWebView = null
+        view.webChromeClient = null
+        view.destroy()
+        showError(
+            "O player foi interrompido pelo Android. Tente reiniciar a videoaula.",
+        )
     }
 
     private fun startLoadMonitor() {
