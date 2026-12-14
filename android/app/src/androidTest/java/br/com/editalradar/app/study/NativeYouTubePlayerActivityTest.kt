@@ -2,8 +2,8 @@ package br.com.editalradar.app.study
 
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.webkit.WebView
+import android.widget.FrameLayout
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -66,7 +66,10 @@ class NativeYouTubePlayerActivityTest {
         return null
     }
 
-    private fun findViewWithContentDescription(view: View, description: String): View? {
+    private fun findViewWithContentDescription(
+        view: View,
+        description: String,
+    ): View? {
         if (view.contentDescription == description) return view
         if (view is ViewGroup) {
             for (index in 0 until view.childCount) {

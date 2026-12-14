@@ -79,7 +79,14 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         videoId = intent.getStringExtra(EXTRA_VIDEO_ID).orEmpty()
         videoTitle = intent.getStringExtra(EXTRA_VIDEO_TITLE).orEmpty()
-        videoSubtitle = listOf(intent.getStringExtra(EXTRA_VIDEO_SUBJECT), intent.getStringExtra(EXTRA_VIDEO_TOPIC), intent.getStringExtra(EXTRA_VIDEO_CHANNEL)).filterNotNull().filter(String::isNotBlank).joinToString(" • ")
+        videoSubtitle =
+            listOf(
+                intent.getStringExtra(EXTRA_VIDEO_SUBJECT),
+                intent.getStringExtra(EXTRA_VIDEO_TOPIC),
+                intent.getStringExtra(EXTRA_VIDEO_CHANNEL),
+            ).filterNotNull()
+                .filter(String::isNotBlank)
+                .joinToString(" • ")
         if (youtubeEmbedUrl(videoId) == null) {
             Log.w(PLAYER_LOG_TAG, "Rejected invalid YouTube video identifier")
             finish()
@@ -210,11 +217,11 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
             }
         root.addView(
             retryButton,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
-                .apply {
+            LinearLayout
+                .LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply {
                     setMargins(dp(16), dp(4), dp(16), dp(8))
                 },
         )
