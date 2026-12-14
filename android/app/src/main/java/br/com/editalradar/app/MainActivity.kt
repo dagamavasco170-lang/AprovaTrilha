@@ -63,6 +63,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.JavaScriptReplyProxy
@@ -319,22 +320,22 @@ class MainActivity : ComponentActivity() {
                             .fillMaxSize()
                             .windowInsetsPadding(WindowInsets.safeDrawing)
                     ) {
-                    EditalRadarNativeHeader(
-                        state = nativeHeaderState,
-                        onRetry = { retryCurrentPage() },
-                        onUpdate = { checkForUpdates(manual = true) }
-                    )
-                    LegacyWebViewScreen(
-                        content = contentRoot,
-                        modifier = Modifier.weight(1f).fillMaxWidth()
-                    )
-                    if (nativeStudyQuestionId.value == null && !nativeStudyVideoLessonsVisible.value) {
-                        NativeAppNavigationBar(
-                            selectedRoute = nativeSelectedRoute.value,
-                            darkTheme = nativeDarkThemeEnabled.value,
-                            onDestinationSelected = ::navigateNativeDestination
+                        EditalRadarNativeHeader(
+                            state = nativeHeaderState,
+                            onRetry = { retryCurrentPage() },
+                            onUpdate = { checkForUpdates(manual = true) }
                         )
-                    }
+                        LegacyWebViewScreen(
+                            content = contentRoot,
+                            modifier = Modifier.weight(1f).fillMaxWidth()
+                        )
+                        if (nativeStudyQuestionId.value == null && !nativeStudyVideoLessonsVisible.value) {
+                            NativeAppNavigationBar(
+                                selectedRoute = nativeSelectedRoute.value,
+                                darkTheme = nativeDarkThemeEnabled.value,
+                                onDestinationSelected = ::navigateNativeDestination
+                            )
+                        }
                     }
                 }
             }
@@ -2060,7 +2061,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@androidx.compose.runtime.Composable
+@Composable
 private fun LegacyWebViewScreen(
     content: View,
     modifier: Modifier = Modifier
