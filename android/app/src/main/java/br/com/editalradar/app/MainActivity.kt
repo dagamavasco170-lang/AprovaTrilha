@@ -108,7 +108,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private lateinit var webView: WebView
-    private lateinit var nativeStudyComposeView: ComposeView
     private lateinit var nativeDashboardComposeView: ComposeView
     private lateinit var nativeCatalogComposeView: ComposeView
     private val nativeDashboardSummary = mutableStateOf(NativeDashboardSummary())
@@ -272,70 +271,78 @@ class MainActivity : ComponentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
-        nativeStudyComposeView = ComposeView(this).apply {
-            visibility = View.GONE
-            setContent {
-                MaterialTheme(
-                    colorScheme =
-                        if (nativeDarkThemeEnabled.value) {
-                            darkColorScheme()
-                        } else {
-                            lightColorScheme()
-                        },
-                ) {
-                    when {
-                        nativeStudyVideoLessonsVisible.value -> {
-                            NativeStudyVideoLessonsScreen(
-                                userId = nativeStudyVideoLessonsUserId.value,
-                                repository = studyVideoLessonsRepository,
-                                onBack = { closeNativeStudyQuestion() }
-                            )
-                        }
-                        nativeStudyQuestionId.value != null -> {
-                            NativeStudyQuestionRoute(
-                                questionId = nativeStudyQuestionId.value!!,
-                                repository = studyQuestionRepository,
-                                onBack = { closeNativeStudyQuestion() }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        contentRoot.addView(
-            nativeStudyComposeView,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
-
         // Compose passa a controlar a hierarquia da tela; a WebView continua isolada
         // em um contêiner substituível até que cada fluxo legado seja portado.
         val composeRoot = ComposeView(this).apply {
             setBackgroundColor(if (isDarkThemeEnabled) Color.rgb(13, 22, 36) else Color.WHITE)
             setContent {
                 editalRadarTheme(darkTheme = isDarkThemeEnabled) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .windowInsetsPadding(WindowInsets.safeDrawing)
-                    ) {
-                        EditalRadarNativeHeader(
-                            state = nativeHeaderState,
-                            onRetry = { retryCurrentPage() },
-                            onUpdate = { checkForUpdates(manual = true) }
-                        )
-                        LegacyWebViewScreen(
-                            content = contentRoot,
-                            modifier = Modifier.weight(1f).fillMaxWidth()
-                        )
-                        if (nativeStudyQuestionId.value == null && !nativeStudyVideoLessonsVisible.value) {
-                            NativeAppNavigationBar(
-                                selectedRoute = nativeSelectedRoute.value,
-                                darkTheme = nativeDarkThemeEnabled.value,
-                                onDestinationSelected = ::navigateNativeDestination
-                            )
+                    when {
+                        nativeStudyVideoLessonsVisible.value -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                            ) {
+                                MaterialTheme(
+                                    colorScheme =
+                                        if (nativeDarkThemeEnabled.value) {
+                                            darkColorScheme()
+                                        } else {
+                                            lightColorScheme()
+                                        },
+                                ) {
+                                    NativeStudyVideoLessonsScreen(
+                                        userId = nativeStudyVideoLessonsUserId.value,
+                                        repository = studyVideoLessonsRepository,
+                                        onBack = { closeNativeStudyQuestion() },
+                                    )
+                                }
+                            }
+                        }
+                        nativeStudyQuestionId.value != null -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                            ) {
+                                MaterialTheme(
+                                    colorScheme =
+                                        if (nativeDarkThemeEnabled.value) {
+                                            darkColorScheme()
+                                        } else {
+                                            lightColorScheme()
+                                        },
+                                ) {
+                                    NativeStudyQuestionRoute(
+                                        questionId = nativeStudyQuestionId.value!!,
+                                        repository = studyQuestionRepository,
+                                        onBack = { closeNativeStudyQuestion() },
+                                    )
+                                }
+                            }
+                        }
+                        else -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                            ) {
+                                EditalRadarNativeHeader(
+                                    state = nativeHeaderState,
+                                    onRetry = { retryCurrentPage() },
+                                    onUpdate = { checkForUpdates(manual = true) }
+                                )
+                                LegacyWebViewScreen(
+                                    content = contentRoot,
+                                    modifier = Modifier.weight(1f).fillMaxWidth()
+                                )
+                                NativeAppNavigationBar(
+                                    selectedRoute = nativeSelectedRoute.value,
+                                    darkTheme = nativeDarkThemeEnabled.value,
+                                    onDestinationSelected = ::navigateNativeDestination
+                                )
+                            }
                         }
                     }
                 }
@@ -1360,17 +1367,18 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private fun isNativeStudyScreenVisible(): Boolean =
+        nativeStudyVideoLessonsVisible.value || nativeStudyQuestionId.value != null
+
     private fun showNativeDashboard() {
-        if (!::nativeDashboardComposeView.isInitialized || !::nativeStudyComposeView.isInitialized) return
-        if (nativeStudyComposeView.visibility == View.VISIBLE) return
+        if (!::nativeDashboardComposeView.isInitialized || isNativeStudyScreenVisible()) return
         if (::nativeCatalogComposeView.isInitialized) nativeCatalogComposeView.visibility = View.GONE
         webView.visibility = View.GONE
         nativeDashboardComposeView.visibility = View.VISIBLE
     }
 
     private fun showNativeCatalog() {
-        if (!::nativeCatalogComposeView.isInitialized || !::nativeStudyComposeView.isInitialized) return
-        if (nativeStudyComposeView.visibility == View.VISIBLE) return
+        if (!::nativeCatalogComposeView.isInitialized || isNativeStudyScreenVisible()) return
         nativeDashboardComposeView.visibility = View.GONE
         webView.visibility = View.GONE
         nativeCatalogComposeView.visibility = View.VISIBLE
@@ -1383,20 +1391,20 @@ class MainActivity : ComponentActivity() {
         nativeCatalogComposeView.visibility = View.GONE
         if (::nativeDashboardComposeView.isInitialized &&
             nativeDashboardComposeView.visibility != View.VISIBLE &&
-            (!::nativeStudyComposeView.isInitialized || nativeStudyComposeView.visibility != View.VISIBLE)
+            !isNativeStudyScreenVisible()
         ) {
             webView.visibility = View.VISIBLE
         }
     }
 
     private fun hideNativeDashboard() {
-        if (!::nativeDashboardComposeView.isInitialized || !::nativeStudyComposeView.isInitialized) return
+        if (!::nativeDashboardComposeView.isInitialized) return
         nativeDashboardComposeView.visibility = View.GONE
         // Capture the initialized WebView once so the explicit WebSettings call
         // is data-flow connected to the exact instance before any other use.
         val activeWebView = runCatching { webView }.getOrNull() ?: return
         activeWebView.getSettings().setAllowContentAccess(false)
-        if (nativeStudyComposeView.visibility != View.VISIBLE &&
+        if (!isNativeStudyScreenVisible() &&
             (!::nativeCatalogComposeView.isInitialized || nativeCatalogComposeView.visibility != View.VISIBLE)
         ) {
             activeWebView.visibility = View.VISIBLE
@@ -1404,33 +1412,30 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showNativeStudyQuestion(questionId: Long) {
-        if (!isTrustedWebPageReady() || !::nativeStudyComposeView.isInitialized) return
+        if (!isTrustedWebPageReady()) return
         nativeStudyVideoLessonsVisible.value = false
         nativeStudyVideoLessonsUserId.value = null
         nativeStudyQuestionId.value = questionId
         nativeDashboardComposeView.visibility = View.GONE
         if (::nativeCatalogComposeView.isInitialized) nativeCatalogComposeView.visibility = View.GONE
         webView.visibility = View.GONE
-        nativeStudyComposeView.visibility = View.VISIBLE
         updateWebViewBackNavigation(webView.canGoBack())
     }
 
     private fun showNativeStudyVideoLessons(userId: String?) {
-        if (!isTrustedWebPageReady() || !::nativeStudyComposeView.isInitialized) return
+        if (!isTrustedWebPageReady()) return
         nativeStudyQuestionId.value = null
         nativeStudyVideoLessonsUserId.value = userId
         nativeStudyVideoLessonsVisible.value = true
         nativeDashboardComposeView.visibility = View.GONE
         if (::nativeCatalogComposeView.isInitialized) nativeCatalogComposeView.visibility = View.GONE
         webView.visibility = View.GONE
-        nativeStudyComposeView.visibility = View.VISIBLE
         updateWebViewBackNavigation(webView.canGoBack())
     }
 
     private fun closeNativeStudyQuestion() {
-        if (!::nativeStudyComposeView.isInitialized) return
+        if (!isNativeStudyScreenVisible()) return
         val closingVideoLessons = nativeStudyVideoLessonsVisible.value
-        nativeStudyComposeView.visibility = View.GONE
         nativeStudyQuestionId.value = null
         nativeStudyVideoLessonsVisible.value = false
         nativeStudyVideoLessonsUserId.value = null
@@ -1732,7 +1737,6 @@ class MainActivity : ComponentActivity() {
     private fun openPushDestination(pushUrl: String) {
         nativeDashboardComposeView.visibility = View.GONE
         nativeCatalogComposeView.visibility = View.GONE
-        nativeStudyComposeView.visibility = View.GONE
         nativeStudyQuestionId.value = null
         nativeStudyVideoLessonsVisible.value = false
         nativeStudyVideoLessonsUserId.value = null
@@ -1994,7 +1998,7 @@ class MainActivity : ComponentActivity() {
     private fun configureBackNavigation() {
         webViewBackCallback = object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
-                if (::nativeStudyComposeView.isInitialized && nativeStudyComposeView.visibility == View.VISIBLE) {
+                if (isNativeStudyScreenVisible()) {
                     closeNativeStudyQuestion()
                 } else if (
                     ::nativeCatalogComposeView.isInitialized &&
@@ -2018,7 +2022,7 @@ class MainActivity : ComponentActivity() {
     private fun updateWebViewBackNavigation(canGoBack: Boolean) {
         if (::webViewBackCallback.isInitialized) {
             webViewBackCallback.isEnabled = canGoBack ||
-                (::nativeStudyComposeView.isInitialized && nativeStudyComposeView.visibility == View.VISIBLE) ||
+                isNativeStudyScreenVisible() ||
                 (::nativeCatalogComposeView.isInitialized &&
                     nativeCatalogComposeView.visibility == View.VISIBLE &&
                     (nativeContestDetail.value != null || nativeCatalogDetailLoading.value))
