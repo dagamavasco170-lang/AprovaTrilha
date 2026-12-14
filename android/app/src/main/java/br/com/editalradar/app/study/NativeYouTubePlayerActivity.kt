@@ -263,11 +263,14 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                         "(function(){var t=(document.body&&document.body.innerText||'').toLowerCase();" +
                             "return t.includes('sign in to confirm')&&t.includes('not a bot');})()",
                     ) { result ->
-                        if (playerWebView === view && isYouTubeBotVerificationRequired(result)) {
+                        if (playerWebView !== view) return@evaluateJavascript
+                        if (isYouTubeBotVerificationRequired(result)) {
                             showError(
                                 "O YouTube solicitou uma verificação de segurança. " +
                                     "Tente novamente mais tarde.",
                             )
+                        } else {
+                            markPlayerDocumentLoaded()
                         }
                     }
                 }
@@ -409,22 +412,18 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                         showError(PLAYER_TIMEOUT_MESSAGE)
                         return
                     }
-                    activeWebView.evaluateJavascript(
-                        "(function(){return !!document.querySelector('.html5-video-player') && " +
-                            "!!document.querySelector('.ytp-chrome-bottom');})()",
-                    ) { result ->
-                        if (playerWebView !== activeWebView) return@evaluateJavascript
-                        if (result == "true") {
-                            statusView.visibility = View.GONE
-                            retryButton.visibility = View.GONE
-                        } else {
-                            mainHandler.postDelayed(this, 750L)
-                        }
-                    }
+                    mainHandler.postDelayed(this, 750L)
                 }
             }
         loadMonitor = monitor
         mainHandler.postDelayed(monitor, 750L)
+    }
+
+    private fun markPlayerDocumentLoaded() {
+        loadMonitor?.let(mainHandler::removeCallbacks)
+        loadMonitor = null
+        statusView.visibility = View.GONE
+        retryButton.visibility = View.GONE
     }
 
     private fun showError(message: String) {
