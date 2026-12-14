@@ -42,6 +42,20 @@ Abra o repositório EditalRadar e entre em **Settings → Secrets and variables 
 
 Não crie variáveis públicas para esses dados; use exclusivamente **Repository secrets**. Não envie nenhum desses valores nesta conversa.
 
+
+### Configuração local opcional
+
+Para gerar uma versão assinada no computador, mantenha o arquivo JKS fora do repositório e adicione ao `android/local.properties` as propriedades abaixo. Esse arquivo é ignorado pelo Git:
+
+```properties
+android.release.keystoreFile=C:/caminho/seguro/editalradar-release.jks
+android.release.storePassword=SUA_SENHA_DO_ARQUIVO
+android.release.keyAlias=editalradar
+android.release.keyPassword=SUA_SENHA_DA_CHAVE
+```
+
+Use o caminho absoluto da chave e substitua os valores de exemplo localmente. Não compartilhe nem versione esse arquivo. As variáveis de ambiente `ANDROID_RELEASE_*` continuam aceitas e têm precedência sobre `local.properties`, permitindo que a CI mantenha seus segredos no GitHub Actions. Se qualquer um dos quatro campos estiver ausente ou o arquivo não existir, o Gradle interrompe a configuração em vez de produzir silenciosamente um build sem assinatura.
+
 ## 5. Validar e publicar
 
 Depois de cadastrar os quatro segredos, abra **Actions → Build and publish EditalRadar Android release → Run workflow** e execute na branch `main`. O processo valida se a chave e o alias correspondem, compila o APK/AAB de versão e só publica a versão quando ela estiver assinada corretamente.
