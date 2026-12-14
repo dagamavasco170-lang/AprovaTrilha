@@ -51,7 +51,10 @@ class YouTubeEmbedNavigationPolicyTest {
             "https://www.google.com/recaptcha/api.js",
             "https://fonts.gstatic.com/s/roboto.woff2",
         ).forEach { url ->
-            assertTrue("Expected official subframe resource: $url", YouTubeEmbedNavigationPolicy.allowsSubframeNavigation(url))
+            assertTrue(
+                "Expected official subframe resource: $url",
+                YouTubeEmbedNavigationPolicy.allowsSubframeNavigation(url),
+            )
         }
 
         listOf(
