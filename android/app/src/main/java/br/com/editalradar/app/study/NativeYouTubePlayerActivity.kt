@@ -198,9 +198,10 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply {
-                setMargins(dp(16), dp(4), dp(16), dp(8))
-            },
+            )
+                .apply {
+                    setMargins(dp(16), dp(4), dp(16), dp(8))
+                },
         )
 
         videoContainer =
@@ -280,7 +281,10 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                     errorResponse: WebResourceResponse,
                 ) {
                     super.onReceivedHttpError(view, request, errorResponse)
-                    val host = request.url.host.orEmpty().lowercase()
+                    val host =
+                        request.url.host
+                            .orEmpty()
+                            .lowercase()
                     val isPlayerHost =
                         host.endsWith("youtube.com") ||
                             host.endsWith("youtube-nocookie.com") ||
@@ -423,5 +427,6 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
             TypedValue.COMPLEX_UNIT_DIP,
             value.toFloat(),
             resources.displayMetrics,
-        ).toInt()
+        )
+            .toInt()
 }
