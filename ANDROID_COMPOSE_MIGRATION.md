@@ -93,7 +93,7 @@ A migração deve ser executada de forma incremental para que o app permaneça c
 - [x] Migrar arquivos Gradle de Groovy (`.gradle`) para Kotlin DSL (`.gradle.kts`) e centralizar dependências em `gradle/libs.versions.toml`.
 - [x] Habilitar o plugin `org.jetbrains.kotlin.plugin.compose` e configurar `buildFeatures { compose = true }`.
 - [x] Configurar `MainActivity.kt` com `enableEdgeToEdge()` e tema Material 3 (`ui/theme/`), mantendo inicialmente a `WebView` encapsulada em um composable `LegacyWebViewScreen` apenas como fallback temporário durante a transição.
-- [ ] Preservar configurações de assinatura (`signingConfigs`) documentadas em `ANDROID_SIGNING.md` e segredos via variáveis de ambiente / `local.properties`.
+- [x] Preservar configurações de assinatura (`signingConfigs`) documentadas em `ANDROID_SIGNING.md` e segredos via variáveis de ambiente / `local.properties`.
 
 ### Fase 2: Camada de Dados, Autenticação e Segurança
 
