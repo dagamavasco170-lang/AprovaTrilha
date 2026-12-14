@@ -61,7 +61,6 @@ class NativeYouTubePlayerActivityTest {
         }
     }
 
-
     @Test
     fun restoresWebViewNavigationStateAfterActivityRecreation() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
