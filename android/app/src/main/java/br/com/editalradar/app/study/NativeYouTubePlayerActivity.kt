@@ -100,13 +100,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (isFullscreen) {
-                        fullscreenController?.hide()
-                        isFullscreen = false
-                        fullscreenController = null
-                    } else {
-                        finish()
-                    }
+                    handleBackNavigation()
                 }
             },
         )
@@ -138,6 +132,16 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    private fun handleBackNavigation() {
+        if (isFullscreen) {
+            fullscreenController?.hide()
+            isFullscreen = false
+            fullscreenController = null
+        } else {
+            finish()
+        }
+    }
+
     private fun createContentView(): View {
         val root =
             LinearLayout(this).apply {
@@ -157,7 +161,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                 gravity = Gravity.CENTER
                 contentDescription = "Voltar"
                 setTextColor(Color.WHITE)
-                setOnClickListener { finish() }
+                setOnClickListener { handleBackNavigation() }
             }
         header.addView(backButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         val titleColumn =
