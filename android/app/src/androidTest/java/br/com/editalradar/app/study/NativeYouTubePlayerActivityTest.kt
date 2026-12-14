@@ -2,6 +2,7 @@ package br.com.editalradar.app.study
 
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.Button
 import android.widget.FrameLayout
@@ -52,6 +53,69 @@ class NativeYouTubePlayerActivityTest {
             scenario.moveToState(Lifecycle.State.RESUMED)
             scenario.onActivity { activity ->
                 assertNotNull(findWebView(activity.window.decorView))
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun exitsFullscreenBeforeFinishingWhenHeaderBackButtonIsPressed() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent =
+            NativeYouTubePlayerActivity.createIntent(
+                context = context,
+                videoId = "jotiPMGFOqo",
+                title = "Aula de teste",
+                subject = "Língua Portuguesa",
+                topic = "Classes de palavras",
+                channel = "Canal de concursos",
+            )
+        val scenario = ActivityScenario.launch<NativeYouTubePlayerActivity>(intent)
+
+        try {
+            scenario.onActivity { activity ->
+                val player =
+                    findWebView(activity.window.decorView)
+                        ?: error("A WebView do player não foi criada.")
+                val fullscreenView = FrameLayout(activity)
+                var fullscreenCallbackInvoked = false
+                val callback =
+                    object : WebChromeClient.CustomViewCallback {
+                        override fun onCustomViewHidden() {
+                            fullscreenCallbackInvoked = true
+                        }
+                    }
+
+                player.webChromeClient?.onShowCustomView(fullscreenView, callback)
+                assertTrue(
+                    "A superfície fullscreen deve ser anexada à janela",
+                    fullscreenView.parent === activity.window.decorView,
+                )
+
+                val backButton =
+                    findViewWithContentDescription(activity.window.decorView, "Voltar")
+                        ?: error("O botão Voltar do cabeçalho não foi encontrado.")
+                backButton.performClick()
+
+                assertFalse(
+                    "O primeiro toque deve sair do fullscreen sem fechar a Activity",
+                    activity.isFinishing,
+                )
+                assertTrue(
+                    "A superfície fullscreen deve ser removida",
+                    fullscreenView.parent == null,
+                )
+                assertTrue(
+                    "O callback do YouTube deve ser notificado ao sair do fullscreen",
+                    fullscreenCallbackInvoked,
+                )
+
+                backButton.performClick()
+                assertTrue(
+                    "O segundo toque deve fechar a Activity após sair do fullscreen",
+                    activity.isFinishing,
+                )
             }
         } finally {
             scenario.close()
