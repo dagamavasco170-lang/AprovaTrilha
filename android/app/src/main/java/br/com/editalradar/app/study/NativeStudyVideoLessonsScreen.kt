@@ -17,6 +17,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -552,12 +553,13 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
     val activity = remember(context) { context.findActivity() }
     var playerError by remember(lesson.videoId) { mutableStateOf<String?>(null) }
     var isLoading by remember(lesson.videoId) { mutableStateOf(true) }
+    var playerGeneration by remember(lesson.videoId) { mutableStateOf(0) }
     val loggedYouTubeHosts =
         remember(lesson.videoId) {
             ConcurrentHashMap.newKeySet<String>()
         }
     val webView =
-        remember(lesson.videoId, lesson.title) {
+        remember(lesson.videoId, lesson.title, playerGeneration) {
             val createdWebView = WebView(context)
             createdWebView.getSettings().setAllowContentAccess(false)
             createdWebView
@@ -667,6 +669,21 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                         isForMainFrame = request.isForMainFrame,
                         rawUrl = request.url.toString(),
                     )
+
+                override fun onRenderProcessGone(
+                    view: WebView,
+                    detail: RenderProcessGoneDetail,
+                ): Boolean {
+                    timeoutHandler.removeCallbacks(timeoutRunnable)
+                    isLoading = false
+                    playerError =
+                        "O player foi interrompido pelo Android. Reinicie a videoaula para continuar."
+                    Log.e(
+                        YOUTUBE_WEBVIEW_LOG_TAG,
+                        "YouTube renderer process gone: didCrash=${detail.didCrash()} video=${lesson.videoId}",
+                    )
+                    return true
+                }
 
                 override fun onReceivedError(
                     view: WebView,
@@ -789,9 +806,7 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                     playerError = null
                     isLoading = true
                     loadStartedAt.value = SystemClock.elapsedRealtime()
-                    timeoutHandler.removeCallbacks(timeoutRunnable)
-                    timeoutHandler.postDelayed(timeoutRunnable, 750L)
-                    webView.reload()
+                    playerGeneration += 1
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
