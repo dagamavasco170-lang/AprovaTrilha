@@ -188,7 +188,7 @@ jobs:
           )
           updated = re.sub(
               r"""(?m)^(\s*versionName\s*=\s*)['"][^'"]+['"]""",
-              lambda item: item.group(1) + "'" + ".".join(map(str, version)) + "'",
+              lambda item: item.group(1) + '"' + ".".join(map(str, version)) + '"',
               updated,
               count=1,
           )
