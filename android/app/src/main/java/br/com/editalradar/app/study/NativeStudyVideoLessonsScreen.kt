@@ -2,34 +2,22 @@ package br.com.editalradar.app.study
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
-import android.net.Uri
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -46,7 +34,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,21 +41,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.WebViewMediaIntegrityApiStatusConfig
-import br.com.editalradar.app.YouTubeEmbedNavigationPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
 
 internal suspend fun <T> runCatchingCancellable(block: suspend () -> T): Result<T> =
     try {
@@ -81,8 +64,6 @@ internal suspend fun <T> runCatchingCancellable(block: suspend () -> T): Result<
 
 private const val YOUTUBE_WEBVIEW_LOG_TAG = "EditalRadarYouTube"
 internal const val YOUTUBE_PLAYER_LOAD_TIMEOUT_MS = 25_000L
-private const val YOUTUBE_PLAYER_TIMEOUT_MESSAGE =
-    "O player demorou mais que o esperado para carregar. Verifique sua conexão e tente novamente."
 internal const val YOUTUBE_ANDROID_APP_REFERRER = "https://br.com.editalradar.app/"
 private const val YOUTUBE_ANDROID_APP_ORIGIN = "https://br.com.editalradar.app"
 
@@ -299,7 +280,28 @@ fun NativeStudyVideoLessonsScreen(
 
         if (selectedLesson != null) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NativeYouTubePlayer(lesson = selectedLesson)
+                Button(
+                    onClick = {
+                        context.startActivity(
+                            NativeYouTubePlayerActivity.createIntent(
+                                context = context,
+                                videoId = selectedLesson.videoId,
+                                title = selectedLesson.title,
+                                subject = selectedLesson.subject,
+                                topic = selectedLesson.topic,
+                                channel = selectedLesson.channel,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Assistir no aplicativo")
+                }
+                Text(
+                    text = "A reprodução será aberta em um player nativo do EditalRadar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(
                     text = selectedLesson.title,
                     style = MaterialTheme.typography.titleMedium,
@@ -360,7 +362,7 @@ fun NativeStudyVideoLessonsScreen(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "O player será exibido nesta tela.",
+                        text = "Escolha uma aula para abrir o player nativo do aplicativo.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -540,262 +542,6 @@ fun NativeStudyVideoLessonsScreen(
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Suppress("ktlint:standard:function-naming")
-@Composable
-private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
-    val context = LocalContext.current
-    val activity = remember(context) { context.findActivity() }
-    var playerError by remember(lesson.videoId) { mutableStateOf<String?>(null) }
-    var isLoading by remember(lesson.videoId) { mutableStateOf(true) }
-    val loggedYouTubeHosts =
-        remember(lesson.videoId) {
-            ConcurrentHashMap.newKeySet<String>()
-        }
-    val webView =
-        remember(lesson.videoId, lesson.title) {
-            val createdWebView = WebView(context)
-            createdWebView.getSettings().setAllowContentAccess(false)
-            createdWebView
-        }
-    webView.getSettings().setAllowContentAccess(false)
-    val timeoutHandler = remember(webView) { Handler(Looper.getMainLooper()) }
-    val loadStartedAt = remember(lesson.videoId) { mutableStateOf(0L) }
-    val timeoutRunnable =
-        remember(webView, lesson.videoId) {
-            object : Runnable {
-                override fun run() {
-                    if (
-                        hasYouTubePlayerLoadTimedOut(
-                            loadStartedAt.value,
-                            SystemClock.elapsedRealtime(),
-                        )
-                    ) {
-                        isLoading = false
-                        playerError = YOUTUBE_PLAYER_TIMEOUT_MESSAGE
-                        webView.stopLoading()
-                        return
-                    }
-                    webView.evaluateJavascript(
-                        "(function(){return !!document.querySelector('.html5-video-player') && " +
-                            "!!document.querySelector('.ytp-chrome-bottom');})()",
-                    ) { result ->
-                        if (result == "true") {
-                            timeoutHandler.removeCallbacks(this)
-                            isLoading = false
-                        } else {
-                            timeoutHandler.postDelayed(this, 750L)
-                        }
-                    }
-                }
-            }
-        }
-
-    DisposableEffect(webView, lesson.videoId, lesson.title) {
-        webView.setBackgroundColor(Color.BLACK)
-        configureYouTubeWebViewSettings(webView)
-        webView.getSettings().setAllowContentAccess(false)
-        webView.webViewClient =
-            object : WebViewClient() {
-                override fun onPageFinished(
-                    view: WebView,
-                    url: String,
-                ) {
-                    super.onPageFinished(view, url)
-                    Log.i(
-                        YOUTUBE_WEBVIEW_LOG_TAG,
-                        "YouTube embed page finished: video=${lesson.videoId}",
-                    )
-                    view.evaluateJavascript(
-                        "(function(){var t=(document.body&&document.body.innerText||'').toLowerCase();" +
-                            "return t.includes('sign in to confirm')&&t.includes('not a bot');})()",
-                    ) { result ->
-                        if (isYouTubeBotVerificationRequired(result)) {
-                            timeoutHandler.removeCallbacks(timeoutRunnable)
-                            isLoading = false
-                            Log.w(
-                                YOUTUBE_WEBVIEW_LOG_TAG,
-                                "YouTube bot verification required: video=${lesson.videoId}",
-                            )
-                            playerError =
-                                "O YouTube solicitou uma verificação de segurança. " +
-                                "Abra esta aula diretamente no YouTube para continuar."
-                        }
-                    }
-                }
-
-                override fun shouldInterceptRequest(
-                    view: WebView,
-                    request: WebResourceRequest,
-                ): WebResourceResponse? {
-                    val host =
-                        request.url.host
-                            .orEmpty()
-                            .lowercase()
-                    val isYouTubeResource =
-                        host.endsWith("youtube.com") ||
-                            host.endsWith("youtube-nocookie.com") ||
-                            host.endsWith("googlevideo.com") ||
-                            host.endsWith("ytimg.com")
-                    if (isYouTubeResource && loggedYouTubeHosts.add(host)) {
-                        val referer =
-                            request.requestHeaders.entries
-                                .firstOrNull { it.key.equals("Referer", ignoreCase = true) }
-                                ?.value
-                        val refererHost = referer?.let { Uri.parse(it).host } ?: "missing"
-                        Log.d(
-                            YOUTUBE_WEBVIEW_LOG_TAG,
-                            "YouTube resource request: host=$host method=${request.method} " +
-                                "refererHost=$refererHost",
-                        )
-                    }
-                    return super.shouldInterceptRequest(view, request)
-                }
-
-                // The allowlist remains strict for the main frame; nested YouTube player
-                // frames must be allowed to reach the provider's playback hosts.
-                // YouTubeEmbedNavigationPolicy.allowsFrameNavigation validates the embed URL.
-                override fun shouldOverrideUrlLoading(
-                    view: WebView,
-                    request: WebResourceRequest,
-                ): Boolean =
-                    YouTubeEmbedNavigationPolicy.shouldOverrideUrlLoading(
-                        isForMainFrame = request.isForMainFrame,
-                        rawUrl = request.url.toString(),
-                    )
-
-                override fun onReceivedError(
-                    view: WebView,
-                    request: WebResourceRequest,
-                    error: WebResourceError,
-                ) {
-                    super.onReceivedError(view, request, error)
-                    val host = request.url.host.orEmpty()
-                    Log.w(
-                        YOUTUBE_WEBVIEW_LOG_TAG,
-                        "Resource load failed: host=$host code=${error.errorCode} " +
-                            "description=${error.description} mainFrame=${request.isForMainFrame}",
-                    )
-                    if (request.isForMainFrame) {
-                        timeoutHandler.removeCallbacks(timeoutRunnable)
-                        isLoading = false
-                        playerError =
-                            "Não foi possível carregar o player. Verifique sua conexão e tente novamente."
-                    }
-                }
-
-                override fun onReceivedHttpError(
-                    view: WebView,
-                    request: WebResourceRequest,
-                    errorResponse: WebResourceResponse,
-                ) {
-                    super.onReceivedHttpError(view, request, errorResponse)
-                    val host = request.url.host.orEmpty()
-                    Log.w(
-                        YOUTUBE_WEBVIEW_LOG_TAG,
-                        "Resource HTTP error: host=$host status=${errorResponse.statusCode} " +
-                            "reason=${errorResponse.reasonPhrase} mainFrame=${request.isForMainFrame}",
-                    )
-                    if (
-                        request.isForMainFrame ||
-                        host.endsWith("youtube.com") ||
-                        host.endsWith("youtube-nocookie.com") ||
-                        host.endsWith("googlevideo.com")
-                    ) {
-                        timeoutHandler.removeCallbacks(timeoutRunnable)
-                        isLoading = false
-                        playerError =
-                            "O YouTube não conseguiu carregar esta videoaula neste dispositivo."
-                    }
-                }
-            }
-        val fullscreenController = YouTubeFullscreenController(activity)
-
-        webView.webChromeClient =
-            object : WebChromeClient() {
-                override fun onShowCustomView(
-                    view: View,
-                    callback: CustomViewCallback,
-                ) {
-                    if (fullscreenController.show(view, callback)) {
-                        Log.i(YOUTUBE_WEBVIEW_LOG_TAG, "YouTube entered fullscreen")
-                    }
-                }
-
-                override fun onHideCustomView() {
-                    fullscreenController.hide()
-                    Log.i(YOUTUBE_WEBVIEW_LOG_TAG, "YouTube exited fullscreen")
-                }
-
-                override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
-                    Log.w(
-                        YOUTUBE_WEBVIEW_LOG_TAG,
-                        "JavaScript console ${consoleMessage.messageLevel()}: " +
-                            "${consoleMessage.message()} (line ${consoleMessage.lineNumber()})",
-                    )
-                    return true
-                }
-            }
-        loadStartedAt.value = SystemClock.elapsedRealtime()
-        timeoutHandler.postDelayed(timeoutRunnable, 750L)
-        youtubeEmbedUrl(lesson.videoId)?.let { embedUrl ->
-            webView.loadUrl(
-                embedUrl,
-                youtubeEmbedHeaders(),
-            )
-        }
-
-        onDispose {
-            timeoutHandler.removeCallbacks(timeoutRunnable)
-            fullscreenController.dispose()
-            webView.webChromeClient = null
-            webView.stopLoading()
-            (webView.parent as? ViewGroup)?.removeView(webView)
-            webView.destroy()
-        }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (isLoading && playerError == null) {
-            Text(
-                text = "Carregando player...",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (playerError == null) {
-            AndroidView(
-                factory = { webView },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clipToBounds()
-                        .heightIn(min = 200.dp)
-                        .aspectRatio(16f / 9f),
-            )
-        }
-        playerError?.let { message ->
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-            OutlinedButton(
-                onClick = {
-                    playerError = null
-                    isLoading = true
-                    loadStartedAt.value = SystemClock.elapsedRealtime()
-                    timeoutHandler.removeCallbacks(timeoutRunnable)
-                    timeoutHandler.postDelayed(timeoutRunnable, 750L)
-                    webView.reload()
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Tentar novamente")
             }
         }
     }
