@@ -54,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
@@ -776,6 +777,7 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .clipToBounds()
                         .heightIn(min = 200.dp)
                         .aspectRatio(16f / 9f),
             )
@@ -893,6 +895,7 @@ internal fun youtubeEmbedUrl(videoId: String): String? {
 internal fun youtubeEmbedHeaders(): Map<String, String> = mapOf("Referer" to YOUTUBE_ANDROID_APP_REFERRER)
 
 internal fun configureYouTubeWebViewSettings(webView: WebView) {
+    webView.clipToOutline = true
     configureYouTubeMediaIntegrity(webView)
     webView.settings.javaScriptEnabled = true
     webView.settings.domStorageEnabled = true

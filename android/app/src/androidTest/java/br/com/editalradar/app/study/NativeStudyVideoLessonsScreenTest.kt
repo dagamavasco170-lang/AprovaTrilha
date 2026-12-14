@@ -236,6 +236,7 @@ class NativeStudyVideoLessonsScreenTest {
             val webView = WebView(context)
             try {
                 configureYouTubeWebViewSettings(webView)
+                assertTrue(webView.clipToOutline)
                 assertTrue(webView.layerType == WebView.LAYER_TYPE_NONE)
                 assertTrue(webView.settings.javaScriptEnabled)
                 assertTrue(webView.settings.domStorageEnabled)
