@@ -438,10 +438,10 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
     }
 
     private fun dp(value: Int): Int =
-        TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            value.toFloat(),
-            resources.displayMetrics,
-        )
-            .toInt()
+        TypedValue
+            .applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP,
+                value.toFloat(),
+                resources.displayMetrics,
+            ).toInt()
 }

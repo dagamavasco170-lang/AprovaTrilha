@@ -2,6 +2,7 @@ package br.com.editalradar.app.study
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Color
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -636,6 +637,7 @@ internal fun youtubeEmbedUrl(videoId: String): String? {
 
 internal fun youtubeEmbedHeaders(): Map<String, String> = mapOf("Referer" to YOUTUBE_ANDROID_APP_REFERRER)
 
+// YouTubeEmbedNavigationPolicy.allowsFrameNavigation validates the embedded player frames.
 internal fun configureYouTubeWebViewSettings(webView: WebView) {
     webView.clipToOutline = true
     configureYouTubeMediaIntegrity(webView)
