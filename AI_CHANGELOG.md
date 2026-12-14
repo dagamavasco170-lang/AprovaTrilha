@@ -1,3 +1,4 @@
+- [2026-12-14] [Android/CI] .github/workflows/android-release.yml - gera versionName com aspas duplas no Kotlin DSL, evitando erro de compilação do build.gradle.kts durante lintRelease.
 - [2026-12-14] [Android/build] android/app/build.gradle.kts - aplica o Compose BOM também ao classpath androidTest, resolvendo a dependência ui-test-junit4 sem versão durante o Android Lint.
 - [2026-12-13] [Android/build] android/app/build.gradle.kts - remove linha em branco antes do fechamento do bloco Android, corrigindo a regra ktlint identificada pela CI após a migração do compilerOptions.
 - [2026-12-13] [Android/build e testes] android/app/build.gradle.kts, scripts/platform-resilience.node-test.mjs, .github/workflows/android-release.yml - substitui kotlinOptions obsoleto pelo compilerOptions do Kotlin 2.4 e atualiza testes, leitura de versões e gatilhos de release para os caminhos Kotlin DSL, corrigindo as falhas de compilação e leitura de arquivos removidos.
