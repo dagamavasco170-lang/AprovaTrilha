@@ -148,7 +148,11 @@ class NativeStudyVideoPlayerRecordingTest {
 
         // Let the embedded player settle before classifying its actual DOM state.
         Thread.sleep(70_000)
-        val webView = findWebView(composeRule.activity.window.decorView)
+        val webViewResult = arrayOfNulls<WebView>(1)
+        composeRule.activity.runOnUiThread {
+            webViewResult[0] = findWebView(composeRule.activity.window.decorView)
+        }
+        val webView = webViewResult[0]
         assertNotNull("YouTube WebView was not attached to the Activity", webView)
 
         val result = arrayOf<String?>(null)
