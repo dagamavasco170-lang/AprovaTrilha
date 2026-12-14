@@ -68,16 +68,36 @@ class NativeYouTubePlayerActivityTest {
             listOf(
                 Intent(context, NativeYouTubePlayerActivity::class.java),
                 NativeYouTubePlayerActivity.createIntent(
-                    context, "", "Aula", "Matéria", "Assunto", "Canal",
+                    context = context,
+                    videoId = "",
+                    title = "Aula",
+                    subject = "Matéria",
+                    topic = "Assunto",
+                    channel = "Canal",
                 ),
                 NativeYouTubePlayerActivity.createIntent(
-                    context, "1234567890", "Aula", "Matéria", "Assunto", "Canal",
+                    context = context,
+                    videoId = "1234567890",
+                    title = "Aula",
+                    subject = "Matéria",
+                    topic = "Assunto",
+                    channel = "Canal",
                 ),
                 NativeYouTubePlayerActivity.createIntent(
-                    context, "123456789012", "Aula", "Matéria", "Assunto", "Canal",
+                    context = context,
+                    videoId = "123456789012",
+                    title = "Aula",
+                    subject = "Matéria",
+                    topic = "Assunto",
+                    channel = "Canal",
                 ),
                 NativeYouTubePlayerActivity.createIntent(
-                    context, "123456789!", "Aula", "Matéria", "Assunto", "Canal",
+                    context = context,
+                    videoId = "123456789!",
+                    title = "Aula",
+                    subject = "Matéria",
+                    topic = "Assunto",
+                    channel = "Canal",
                 ),
             )
 
