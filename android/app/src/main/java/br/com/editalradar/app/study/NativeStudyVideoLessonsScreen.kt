@@ -569,11 +569,25 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
     val timeoutHandler = remember(webView) { Handler(Looper.getMainLooper()) }
     val loadStartedAt = remember(lesson.videoId) { mutableStateOf(0L) }
     val timeoutRunnable = remember(webView, lesson.videoId) {
-        Runnable {
-            if (hasYouTubePlayerLoadTimedOut(loadStartedAt.value, SystemClock.elapsedRealtime())) {
-                isLoading = false
-                playerError = YOUTUBE_PLAYER_TIMEOUT_MESSAGE
-                webView.stopLoading()
+        object : Runnable {
+            override fun run() {
+                if (hasYouTubePlayerLoadTimedOut(loadStartedAt.value, SystemClock.elapsedRealtime())) {
+                    isLoading = false
+                    playerError = YOUTUBE_PLAYER_TIMEOUT_MESSAGE
+                    webView.stopLoading()
+                    return
+                }
+                webView.evaluateJavascript(
+                    "(function(){return !!document.querySelector('.html5-video-player') && " +
+                        "!!document.querySelector('.ytp-chrome-bottom');})()",
+                ) { result ->
+                    if (result == "true") {
+                        timeoutHandler.removeCallbacks(this)
+                        isLoading = false
+                    } else {
+                        timeoutHandler.postDelayed(this, 750L)
+                    }
+                }
             }
         }
     }
@@ -589,8 +603,6 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                     url: String,
                 ) {
                     super.onPageFinished(view, url)
-                    timeoutHandler.removeCallbacks(timeoutRunnable)
-                    isLoading = false
                     Log.i(
                         YOUTUBE_WEBVIEW_LOG_TAG,
                         "YouTube embed page finished: video=${lesson.videoId}",
@@ -600,6 +612,8 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                             "return t.includes('sign in to confirm')&&t.includes('not a bot');})()",
                     ) { result ->
                         if (isYouTubeBotVerificationRequired(result)) {
+                            timeoutHandler.removeCallbacks(timeoutRunnable)
+                            isLoading = false
                             Log.w(
                                 YOUTUBE_WEBVIEW_LOG_TAG,
                                 "YouTube bot verification required: video=${lesson.videoId}",
@@ -724,7 +738,7 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                 }
             }
         loadStartedAt.value = SystemClock.elapsedRealtime()
-        timeoutHandler.postDelayed(timeoutRunnable, YOUTUBE_PLAYER_LOAD_TIMEOUT_MS)
+        timeoutHandler.postDelayed(timeoutRunnable, 750L)
         youtubeEmbedUrl(lesson.videoId)?.let { embedUrl ->
             webView.loadUrl(
                 embedUrl,
