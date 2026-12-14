@@ -195,6 +195,14 @@ class NativeStudyVideoLessonsScreenTest {
     }
 
     @Test
+    fun playerLoadTimeoutUsesElapsedTimeAndRejectsClockRollback() {
+        assertFalse(hasYouTubePlayerLoadTimedOut(1_000L, 25_999L))
+        assertTrue(hasYouTubePlayerLoadTimedOut(1_000L, 26_000L))
+        assertFalse(hasYouTubePlayerLoadTimedOut(2_000L, 1_999L))
+        assertTrue(YOUTUBE_PLAYER_LOAD_TIMEOUT_MS == 25_000L)
+    }
+
+    @Test
     fun detectsYouTubeBotVerificationInsteadOfTreatingEmbedLoadAsPlayback() {
         assertTrue(isYouTubeBotVerificationRequired("true"))
         assertFalse(isYouTubeBotVerificationRequired("false"))
