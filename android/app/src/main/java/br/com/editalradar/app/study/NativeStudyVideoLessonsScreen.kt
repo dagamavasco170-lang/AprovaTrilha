@@ -883,8 +883,7 @@ internal fun isYouTubeBotVerificationRequired(evaluatedResult: String?): Boolean
 internal fun hasYouTubePlayerLoadTimedOut(
     startedAtMs: Long,
     nowMs: Long,
-): Boolean =
-    nowMs >= startedAtMs && nowMs - startedAtMs >= YOUTUBE_PLAYER_LOAD_TIMEOUT_MS
+): Boolean = nowMs >= startedAtMs && nowMs - startedAtMs >= YOUTUBE_PLAYER_LOAD_TIMEOUT_MS
 
 internal fun youtubeEmbedUrl(videoId: String): String? {
     if (!videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) return null
