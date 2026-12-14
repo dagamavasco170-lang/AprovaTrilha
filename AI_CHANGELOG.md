@@ -1,3 +1,4 @@
+- [2026-12-14] [Android/CI] ANDROID_SIGNING.md - substitui a tabela de segredos por uma lista Markdown simples, removendo a formatação de tabela que continuava reprovando o Prettier 3.5.3 na PR #615.
 - [2026-12-14] [Android/CI] ANDROID_SIGNING.md - alinha as colunas da tabela de segredos ao formato Markdown exigido pelo Prettier 3.5.3, corrigindo a reprovação recorrente da verificação estática na PR #615.
 - [2026-12-14] [Android/CI] ANDROID_SIGNING.md - remove linha em branco excedente entre seções para passar a validação Prettier 3.5.3 que bloqueava os workflows da PR #615.
 - [2026-12-14] [Android/assinatura] android/app/build.gradle.kts, .gitignore, ANDROID_SIGNING.md - permite configurar a assinatura local por local.properties com precedência das variáveis de ambiente e impede versionamento de segredos locais.
