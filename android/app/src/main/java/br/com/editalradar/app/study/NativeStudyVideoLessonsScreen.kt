@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -76,6 +79,9 @@ internal suspend fun <T> runCatchingCancellable(block: suspend () -> T): Result<
     }
 
 private const val YOUTUBE_WEBVIEW_LOG_TAG = "EditalRadarYouTube"
+internal const val YOUTUBE_PLAYER_LOAD_TIMEOUT_MS = 25_000L
+private const val YOUTUBE_PLAYER_TIMEOUT_MESSAGE =
+    "O player demorou mais que o esperado para carregar. Verifique sua conexão e tente novamente."
 internal const val YOUTUBE_ANDROID_APP_REFERRER = "https://br.com.editalradar.app/"
 private const val YOUTUBE_ANDROID_APP_ORIGIN = "https://br.com.editalradar.app"
 
@@ -548,6 +554,7 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     var playerError by remember(lesson.videoId) { mutableStateOf<String?>(null) }
+    var isLoading by remember(lesson.videoId) { mutableStateOf(true) }
     val loggedYouTubeHosts =
         remember(lesson.videoId) {
             ConcurrentHashMap.newKeySet<String>()
@@ -559,6 +566,37 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
             createdWebView
         }
     webView.getSettings().setAllowContentAccess(false)
+    val timeoutHandler = remember(webView) { Handler(Looper.getMainLooper()) }
+    val loadStartedAt = remember(lesson.videoId) { mutableStateOf(0L) }
+    val timeoutRunnable =
+        remember(webView, lesson.videoId) {
+            object : Runnable {
+                override fun run() {
+                    if (
+                        hasYouTubePlayerLoadTimedOut(
+                            loadStartedAt.value,
+                            SystemClock.elapsedRealtime(),
+                        )
+                    ) {
+                        isLoading = false
+                        playerError = YOUTUBE_PLAYER_TIMEOUT_MESSAGE
+                        webView.stopLoading()
+                        return
+                    }
+                    webView.evaluateJavascript(
+                        "(function(){return !!document.querySelector('.html5-video-player') && " +
+                            "!!document.querySelector('.ytp-chrome-bottom');})()",
+                    ) { result ->
+                        if (result == "true") {
+                            timeoutHandler.removeCallbacks(this)
+                            isLoading = false
+                        } else {
+                            timeoutHandler.postDelayed(this, 750L)
+                        }
+                    }
+                }
+            }
+        }
 
     DisposableEffect(webView, lesson.videoId, lesson.title) {
         webView.setBackgroundColor(Color.BLACK)
@@ -580,6 +618,8 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                             "return t.includes('sign in to confirm')&&t.includes('not a bot');})()",
                     ) { result ->
                         if (isYouTubeBotVerificationRequired(result)) {
+                            timeoutHandler.removeCallbacks(timeoutRunnable)
+                            isLoading = false
                             Log.w(
                                 YOUTUBE_WEBVIEW_LOG_TAG,
                                 "YouTube bot verification required: video=${lesson.videoId}",
@@ -644,6 +684,8 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                             "description=${error.description} mainFrame=${request.isForMainFrame}",
                     )
                     if (request.isForMainFrame) {
+                        timeoutHandler.removeCallbacks(timeoutRunnable)
+                        isLoading = false
                         playerError =
                             "Não foi possível carregar o player. Verifique sua conexão e tente novamente."
                     }
@@ -667,6 +709,8 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                         host.endsWith("youtube-nocookie.com") ||
                         host.endsWith("googlevideo.com")
                     ) {
+                        timeoutHandler.removeCallbacks(timeoutRunnable)
+                        isLoading = false
                         playerError =
                             "O YouTube não conseguiu carregar esta videoaula neste dispositivo."
                     }
@@ -699,6 +743,8 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                     return true
                 }
             }
+        loadStartedAt.value = SystemClock.elapsedRealtime()
+        timeoutHandler.postDelayed(timeoutRunnable, 750L)
         youtubeEmbedUrl(lesson.videoId)?.let { embedUrl ->
             webView.loadUrl(
                 embedUrl,
@@ -707,6 +753,7 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
         }
 
         onDispose {
+            timeoutHandler.removeCallbacks(timeoutRunnable)
             fullscreenController.dispose()
             webView.webChromeClient = null
             webView.stopLoading()
@@ -716,6 +763,13 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (isLoading && playerError == null) {
+            Text(
+                text = "Carregando player...",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (playerError == null) {
             AndroidView(
                 factory = { webView },
@@ -732,6 +786,19 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
+            OutlinedButton(
+                onClick = {
+                    playerError = null
+                    isLoading = true
+                    loadStartedAt.value = SystemClock.elapsedRealtime()
+                    timeoutHandler.removeCallbacks(timeoutRunnable)
+                    timeoutHandler.postDelayed(timeoutRunnable, 750L)
+                    webView.reload()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Tentar novamente")
+            }
         }
     }
 }
@@ -813,6 +880,11 @@ internal class YouTubeFullscreenController(
 
 internal fun isYouTubeBotVerificationRequired(evaluatedResult: String?): Boolean = evaluatedResult == "true"
 
+internal fun hasYouTubePlayerLoadTimedOut(
+    startedAtMs: Long,
+    nowMs: Long,
+): Boolean = nowMs >= startedAtMs && nowMs - startedAtMs >= YOUTUBE_PLAYER_LOAD_TIMEOUT_MS
+
 internal fun youtubeEmbedUrl(videoId: String): String? {
     if (!videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) return null
     return "https://www.youtube.com/embed/$videoId?playsinline=1&rel=0"
@@ -822,6 +894,7 @@ internal fun youtubeEmbedHeaders(): Map<String, String> = mapOf("Referer" to YOU
 
 internal fun configureYouTubeWebViewSettings(webView: WebView) {
     configureYouTubeMediaIntegrity(webView)
+    webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
     webView.settings.javaScriptEnabled = true
     webView.settings.domStorageEnabled = true
     webView.settings.mediaPlaybackRequiresUserGesture = false

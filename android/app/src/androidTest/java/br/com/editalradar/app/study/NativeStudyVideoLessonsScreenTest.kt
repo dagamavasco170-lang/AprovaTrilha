@@ -195,6 +195,14 @@ class NativeStudyVideoLessonsScreenTest {
     }
 
     @Test
+    fun playerLoadTimeoutUsesElapsedTimeAndRejectsClockRollback() {
+        assertFalse(hasYouTubePlayerLoadTimedOut(1_000L, 25_999L))
+        assertTrue(hasYouTubePlayerLoadTimedOut(1_000L, 26_000L))
+        assertFalse(hasYouTubePlayerLoadTimedOut(2_000L, 1_999L))
+        assertTrue(YOUTUBE_PLAYER_LOAD_TIMEOUT_MS == 25_000L)
+    }
+
+    @Test
     fun detectsYouTubeBotVerificationInsteadOfTreatingEmbedLoadAsPlayback() {
         assertTrue(isYouTubeBotVerificationRequired("true"))
         assertFalse(isYouTubeBotVerificationRequired("false"))
@@ -229,8 +237,6 @@ class NativeStudyVideoLessonsScreenTest {
             val webView = WebView(context)
             try {
                 configureYouTubeWebViewSettings(webView)
-                webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-
                 assertTrue(webView.layerType == View.LAYER_TYPE_HARDWARE)
                 assertTrue(webView.settings.javaScriptEnabled)
                 assertTrue(webView.settings.domStorageEnabled)
