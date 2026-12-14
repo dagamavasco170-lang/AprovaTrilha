@@ -54,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
@@ -600,6 +601,7 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
 
     DisposableEffect(webView, lesson.videoId, lesson.title) {
         webView.setBackgroundColor(Color.BLACK)
+        webView.clipToOutline = true
         configureYouTubeWebViewSettings(webView)
         webView.getSettings().setAllowContentAccess(false)
         webView.webViewClient =
@@ -776,6 +778,7 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .clipToBounds()
                         .heightIn(min = 200.dp)
                         .aspectRatio(16f / 9f),
             )
