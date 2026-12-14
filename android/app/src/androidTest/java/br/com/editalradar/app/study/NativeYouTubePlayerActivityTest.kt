@@ -1,5 +1,6 @@
 package br.com.editalradar.app.study
 
+import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
@@ -56,6 +57,57 @@ class NativeYouTubePlayerActivityTest {
             }
         } finally {
             scenario.close()
+        }
+    }
+
+
+    @Test
+    fun rejectsInvalidVideoIntentsBeforeCreatingWebView() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val invalidIntents =
+            listOf(
+                Intent(context, NativeYouTubePlayerActivity::class.java),
+                NativeYouTubePlayerActivity.createIntent(
+                    context, "", "Aula", "Matéria", "Assunto", "Canal",
+                ),
+                NativeYouTubePlayerActivity.createIntent(
+                    context, "1234567890", "Aula", "Matéria", "Assunto", "Canal",
+                ),
+                NativeYouTubePlayerActivity.createIntent(
+                    context, "123456789012", "Aula", "Matéria", "Assunto", "Canal",
+                ),
+                NativeYouTubePlayerActivity.createIntent(
+                    context, "123456789!", "Aula", "Matéria", "Assunto", "Canal",
+                ),
+            )
+
+        invalidIntents.forEach { intent ->
+            val monitor =
+                instrumentation.addMonitor(
+                    NativeYouTubePlayerActivity::class.java.name,
+                    null,
+                    false,
+                )
+            try {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                val activity =
+                    instrumentation.waitForMonitorWithTimeout(monitor, 5_000)
+                        as? NativeYouTubePlayerActivity
+                        ?: error("A Activity do player não foi iniciada para validar o Intent.")
+                instrumentation.waitForIdleSync()
+
+                assertTrue(
+                    "A Activity deve encerrar imediatamente para um identificador inválido",
+                    activity.isFinishing,
+                )
+                assertTrue(
+                    "A WebView não pode ser criada quando o identificador é inválido",
+                    findWebView(activity.window.decorView) == null,
+                )
+            } finally {
+                instrumentation.removeMonitor(monitor)
+            }
         }
     }
 
