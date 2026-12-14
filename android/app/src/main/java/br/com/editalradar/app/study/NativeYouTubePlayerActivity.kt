@@ -258,6 +258,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                     url: String,
                 ) {
                     super.onPageFinished(view, url)
+                    Log.i(PLAYER_LOG_TAG, "YouTube embed page finished: video=$videoId")
                     view.evaluateJavascript(
                         "(function(){var t=(document.body&&document.body.innerText||'').toLowerCase();" +
                             "return t.includes('sign in to confirm')&&t.includes('not a bot');})()",

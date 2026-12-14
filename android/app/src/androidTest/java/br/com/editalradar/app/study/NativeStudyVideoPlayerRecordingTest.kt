@@ -13,6 +13,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import br.com.editalradar.app.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -145,15 +148,24 @@ class NativeStudyVideoPlayerRecordingTest {
                 .isNotEmpty()
         }
         composeRule.onNodeWithText("Marcar aula como concluída").assertIsDisplayed()
+        composeRule.onNodeWithText("Assistir no aplicativo").performClick()
 
-        // Capture the attached WebView before a provider error can detach its AndroidView.
+        var playerActivity: NativeYouTubePlayerActivity? = null
+        composeRule.waitUntil(30_000) {
+            playerActivity = findResumedPlayerActivity()
+            playerActivity != null
+        }
+        val activePlayerActivity =
+            playerActivity ?: error("A Activity nativa do player não foi iniciada.")
+
+        // Capture the attached WebView from the dedicated native Activity.
         val webViewResult = arrayOfNulls<WebView>(1)
         val webViewDiagnostics = arrayOf("")
         composeRule.waitUntil(30_000) {
             val discoveryCompleted = CountDownLatch(1)
-            composeRule.activity.runOnUiThread {
+            activePlayerActivity.runOnUiThread {
                 val webViews = mutableListOf<WebView>()
-                collectWebViews(composeRule.activity.window.decorView, webViews)
+                collectWebViews(activePlayerActivity.window.decorView, webViews)
                 val youtubeWebView =
                     webViews.firstOrNull { candidate ->
                         val url = candidate.url.orEmpty()
@@ -189,7 +201,7 @@ class NativeStudyVideoPlayerRecordingTest {
         Thread.sleep(70_000)
         val result = arrayOf<String?>(null)
         val completed = CountDownLatch(1)
-        composeRule.activity.runOnUiThread {
+        activePlayerActivity.runOnUiThread {
             webView!!.evaluateJavascript(
                 """
                 (function() {
@@ -218,6 +230,18 @@ class NativeStudyVideoPlayerRecordingTest {
             completed.await(15, TimeUnit.SECONDS),
         )
         Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=${result[0]}")
+    }
+ 
+    private fun findResumedPlayerActivity(): NativeYouTubePlayerActivity? {
+        val activeActivity = arrayOfNulls<NativeYouTubePlayerActivity>(1)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            activeActivity[0] =
+                ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<NativeYouTubePlayerActivity>()
+                    .firstOrNull()
+        }
+        return activeActivity[0]
     }
 
     private fun collectWebViews(
