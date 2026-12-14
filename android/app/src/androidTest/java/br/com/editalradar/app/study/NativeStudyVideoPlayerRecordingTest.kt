@@ -190,7 +190,7 @@ class NativeStudyVideoPlayerRecordingTest {
                 "urls=${webViewDiagnostics[0]}",
         )
 
-        // Allow the embed to settle; bot verification is reported rather than mistaken for playback.
+        // Allow the embed to settle; report bot verification as an inconclusive result.
         Thread.sleep(70_000)
         val playbackState = inspectPlayerDom(attachedWebView)
         Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=$playbackState")
@@ -201,20 +201,29 @@ class NativeStudyVideoPlayerRecordingTest {
         try {
             applyLayerType(attachedWebView, View.LAYER_TYPE_NONE)
             Thread.sleep(2_000)
-            Log.i("EditalRadarYouTube", "INLINE_PLAYBACK_METRICS mode=default-none ${inspectPlayerDom(webView)}")
+            Log.i(
+                "EditalRadarYouTube",
+                "INLINE_PLAYBACK_METRICS mode=default-none ${inspectPlayerDom(attachedWebView)}",
+            )
             captureRenderingSample(attachedWebView, instrumentation, "default-none")
 
-            applyLayerType(webView, View.LAYER_TYPE_HARDWARE)
+            applyLayerType(attachedWebView, View.LAYER_TYPE_HARDWARE)
             Thread.sleep(3_000)
-            Log.i("EditalRadarYouTube", "INLINE_PLAYBACK_METRICS mode=forced-hardware ${inspectPlayerDom(webView)}")
-            captureRenderingSample(webView, instrumentation, "forced-hardware")
+            Log.i(
+                "EditalRadarYouTube",
+                "INLINE_PLAYBACK_METRICS mode=forced-hardware ${inspectPlayerDom(attachedWebView)}",
+            )
+            captureRenderingSample(attachedWebView, instrumentation, "forced-hardware")
 
-            applyLayerType(webView, View.LAYER_TYPE_NONE)
+            applyLayerType(attachedWebView, View.LAYER_TYPE_NONE)
             Thread.sleep(3_000)
-            Log.i("EditalRadarYouTube", "INLINE_PLAYBACK_METRICS mode=restored-default-none ${inspectPlayerDom(webView)}")
-            captureRenderingSample(webView, instrumentation, "restored-default-none")
+            Log.i(
+                "EditalRadarYouTube",
+                "INLINE_PLAYBACK_METRICS mode=restored-default-none ${inspectPlayerDom(attachedWebView)}",
+            )
+            captureRenderingSample(attachedWebView, instrumentation, "restored-default-none")
         } finally {
-            applyLayerType(webView, View.LAYER_TYPE_NONE)
+            applyLayerType(attachedWebView, View.LAYER_TYPE_NONE)
         }
     }
 
