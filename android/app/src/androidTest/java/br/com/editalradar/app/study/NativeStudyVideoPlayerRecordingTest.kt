@@ -183,6 +183,7 @@ class NativeStudyVideoPlayerRecordingTest {
                 "WebViews found: ${webViewDiagnostics[0]}",
             webView,
         )
+        val attachedWebView = requireNotNull(webView)
         Log.i(
             "EditalRadarYouTube",
             "WEBVIEW_DIAGNOSTIC=count=${webViewDiagnostics[0].split(", ").count { it.isNotBlank() }}; " +
@@ -191,17 +192,17 @@ class NativeStudyVideoPlayerRecordingTest {
 
         // Allow the embed to settle; bot verification is reported rather than mistaken for playback.
         Thread.sleep(70_000)
-        val playbackState = inspectPlayerDom(webView!!)
+        val playbackState = inspectPlayerDom(attachedWebView)
         Log.i("EditalRadarYouTube", "PLAYBACK_DIAGNOSTIC=$playbackState")
 
         // A/B the current default layer against the historical forced hardware layer
         // on the same attached inline WebView, without changing the Compose hierarchy.
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         try {
-            applyLayerType(webView, View.LAYER_TYPE_NONE)
+            applyLayerType(attachedWebView, View.LAYER_TYPE_NONE)
             Thread.sleep(2_000)
             Log.i("EditalRadarYouTube", "INLINE_PLAYBACK_METRICS mode=default-none ${inspectPlayerDom(webView)}")
-            captureRenderingSample(webView, instrumentation, "default-none")
+            captureRenderingSample(attachedWebView, instrumentation, "default-none")
 
             applyLayerType(webView, View.LAYER_TYPE_HARDWARE)
             Thread.sleep(3_000)
@@ -251,7 +252,10 @@ class NativeStudyVideoPlayerRecordingTest {
                 completed.countDown()
             }
         }
-        assertTrue("Timed out while inspecting YouTube player DOM", completed.await(15, TimeUnit.SECONDS))
+        assertTrue(
+            "Timed out while inspecting YouTube player DOM",
+            completed.await(15, TimeUnit.SECONDS),
+        )
         return result[0]
     }
 
@@ -265,7 +269,10 @@ class NativeStudyVideoPlayerRecordingTest {
             webView.invalidate()
             completed.countDown()
         }
-        assertTrue("Timed out while changing WebView layer type", completed.await(5, TimeUnit.SECONDS))
+        assertTrue(
+            "Timed out while changing WebView layer type",
+            completed.await(5, TimeUnit.SECONDS),
+        )
     }
 
     private fun captureRenderingSample(
@@ -286,7 +293,10 @@ class NativeStudyVideoPlayerRecordingTest {
             hardwareAccelerated[0] = webView.isHardwareAccelerated
             layoutReady.countDown()
         }
-        assertTrue("Timed out while reading WebView geometry", layoutReady.await(5, TimeUnit.SECONDS))
+        assertTrue(
+            "Timed out while reading WebView geometry",
+            layoutReady.await(5, TimeUnit.SECONDS),
+        )
 
         val screenshot: Bitmap = instrumentation.uiAutomation.takeScreenshot()
         val left = (location[0] + dimensions[0] / 4).coerceIn(0, screenshot.width - 1)
