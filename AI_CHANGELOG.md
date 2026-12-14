@@ -1,3 +1,4 @@
+- [2026-12-14] [Android/CI] ANDROID_SIGNING.md - remove linha em branco excedente entre seções para passar a validação Prettier 3.5.3 que bloqueava os workflows da PR #615.
 - [2026-12-14] [Android/assinatura] android/app/build.gradle.kts, .gitignore, ANDROID_SIGNING.md - permite configurar a assinatura local por local.properties com precedência das variáveis de ambiente e impede versionamento de segredos locais.
 - [2026-12-14] [Android/CI] android/app/src/main/java/br/com/editalradar/app/study/NativeStudyVideoLessonsScreen.kt - mantém o helper de timeout em corpo-expressão e coloca a primeira expressão na mesma linha da assinatura, conforme ktlint 1.5.0 (standard:function-signature).
 - [2026-12-13] [Android/CI] android/app/src/main/java/br/com/editalradar/app/study/NativeStudyVideoLessonsScreen.kt - restaura o corpo-expressão exigido pelo ktlint 1.5.0 no helper de timeout após o job identificar a regra function-expression-body.
