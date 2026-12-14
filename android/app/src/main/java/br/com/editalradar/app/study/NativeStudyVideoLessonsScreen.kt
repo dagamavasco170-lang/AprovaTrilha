@@ -570,33 +570,33 @@ private fun NativeYouTubePlayer(lesson: NativeStudyVideoLesson) {
     val loadStartedAt = remember(lesson.videoId) { mutableStateOf(0L) }
     val timeoutRunnable =
         remember(webView, lesson.videoId) {
-        object : Runnable {
-            override fun run() {
-                if (
-                    hasYouTubePlayerLoadTimedOut(
-                        loadStartedAt.value,
-                        SystemClock.elapsedRealtime(),
-                    )
-                ) {
-                    isLoading = false
-                    playerError = YOUTUBE_PLAYER_TIMEOUT_MESSAGE
-                    webView.stopLoading()
-                    return
-                }
-                webView.evaluateJavascript(
-                    "(function(){return !!document.querySelector('.html5-video-player') && " +
-                        "!!document.querySelector('.ytp-chrome-bottom');})()",
-                ) { result ->
-                    if (result == "true") {
-                        timeoutHandler.removeCallbacks(this)
+            object : Runnable {
+                override fun run() {
+                    if (
+                        hasYouTubePlayerLoadTimedOut(
+                            loadStartedAt.value,
+                            SystemClock.elapsedRealtime(),
+                        )
+                    ) {
                         isLoading = false
-                    } else {
-                        timeoutHandler.postDelayed(this, 750L)
+                        playerError = YOUTUBE_PLAYER_TIMEOUT_MESSAGE
+                        webView.stopLoading()
+                        return
+                    }
+                    webView.evaluateJavascript(
+                        "(function(){return !!document.querySelector('.html5-video-player') && " +
+                            "!!document.querySelector('.ytp-chrome-bottom');})()",
+                    ) { result ->
+                        if (result == "true") {
+                            timeoutHandler.removeCallbacks(this)
+                            isLoading = false
+                        } else {
+                            timeoutHandler.postDelayed(this, 750L)
+                        }
                     }
                 }
             }
         }
-    }
 
     DisposableEffect(webView, lesson.videoId, lesson.title) {
         webView.setBackgroundColor(Color.BLACK)
@@ -878,9 +878,7 @@ internal class YouTubeFullscreenController(
     }
 }
 
-internal fun isYouTubeBotVerificationRequired(
-    evaluatedResult: String?,
-): Boolean = evaluatedResult == "true"
+internal fun isYouTubeBotVerificationRequired(evaluatedResult: String?): Boolean = evaluatedResult == "true"
 
 internal fun hasYouTubePlayerLoadTimedOut(
     startedAtMs: Long,
