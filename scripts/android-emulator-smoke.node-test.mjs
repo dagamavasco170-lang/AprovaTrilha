@@ -22,7 +22,7 @@ const fakeAdb = [
   "#!/usr/bin/env bash",
   "set -euo pipefail",
   'if [[ "$1" == "shell" && "$2" == "pidof" ]]; then',
-  '  printf \'%s\\n\' "${FAKE_APP_PID-4242}"',
+  "  printf '%s\\n' \"${FAKE_APP_PID-4242}\"",
   "  exit 0",
   "fi",
   'if [[ "$1" == "logcat" ]]; then',
@@ -37,9 +37,11 @@ const fakeAdb = [
   "exit 90",
 ].join("\n");
 
-async function runHealthCheck(
-  { appPid = "4242", appLog = "", systemLog = "" } = {},
-) {
+async function runHealthCheck({
+  appPid = "4242",
+  appLog = "",
+  systemLog = "",
+} = {}) {
   const directory = await mkdtemp(join(tmpdir(), "editalradar-android-smoke-"));
   const adbPath = join(directory, "adb");
   const appLogPath = join(directory, "app-logcat.txt");
@@ -80,40 +82,31 @@ async function runHealthCheck(
   }
 }
 
-test(
-  "ignora FATAL EXCEPTION isolada de UiAutomation fora do PID do app",
-  async () => {
-    const result = await runHealthCheck({
-      systemLog:
-        "FATAL EXCEPTION: UiAutomation\njava.io.IOException: Bad file descriptor\n",
-    });
+test("ignora FATAL EXCEPTION isolada de UiAutomation fora do PID do app", async () => {
+  const result = await runHealthCheck({
+    systemLog:
+      "FATAL EXCEPTION: UiAutomation\\njava.io.IOException: Bad file descriptor\\n",
+  });
 
-    assert.equal(result.status, 0, result.stderr || result.stdout);
-    assert.match(result.adbArgs, /--pid=4242/);
-  },
-);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.adbArgs, /--pid=4242/);
+});
 
-test(
-  "reprova quando o log do próprio processo do app contém FATAL EXCEPTION",
-  async () => {
-    const result = await runHealthCheck({
-      appLog:
-        "FATAL EXCEPTION: main\njava.lang.IllegalStateException: app crash\n",
-    });
+test("reprova quando o log do próprio processo do app contém FATAL EXCEPTION", async () => {
+  const result = await runHealthCheck({
+    appLog:
+      "FATAL EXCEPTION: main\\njava.lang.IllegalStateException: app crash\\n",
+  });
 
-    assert.equal(result.status, 1);
-    assert.match(result.stdout, /exceção fatal no processo do EditalRadar/);
-    assert.match(result.stdout, /FATAL EXCEPTION: main/);
-  },
-);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /exceção fatal no processo do EditalRadar/);
+  assert.match(result.stdout, /FATAL EXCEPTION: main/);
+});
 
-test(
-  "reprova quando o processo do app encerra antes da verificação",
-  async () => {
-    const result = await runHealthCheck({ appPid: "" });
+test("reprova quando o processo do app encerra antes da verificação", async () => {
+  const result = await runHealthCheck({ appPid: "" });
 
-    assert.equal(result.status, 1);
-    assert.match(result.stdout, /encerrou antes da verificação final/);
-    assert.equal(result.adbArgs, "");
-  },
-);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /encerrou antes da verificação final/);
+  assert.equal(result.adbArgs, "");
+});
