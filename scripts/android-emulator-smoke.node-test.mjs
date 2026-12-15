@@ -88,8 +88,8 @@ test(
   "ignora FATAL EXCEPTION isolada de UiAutomation fora do PID do app",
   async () => {
     const result = await runHealthCheck({
-    systemLog:
-      "FATAL EXCEPTION: UiAutomation\njava.io.IOException: Bad file descriptor\n",
+      systemLog:
+        "FATAL EXCEPTION: UiAutomation\njava.io.IOException: Bad file descriptor\n",
     });
 
     assert.equal(result.status, 0, result.stderr || result.stdout);
