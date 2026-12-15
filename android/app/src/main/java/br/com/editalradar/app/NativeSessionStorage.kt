@@ -7,7 +7,9 @@ import android.util.Base64
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
+import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
+import javax.crypto.IllegalBlockSizeException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -19,7 +21,9 @@ import javax.crypto.spec.GCMParameterSpec
  * and retained by Android Keystore and is never exported from the device.
  * This class deliberately does not own or serialize Supabase session objects.
  */
-internal class NativeSessionStorage(context: Context) {
+internal class NativeSessionStorage(
+    context: Context,
+) {
     private val preferences =
         context.applicationContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
@@ -53,19 +57,35 @@ internal class NativeSessionStorage(context: Context) {
             buffer.get(iv)
             val encrypted = ByteArray(buffer.remaining())
             buffer.get(encrypted)
+
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
-            String(cipher.doFinal(encrypted), StandardCharsets.UTF_8).takeIf(String::isNotBlank)
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                getOrCreateKey(),
+                GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv),
+            )
+            String(cipher.doFinal(encrypted), StandardCharsets.UTF_8)
+                .takeIf(String::isNotBlank)
                 ?: throw IllegalStateException("Sessão descriptografada vazia.")
-        } catch (_: Exception) {
-            clearInvalidSession()
-            null
+        } catch (error: Exception) {
+            if (
+                error is IllegalArgumentException ||
+                error is BadPaddingException ||
+                error is IllegalBlockSizeException
+            ) {
+                discardInvalidSession()
+                null
+            } else {
+                throw error
+            }
         }
     }
 
     @Synchronized
     fun clear() {
-        preferences.edit().remove(SESSION_KEY).commit()
+        check(preferences.edit().remove(SESSION_KEY).commit()) {
+            "Não foi possível remover a sessão persistida."
+        }
         deleteKey()
     }
 
@@ -89,14 +109,18 @@ internal class NativeSessionStorage(context: Context) {
         return generator.generateKey()
     }
 
-    private fun clearInvalidSession() {
-        preferences.edit().remove(SESSION_KEY).commit()
+    private fun discardInvalidSession() {
+        check(preferences.edit().remove(SESSION_KEY).commit()) {
+            "Não foi possível descartar a sessão inválida."
+        }
         deleteKey()
     }
 
     private fun deleteKey() {
         val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
-        if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
+        if (keyStore.containsAlias(KEY_ALIAS)) {
+            keyStore.deleteEntry(KEY_ALIAS)
+        }
     }
 
     private companion object {
