@@ -20,6 +20,25 @@ val localSigningProperties =
             propertiesFile.inputStream().use(::load)
         }
     }
+
+fun String.toBuildConfigLiteral(): String {
+    val escaped =
+        replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\r", "")
+            .replace("\n", "")
+    return "\"$escaped\""
+}
+
+val supabaseUrl =
+    System.getenv("SUPABASE_URL")?.takeIf { it.isNotBlank() }
+        ?: localSigningProperties.getProperty("supabase.url")?.takeIf { it.isNotBlank() }
+        ?: ""
+val supabaseAnonKey =
+    System.getenv("SUPABASE_ANON_KEY")?.takeIf { it.isNotBlank() }
+        ?: localSigningProperties.getProperty("supabase.anonKey")?.takeIf { it.isNotBlank() }
+        ?: ""
+
 val releaseStoreFilePath =
     System.getenv("ANDROID_RELEASE_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
         ?: localSigningProperties.getProperty("android.release.keystoreFile")?.takeIf { it.isNotBlank() }
@@ -62,6 +81,8 @@ android {
         versionCode = 31
         versionName = "1.3.18"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "SUPABASE_URL", supabaseUrl.toBuildConfigLiteral())
+        buildConfigField("String", "SUPABASE_ANON_KEY", supabaseAnonKey.toBuildConfigLiteral())
     }
 
     signingConfigs {
@@ -84,12 +105,14 @@ android {
     }
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -109,6 +132,19 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(platform(libs.supabase.bom))
+    implementation(libs.supabase.core)
+    implementation(libs.ktor.client.okhttp)
+
+    constraints {
+        implementation("androidx.lifecycle:lifecycle-runtime-compose") {
+            version {
+                strictly("2.10.0")
+            }
+        }
+    }
+
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     testImplementation(libs.junit)
     testImplementation(libs.json)
