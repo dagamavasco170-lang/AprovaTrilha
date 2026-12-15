@@ -309,9 +309,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                             PLAYER_LOG_TAG,
                             "YouTube main-frame load failed: code=${error.errorCode}",
                         )
-                        showError(
-                            "Não foi possível carregar o player. Verifique sua conexão e tente novamente.",
-                        )
+                        handleMainFrameLoadFailure(view, request.isForMainFrame)
                     }
                 }
 
@@ -321,21 +319,12 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                     errorResponse: WebResourceResponse,
                 ) {
                     super.onReceivedHttpError(view, request, errorResponse)
-                    val host =
-                        request.url.host
-                            .orEmpty()
-                            .lowercase()
-                    val isPlayerHost =
-                        host.endsWith("youtube.com") ||
-                            host.endsWith("youtube-nocookie.com") ||
-                            host.endsWith("googlevideo.com")
-                    if ((request.isForMainFrame || isPlayerHost) && playerWebView === view) {
-                        Log.w(
-                            PLAYER_LOG_TAG,
-                            "YouTube resource HTTP failure: host=$host status=${errorResponse.statusCode}",
-                        )
-                        showError("O YouTube não conseguiu carregar esta videoaula.")
-                    }
+                    handlePlayerHttpFailure(
+                        view = view,
+                        isMainFrame = request.isForMainFrame,
+                        host = request.url.host.orEmpty(),
+                        statusCode = errorResponse.statusCode,
+                    )
                 }
 
                 @Suppress("UNUSED_PARAMETER")
@@ -397,6 +386,45 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
         }
     }
 
+
+    internal fun handleMainFrameLoadFailure(
+        view: WebView,
+        isMainFrame: Boolean,
+    ) {
+        if (!isMainFrame || playerWebView !== view) return
+
+        showError(
+            "Não foi possível carregar o player. Verifique sua conexão e tente novamente.",
+        )
+    }
+
+    internal fun handlePlayerHttpFailure(
+        view: WebView,
+        isMainFrame: Boolean,
+        host: String,
+        statusCode: Int,
+    ) {
+        val normalizedHost = host.lowercase()
+        val isPlayerHost =
+            normalizedHost.endsWith("youtube.com") ||
+                normalizedHost.endsWith("youtube-nocookie.com") ||
+                normalizedHost.endsWith("googlevideo.com")
+        if ((!isMainFrame && !isPlayerHost) || playerWebView !== view) return
+
+        Log.w(
+            PLAYER_LOG_TAG,
+            "YouTube resource HTTP failure: host=$normalizedHost status=$statusCode",
+        )
+        showError("O YouTube não conseguiu carregar esta videoaula.")
+    }
+
+    internal fun handlePlayerLoadTimeout(view: WebView) {
+        if (playerWebView !== view) return
+
+        view.stopLoading()
+        showError(PLAYER_TIMEOUT_MESSAGE)
+    }
+
     internal fun handleRendererGone(view: WebView) {
         if (playerWebView !== view) return
 
@@ -426,8 +454,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                             SystemClock.elapsedRealtime(),
                         )
                     ) {
-                        activeWebView.stopLoading()
-                        showError(PLAYER_TIMEOUT_MESSAGE)
+                        handlePlayerLoadTimeout(activeWebView)
                         return
                     }
                     mainHandler.postDelayed(this, 750L)
