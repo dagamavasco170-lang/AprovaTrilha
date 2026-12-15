@@ -93,12 +93,12 @@ test("ignora FATAL EXCEPTION isolada de UiAutomation fora do PID do app", async 
 test(
   "reprova quando o log do próprio processo do app contém FATAL EXCEPTION",
   async () => {
-  const result = await runHealthCheck({
-    appLog:
-      "FATAL EXCEPTION: main\njava.lang.IllegalStateException: app crash\n",
-  });
+    const result = await runHealthCheck({
+      appLog:
+        "FATAL EXCEPTION: main\njava.lang.IllegalStateException: app crash\n",
+    });
 
-  assert.equal(result.status, 1);
+    assert.equal(result.status, 1);
     assert.match(result.stdout, /exceção fatal no processo do EditalRadar/);
     assert.match(result.stdout, /FATAL EXCEPTION: main/);
   },
