@@ -121,7 +121,8 @@ internal class NativeSessionStorage(
 
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEY_STORE)
         generator.init(
-            KeyGenParameterSpec.Builder(
+            KeyGenParameterSpec
+                .Builder(
                 KEY_ALIAS,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
             ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
