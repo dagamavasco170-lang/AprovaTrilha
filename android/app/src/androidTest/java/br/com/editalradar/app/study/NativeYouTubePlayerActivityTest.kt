@@ -51,6 +51,10 @@ class NativeYouTubePlayerActivityTest {
                         ?: error("O botão Voltar deve ter descrição acessível.")
                 assertTrue("O botão Voltar deve receber foco de acessibilidade", backButton.isFocusable)
                 assertTrue("O botão Voltar deve ser acionável", backButton.isClickable)
+                val backNode = backButton.createAccessibilityNodeInfo()
+                assertEquals("Voltar", backNode.contentDescription.toString())
+                assertTrue("O botão Voltar deve aceitar foco de teclado", backButton.requestFocus())
+                assertTrue(backButton.hasFocus())
                 assertTrue(
                     "O botão Voltar deve ter alvo horizontal de pelo menos 48dp",
                     backButton.minimumWidth >= dp(context, 48),
@@ -106,8 +110,17 @@ class NativeYouTubePlayerActivityTest {
                         ?: error("O botão de nova tentativa não foi exibido.")
                 assertTrue("Tentar novamente deve receber foco", retryButton.isFocusable)
                 assertTrue("Tentar novamente deve ser acionável", retryButton.isClickable)
+                val retryNode = retryButton.createAccessibilityNodeInfo()
+                assertEquals("Tentar novamente", retryNode.text.toString())
+                assertEquals("Tentar novamente", retryNode.contentDescription.toString())
+                assertTrue("Tentar novamente deve aceitar foco de teclado", retryButton.requestFocus())
+                assertTrue(retryButton.hasFocus())
                 assertTrue(
-                    "Tentar novamente deve ter alvo de pelo menos 48dp",
+                    "Tentar novamente deve ter alvo horizontal de pelo menos 48dp",
+                    retryButton.minimumWidth >= dp(context, 48),
+                )
+                assertTrue(
+                    "Tentar novamente deve ter alvo vertical de pelo menos 48dp",
                     retryButton.minimumHeight >= dp(context, 48),
                 )
 
