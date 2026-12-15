@@ -5,6 +5,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -36,9 +38,10 @@ class NativeSessionStorageTest {
         val persisted = context.getSharedPreferences("native_auth_session", Context.MODE_PRIVATE)
             .getString("encrypted_session", null)
         assertEquals(session, storage.load())
-        org.junit.Assert.assertNotNull(persisted)
-        org.junit.Assert.assertFalse(persisted!!.contains("sensitive-access-token"))
-        org.junit.Assert.assertFalse(persisted.contains("sensitive-refresh-token"))
+        assertNotNull(persisted)
+        val ciphertext = requireNotNull(persisted)
+        assertFalse(ciphertext.contains("sensitive-access-token"))
+        assertFalse(ciphertext.contains("sensitive-refresh-token"))
     }
 
     @Test
