@@ -56,13 +56,6 @@ jobs:
           fi
           cat "$RUNNER_TEMP/changed-files.txt"
 
-      - name: Temporary format capture for PR 637
-        if: github.ref == 'refs/pull/637/merge'
-        shell: bash
-        run: |
-          npx --yes prettier@3.5.3 --write scripts/android-emulator-smoke.node-test.mjs
-          cat scripts/android-emulator-smoke.node-test.mjs
-
       - name: Validate JavaScript, TypeScript, JSON, CSS, HTML, YAML and Markdown formatting
         shell: bash
         run: |
