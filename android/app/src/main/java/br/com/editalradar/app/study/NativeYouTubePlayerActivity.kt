@@ -3,6 +3,7 @@ package br.com.editalradar.app.study
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -182,6 +183,9 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                 textSize = 18f
                 maxLines = 2
                 setTextColor(Color.WHITE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    isAccessibilityHeading = true
+                }
             }
         titleColumn.addView(title)
         val subtitle =
