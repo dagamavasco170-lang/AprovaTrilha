@@ -440,7 +440,6 @@ class NativeYouTubePlayerActivityTest {
         }
     }
 
-
     @Test
     fun showsNetworkErrorAndAllowsRetryWithANewWebView() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
