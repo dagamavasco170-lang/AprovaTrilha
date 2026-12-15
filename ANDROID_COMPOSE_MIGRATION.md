@@ -69,7 +69,7 @@ android/
 ## 3. Stack Tecnológica Recomendada
 
 | Camada                     | Tecnologia / Biblioteca                                         | Justificativa                                                                                  |
-|:-------------------------|:--------------------------------------------------------------|:---------------------------------------------------------------------------------------------|
+| :------------------------- | :-------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
 | **Linguagem & Build**      | Kotlin 2.1+ / Gradle Kotlin DSL (`.kts`) + `libs.versions.toml` | Suporte nativo ao plugin `org.jetbrains.kotlin.plugin.compose` e builds determinísticos.       |
 | **UI & Design System**     | Jetpack Compose + Material 3 (`androidx.compose.material3`)     | Construção declarativa, alta performance e suporte nativo a acessibilidade (`semantics`).      |
 | **Navegação**              | Navigation Compose (`androidx.navigation:navigation-compose`)   | Navegação type-safe com `@Serializable` e suporte nativo ao botão Voltar do sistema.           |
@@ -93,7 +93,7 @@ A migração deve ser executada de forma incremental para que o app permaneça c
 Este quadro descreve o que existe no código atualmente; não representa conclusão das fases. Um checkbox só deve ser marcado quando **todo o escopo daquele item** estiver implementado e validado. Implementações parciais permanecem desmarcadas.
 
 | Área                    | Situação observada                                                                                                                   | Consequência para o roadmap                                                                                   |
-|:----------------------|:-----------------------------------------------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------|
+| :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
 | Build e Compose         | AGP `8.13.2`, Kotlin `2.4.21`, `compileSdk 36`, Java 17; Compose habilitado.                                                         | A Fase 1 cobre a fundação do build, não a migração funcional completa.                                        |
 | Activity e interface    | `MainActivity` chama `enableEdgeToEdge()` e hospeda superfícies Compose, mas ainda mantém a WebView como parte central da aplicação. | Não remover a WebView até a conclusão e validação da paridade funcional.                                      |
 | Funcionalidades nativas | Há superfícies nativas para dashboard, catálogo e estudo; alguns repositórios de estudo ainda delegam operações à ponte da WebView.  | Tratar cada fluxo como migração parcial até deixar de depender da ponte e passar pelos critérios de aceite.   |
