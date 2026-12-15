@@ -1,6 +1,8 @@
 package br.com.editalradar.app
 
 import android.content.Context
+import android.security.keystore.KeyStore
+import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -31,12 +33,12 @@ class NativeSessionStorageTest {
 
     @Test
     fun savesOnlyCiphertextAndRestoresSession() {
-        val session = """{"access_token":"sensitive-access-token","refresh_token":"sensitive-refresh-token"}"""
+        val session =
+            """{"access_token":"sensitive-access-token","refresh_token":"sensitive-refresh-token"}"""
 
         storage.save(session)
 
-        val persisted = context.getSharedPreferences("native_auth_session", Context.MODE_PRIVATE)
-            .getString("encrypted_session", null)
+        val persisted = sessionPreferences().getString(SESSION_KEY, null)
         assertEquals(session, storage.load())
         assertNotNull(persisted)
         val ciphertext = requireNotNull(persisted)
@@ -53,28 +55,55 @@ class NativeSessionStorageTest {
     }
 
     @Test
-    fun clearRemovesPersistedSessionAndKey() {
+    fun clearRemovesPersistedSessionAndKeystoreKey() {
         storage.save("session-to-clear")
 
         storage.clear()
 
         assertNull(storage.load())
-        assertNull(
-            context.getSharedPreferences("native_auth_session", Context.MODE_PRIVATE)
-                .getString("encrypted_session", null),
-        )
+        assertNull(sessionPreferences().getString(SESSION_KEY, null))
+        assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
     }
 
     @Test
-    fun corruptedCiphertextFailsClosedAndAllowsFreshSession() {
-        context.getSharedPreferences("native_auth_session", Context.MODE_PRIVATE)
-            .edit()
-            .putString("encrypted_session", "not-valid-base64-session")
+    fun malformedCiphertextFailsClosedAndAllowsFreshSession() {
+        sessionPreferences().edit()
+            .putString(SESSION_KEY, "not-valid-base64-session")
             .commit()
 
         assertNull(storage.load())
+        assertNull(sessionPreferences().getString(SESSION_KEY, null))
+        assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
 
         storage.save("fresh-session")
         assertEquals("fresh-session", storage.load())
+    }
+
+    @Test
+    fun tamperedAuthenticatedCiphertextFailsClosed() {
+        storage.save("session-that-must-not-be-restored")
+        val encoded = requireNotNull(sessionPreferences().getString(SESSION_KEY, null))
+        val payload = Base64.decode(encoded, Base64.NO_WRAP)
+        payload[payload.lastIndex] = (payload.last().toInt() xor 0x01).toByte()
+        sessionPreferences().edit()
+            .putString(SESSION_KEY, Base64.encodeToString(payload, Base64.NO_WRAP))
+            .commit()
+
+        assertNull(storage.load())
+        assertNull(sessionPreferences().getString(SESSION_KEY, null))
+        assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
+    }
+
+    private fun sessionPreferences() =
+        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+
+    private fun sessionKeyStore() =
+        KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
+
+    private companion object {
+        const val ANDROID_KEY_STORE = "AndroidKeyStore"
+        const val KEY_ALIAS = "editalradar.native.auth.session"
+        const val PREFERENCES_NAME = "native_auth_session"
+        const val SESSION_KEY = "encrypted_session"
     }
 }
