@@ -119,6 +119,10 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
   - Aceite: configuração ausente/inválida falha de forma explícita sem expor valores; URL HTTPS obrigatória; chave exclusivamente anon/publicável (nunca service role); cliente reutilizável e sem criar instâncias por tela.
   - Esta etapa entrega somente a infraestrutura de acesso; não marca autenticação nativa como concluída nem altera a sessão WebView.
 - [ ] Implementar autenticação nativa (E-mail/Senha e OAuth/Deep Link `editalradar://auth-callback` no `AndroidManifest.xml`), substituindo o compartilhamento de sessão via `@JavascriptInterface`.
+  - [x] Criar armazenamento isolado de sessão com AES-256-GCM e chave não exportável do Android Keystore, com recuperação segura de dados corrompidos.
+  - [ ] Integrar o armazenamento ao ciclo de vida de sessão do Supabase Auth-kt, incluindo renovação e encerramento de sessão.
+  - [ ] Implementar login por E-mail/Senha e OAuth PKCE com validação do deep link nativo.
+  - [ ] Remover o compartilhamento de sessão por `@JavascriptInterface` após validar paridade e restauração de sessão.
 - [ ] Criar `UrlSecurityValidator`:
   - Bloquear qualquer URL que não utilize esquema `https://`.
   - Validar domínios oficiais antes de abrir editais ou anexos externos.
