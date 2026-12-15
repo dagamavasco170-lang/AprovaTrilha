@@ -415,9 +415,12 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
     ) {
         val normalizedHost = host.lowercase()
         val isPlayerHost =
-            normalizedHost.endsWith("youtube.com") ||
-                normalizedHost.endsWith("youtube-nocookie.com") ||
-                normalizedHost.endsWith("googlevideo.com")
+            normalizedHost == "youtube.com" ||
+                normalizedHost.endsWith(".youtube.com") ||
+                normalizedHost == "youtube-nocookie.com" ||
+                normalizedHost.endsWith(".youtube-nocookie.com") ||
+                normalizedHost == "googlevideo.com" ||
+                normalizedHost.endsWith(".googlevideo.com")
         if ((!isMainFrame && !isPlayerHost) || playerWebView !== view) return
 
         Log.w(
