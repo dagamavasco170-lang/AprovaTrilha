@@ -18,26 +18,24 @@ assert.ok(
   "O smoke Android deve expor a verificação isolada do processo do app.",
 );
 
-const fakeAdb = `#!/usr/bin/env bash
-set -euo pipefail
-
-if [[ "$1" == "shell" && "$2" == "pidof" ]]; then
-  printf '%s\\n' "${FAKE_APP_PID-4242}"
-  exit 0
-fi
-
-if [[ "$1" == "logcat" ]]; then
-  printf '%s\\n' "$*" >> "$ADB_ARGS_LOG"
-  if [[ " $* " == *" --pid=${FAKE_APP_PID-4242} "* ]]; then
-    cat "$FAKE_APP_LOG"
-  else
-    cat "$FAKE_SYSTEM_LOG"
-  fi
-  exit 0
-fi
-
-exit 90
-`;
+const fakeAdb = [
+  "#!/usr/bin/env bash",
+  "set -euo pipefail",
+  'if [[ "$1" == "shell" && "$2" == "pidof" ]]; then',
+  '  printf \'%s\\n\' "${FAKE_APP_PID-4242}"',
+  "  exit 0",
+  "fi",
+  'if [[ "$1" == "logcat" ]]; then',
+  '  printf \'%s\\n\' "$*" >> "$ADB_ARGS_LOG"',
+  '  if [[ " $* " == *" --pid=${FAKE_APP_PID-4242} "* ]]; then',
+  '    cat "$FAKE_APP_LOG"',
+  "  else",
+  '    cat "$FAKE_SYSTEM_LOG"',
+  "  fi",
+  "  exit 0",
+  "fi",
+  "exit 90",
+].join("\n");
 
 async function runHealthCheck({ appPid = "4242", appLog = "", systemLog = "" } = {}) {
   const directory = await mkdtemp(join(tmpdir(), "editalradar-android-smoke-"));
@@ -58,7 +56,7 @@ async function runHealthCheck({ appPid = "4242", appLog = "", systemLog = "" } =
       'APP_ID="br.com.editalradar.app"',
       healthCheck,
       "verify_app_process_health",
-    ].join("\\n");
+    ].join("\n");
     const result = spawnSync("bash", ["-c", harness], {
       encoding: "utf8",
       env: {
@@ -82,7 +80,7 @@ async function runHealthCheck({ appPid = "4242", appLog = "", systemLog = "" } =
 
 test("ignora FATAL EXCEPTION isolada de UiAutomation fora do PID do app", async () => {
   const result = await runHealthCheck({
-    systemLog: "FATAL EXCEPTION: UiAutomation\\njava.io.IOException: Bad file descriptor\\n",
+    systemLog: "FATAL EXCEPTION: UiAutomation\njava.io.IOException: Bad file descriptor\n",
   });
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -91,7 +89,7 @@ test("ignora FATAL EXCEPTION isolada de UiAutomation fora do PID do app", async 
 
 test("reprova quando o log do próprio processo do app contém FATAL EXCEPTION", async () => {
   const result = await runHealthCheck({
-    appLog: "FATAL EXCEPTION: main\\njava.lang.IllegalStateException: app crash\\n",
+    appLog: "FATAL EXCEPTION: main\njava.lang.IllegalStateException: app crash\n",
   });
 
   assert.equal(result.status, 1);
