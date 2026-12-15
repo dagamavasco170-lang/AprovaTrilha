@@ -51,11 +51,18 @@ class NativeYouTubePlayerActivityTest {
                         ?: error("O botão Voltar deve ter descrição acessível.")
                 assertTrue("O botão Voltar deve receber foco de acessibilidade", backButton.isFocusable)
                 assertTrue("O botão Voltar deve ser acionável", backButton.isClickable)
-                assertTrue("O botão Voltar deve ter alvo horizontal de pelo menos 48dp", backButton.minimumWidth >= dp(context, 48))
-                assertTrue("O botão Voltar deve ter alvo vertical de pelo menos 48dp", backButton.minimumHeight >= dp(context, 48))
+                assertTrue(
+                    "O botão Voltar deve ter alvo horizontal de pelo menos 48dp",
+                    backButton.minimumWidth >= dp(context, 48),
+                )
+                assertTrue(
+                    "O botão Voltar deve ter alvo vertical de pelo menos 48dp",
+                    backButton.minimumHeight >= dp(context, 48),
+                )
 
-                val loadingStatus = findTextView(activity.window.decorView, "Carregando videoaula...")
-                    ?: error("O estado de carregamento deve estar disponível para acessibilidade.")
+                val loadingStatus =
+                    findTextView(activity.window.decorView, "Carregando videoaula...")
+                        ?: error("O estado de carregamento deve estar disponível para acessibilidade.")
                 assertEquals(
                     "As mudanças de estado devem ser anunciadas sem interromper a fala atual",
                     View.ACCESSIBILITY_LIVE_REGION_POLITE,
@@ -99,7 +106,10 @@ class NativeYouTubePlayerActivityTest {
                         ?: error("O botão de nova tentativa não foi exibido.")
                 assertTrue("Tentar novamente deve receber foco", retryButton.isFocusable)
                 assertTrue("Tentar novamente deve ser acionável", retryButton.isClickable)
-                assertTrue("Tentar novamente deve ter alvo de pelo menos 48dp", retryButton.minimumHeight >= dp(context, 48))
+                assertTrue(
+                    "Tentar novamente deve ter alvo de pelo menos 48dp",
+                    retryButton.minimumHeight >= dp(context, 48),
+                )
 
                 val errorStatus =
                     findTextView(
