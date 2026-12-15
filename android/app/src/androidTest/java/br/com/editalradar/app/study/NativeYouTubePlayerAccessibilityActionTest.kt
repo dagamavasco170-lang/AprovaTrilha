@@ -115,7 +115,10 @@ class NativeYouTubePlayerAccessibilityActionTest {
         return null
     }
 
-    private fun findViewWithContentDescription(view: View, description: String): View? {
+    private fun findViewWithContentDescription(
+        view: View,
+        description: String,
+    ): View? {
         if (view.contentDescription == description) return view
         if (view is ViewGroup) {
             for (index in 0 until view.childCount) {
