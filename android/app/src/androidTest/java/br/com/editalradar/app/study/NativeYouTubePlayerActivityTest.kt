@@ -68,6 +68,16 @@ class NativeYouTubePlayerActivityTest {
                     backButton.minimumHeight >= dp(context, 48),
                 )
 
+                val lessonTitle =
+                    findTextView(activity.window.decorView, "Aula de teste")
+                        ?: error("O título da videoaula deve estar disponível para acessibilidade.")
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    assertTrue(
+                        "O título da aula deve ser anunciado como cabeçalho para navegação por seções",
+                        lessonTitle.createAccessibilityNodeInfo().isHeading,
+                    )
+                }
+
                 val loadingStatus =
                     findTextView(activity.window.decorView, "Carregando videoaula...")
                         ?: error("O estado de carregamento deve estar disponível para acessibilidade.")
