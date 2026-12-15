@@ -69,7 +69,7 @@ android/
 ## 3. Stack Tecnológica Recomendada
 
 | Camada                     | Tecnologia / Biblioteca                                         | Justificativa                                                                                  |
-| :------------------------- | :-------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+|:-------------------------|:--------------------------------------------------------------|:---------------------------------------------------------------------------------------------|
 | **Linguagem & Build**      | Kotlin 2.1+ / Gradle Kotlin DSL (`.kts`) + `libs.versions.toml` | Suporte nativo ao plugin `org.jetbrains.kotlin.plugin.compose` e builds determinísticos.       |
 | **UI & Design System**     | Jetpack Compose + Material 3 (`androidx.compose.material3`)     | Construção declarativa, alta performance e suporte nativo a acessibilidade (`semantics`).      |
 | **Navegação**              | Navigation Compose (`androidx.navigation:navigation-compose`)   | Navegação type-safe com `@Serializable` e suporte nativo ao botão Voltar do sistema.           |
@@ -92,20 +92,19 @@ A migração deve ser executada de forma incremental para que o app permaneça c
 
 Este quadro descreve o que existe no código atualmente; não representa conclusão das fases. Um checkbox só deve ser marcado quando **todo o escopo daquele item** estiver implementado e validado. Implementações parciais permanecem desmarcadas.
 
-| Área | Situação observada | Consequência para o roadmap |
-| :--- | :--- | :--- |
-| Build e Compose | AGP `8.13.2`, Kotlin `2.4.21`, `compileSdk 36`, Java 17; Compose habilitado. | A Fase 1 cobre a fundação do build, não a migração funcional completa. |
-| Activity e interface | `MainActivity` chama `enableEdgeToEdge()` e hospeda superfícies Compose, mas ainda mantém a WebView como parte central da aplicação. | Não remover a WebView até a conclusão e validação da paridade funcional. |
-| Funcionalidades nativas | Há superfícies nativas para dashboard, catálogo e estudo; alguns repositórios de estudo ainda delegam operações à ponte da WebView. | Tratar cada fluxo como migração parcial até deixar de depender da ponte e passar pelos critérios de aceite. |
-| Notificações | Serviço FCM e permissão `POST_NOTIFICATIONS` já existem. | A Fase 4 deve migrar o registro/sincronização e a navegação de push, não recriar o recebimento básico. |
-| Segurança de transporte | O Manifest declara `usesCleartextTraffic="false"`. | Manter a regra e acrescentar validação por destino em cada fluxo que abrir URLs externas. |
-| Autenticação | O Manifest registra o callback `editalradar://auth-callback`; a sessão ainda depende do fluxo legado. | Usar exatamente esse contrato enquanto a migração não for alterada em código e Manifest na mesma entrega. |
-| Supabase nativo | A configuração/cliente Supabase-kt ainda não faz parte da configuração verificada em `main`. | A fundação do cliente é o próximo item da Fase 2; não confundir cliente configurado com autenticação migrada. |
+| Área                    | Situação observada                                                                                                                   | Consequência para o roadmap                                                                                   |
+|:----------------------|:-----------------------------------------------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------|
+| Build e Compose         | AGP `8.13.2`, Kotlin `2.4.21`, `compileSdk 36`, Java 17; Compose habilitado.                                                         | A Fase 1 cobre a fundação do build, não a migração funcional completa.                                        |
+| Activity e interface    | `MainActivity` chama `enableEdgeToEdge()` e hospeda superfícies Compose, mas ainda mantém a WebView como parte central da aplicação. | Não remover a WebView até a conclusão e validação da paridade funcional.                                      |
+| Funcionalidades nativas | Há superfícies nativas para dashboard, catálogo e estudo; alguns repositórios de estudo ainda delegam operações à ponte da WebView.  | Tratar cada fluxo como migração parcial até deixar de depender da ponte e passar pelos critérios de aceite.   |
+| Notificações            | Serviço FCM e permissão `POST_NOTIFICATIONS` já existem.                                                                             | A Fase 4 deve migrar o registro/sincronização e a navegação de push, não recriar o recebimento básico.        |
+| Segurança de transporte | O Manifest declara `usesCleartextTraffic="false"`.                                                                                   | Manter a regra e acrescentar validação por destino em cada fluxo que abrir URLs externas.                     |
+| Autenticação            | O Manifest registra o callback `editalradar://auth-callback`; a sessão ainda depende do fluxo legado.                                | Usar exatamente esse contrato enquanto a migração não for alterada em código e Manifest na mesma entrega.     |
+| Supabase nativo         | A configuração/cliente Supabase-kt ainda não faz parte da configuração verificada em `main`.                                         | A fundação do cliente é o próximo item da Fase 2; não confundir cliente configurado com autenticação migrada. |
 
 **Baseline de build:** `minSdk 24`, `targetSdk 36`, `compileSdk 36`, Kotlin `2.4.21`, AGP `8.13.2` e JVM 17. Qualquer biblioteca nova deve ser compatível com esse baseline; não elevar AGP/SDK incidentalmente para satisfazer uma dependência transitiva.
 
 **Importante:** a tabela de stack abaixo descreve a arquitetura-alvo, não uma lista de dependências já instaladas. Antes de adicionar biblioteca, confira `android/gradle/libs.versions.toml`, `android/app/build.gradle.kts`, compatibilidade com o baseline e a necessidade real do componente.
-
 
 ### Fase 1: Preparação do Build e Fundação Compose
 
@@ -161,7 +160,6 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
 
 ---
 
-
 ## 5. Critérios de conclusão por item e ordem de execução
 
 Para evitar checkboxes prematuros e regressões, cada item do roadmap deve seguir este ciclo:
@@ -191,7 +189,6 @@ Para evitar checkboxes prematuros e regressões, cada item do roadmap deve segui
 ---
 
 ## 6. Checklist de Qualidade, Segurança e Acessibilidade
-
 
 Antes de encerrar a migração e remover o código legado, todos os itens abaixo devem estar validados:
 
