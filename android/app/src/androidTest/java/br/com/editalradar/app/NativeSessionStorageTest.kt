@@ -2,9 +2,9 @@ package br.com.editalradar.app
 
 import android.content.Context
 import android.util.Base64
-import java.security.KeyStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.security.KeyStore
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,7 +67,8 @@ class NativeSessionStorageTest {
 
     @Test
     fun malformedCiphertextFailsClosedAndAllowsFreshSession() {
-        sessionPreferences().edit()
+        sessionPreferences()
+            .edit()
             .putString(SESSION_KEY, "not-valid-base64-session")
             .commit()
 
@@ -85,7 +86,8 @@ class NativeSessionStorageTest {
         val encoded = requireNotNull(sessionPreferences().getString(SESSION_KEY, null))
         val payload = Base64.decode(encoded, Base64.NO_WRAP)
         payload[payload.lastIndex] = (payload.last().toInt() xor 0x01).toByte()
-        sessionPreferences().edit()
+        sessionPreferences()
+            .edit()
             .putString(SESSION_KEY, Base64.encodeToString(payload, Base64.NO_WRAP))
             .commit()
 
@@ -94,11 +96,9 @@ class NativeSessionStorageTest {
         assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
     }
 
-    private fun sessionPreferences() =
-        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    private fun sessionPreferences() = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
-    private fun sessionKeyStore() =
-        KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
+    private fun sessionKeyStore() = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
 
     private companion object {
         const val ANDROID_KEY_STORE = "AndroidKeyStore"
