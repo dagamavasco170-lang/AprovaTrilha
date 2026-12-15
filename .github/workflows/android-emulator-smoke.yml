@@ -107,7 +107,7 @@ jobs:
           fi
 
       - name: Install, run instrumented tests and launch on Android 15 emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           target: google_apis
@@ -122,7 +122,7 @@ jobs:
             bash "$GITHUB_WORKSPACE/scripts/android-emulator-smoke.sh"
 
       - name: Install and launch on Android 10 emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 29
           target: google_apis
