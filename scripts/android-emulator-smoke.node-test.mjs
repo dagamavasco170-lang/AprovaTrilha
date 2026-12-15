@@ -37,11 +37,9 @@ const fakeAdb = [
   "exit 90",
 ].join("\n");
 
-async function runHealthCheck({
-  appPid = "4242",
-  appLog = "",
-  systemLog = "",
-} = {}) {
+async function runHealthCheck(
+  { appPid = "4242", appLog = "", systemLog = "" } = {},
+) {
   const directory = await mkdtemp(
     join(tmpdir(), "editalradar-android-smoke-"),
   );
