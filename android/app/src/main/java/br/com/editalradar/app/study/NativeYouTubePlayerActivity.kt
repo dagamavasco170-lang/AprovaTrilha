@@ -155,7 +155,9 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                 setPadding(dp(12), dp(8), dp(16), dp(8))
             }
         val backButton =
-            TextView(this).apply {
+            object : TextView(this) {
+                override fun getAccessibilityClassName(): CharSequence = Button::class.java.name
+            }.apply {
                 text = "‹"
                 textSize = 34f
                 gravity = Gravity.CENTER
