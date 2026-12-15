@@ -386,7 +386,6 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
         }
     }
 
-
     internal fun handleMainFrameLoadFailure(
         view: WebView,
         isMainFrame: Boolean,
