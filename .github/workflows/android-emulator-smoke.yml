@@ -38,7 +38,7 @@ jobs:
     needs: code-quality
     name: Install and launch on Android 15 emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -106,8 +106,8 @@ jobs:
             echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
           fi
 
-      - name: Install and launch on Android 15 emulator
-        uses: reactivecircus/android-emulator-runner@v2
+      - name: Install, run instrumented tests and launch on Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           target: google_apis
@@ -120,6 +120,19 @@ jobs:
             (cd "$GITHUB_WORKSPACE/android" && gradle connectedDebugAndroidTest --no-daemon --max-workers=2)
             if [ "$RUN_VIDEO_PLAYER_RECORDING" = "true" ]; then bash "$GITHUB_WORKSPACE/scripts/android-video-player-record.sh"; else echo "Alterações sem impacto no player nativo; gravação diagnóstica do YouTube ignorada."; fi
             bash "$GITHUB_WORKSPACE/scripts/android-emulator-smoke.sh"
+
+      - name: Install and launch on Android 10 emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash "$GITHUB_WORKSPACE/scripts/android-emulator-smoke.sh"
+
       - name: Upload APK debug para instalação manual
         if: success()
         uses: actions/upload-artifact@v7
