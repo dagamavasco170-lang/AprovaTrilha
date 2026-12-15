@@ -161,6 +161,10 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                 gravity = Gravity.CENTER
                 contentDescription = "Voltar"
                 setTextColor(Color.WHITE)
+                isFocusable = true
+                isClickable = true
+                minimumWidth = dp(48)
+                minimumHeight = dp(48)
                 setOnClickListener { handleBackNavigation() }
             }
         header.addView(backButton, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -204,6 +208,8 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
                 setPadding(dp(16), dp(8), dp(16), dp(8))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             }
         root.addView(
             statusView,
@@ -217,6 +223,10 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
             Button(this).apply {
                 text = "Tentar novamente"
                 visibility = View.GONE
+                isFocusable = true
+                isClickable = true
+                minimumWidth = dp(48)
+                minimumHeight = dp(48)
                 setOnClickListener { createPlayer() }
             }
         root.addView(
