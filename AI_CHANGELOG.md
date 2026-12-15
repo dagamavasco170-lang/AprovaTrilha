@@ -1,3 +1,4 @@
+- [2026-12-15] [Android/documentação/CI] ANDROID_COMPOSE_MIGRATION.md - aplica a formatação efetiva do Prettier 3.5.3 às tabelas Markdown, corrigindo os alinhamentos que mantinham a verificação estática da PR #639 reprovada.
 - [2026-12-15] [Android/documentação] ANDROID_COMPOSE_MIGRATION.md - aplica formatação consistente de tabelas e espaçamento Markdown para corrigir a verificação Prettier 3.5.3 sem alterar o conteúdo do roadmap.
 - [2026-12-15] [Android/documentação] ANDROID_COMPOSE_MIGRATION.md - registra o estado real do app híbrido, corrige o contrato de callback OAuth para auth-callback e define critérios verificáveis para concluir fases e remover a WebView.
 - [2026-12-15] [Android/CI/testes] scripts/android-emulator-smoke.sh, scripts/android-emulator-smoke.node-test.mjs - isola a checagem de saúde do processo e adiciona regressões com ADB simulado: ignora exceção fatal exclusiva de UiAutomation, reprova crash do app e detecta processo encerrado.
