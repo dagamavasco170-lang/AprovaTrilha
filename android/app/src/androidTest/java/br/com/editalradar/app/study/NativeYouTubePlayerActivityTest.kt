@@ -289,8 +289,8 @@ class NativeYouTubePlayerActivityTest {
                     fullscreenView.parent === activity.window.decorView,
                 )
                 assertTrue(
-                    "O player inline deve sair temporariamente do layout durante fullscreen",
-                    player.parent !== inlineContainer,
+                    "O player WebView deve permanecer montado no container inline durante fullscreen",
+                    player.parent === inlineContainer,
                 )
 
                 chromeClient.onHideCustomView()
@@ -300,7 +300,7 @@ class NativeYouTubePlayerActivityTest {
                     fullscreenView.parent == null,
                 )
                 assertTrue(
-                    "A mesma WebView deve retornar ao container inline original",
+                    "A mesma WebView deve permanecer no container inline original",
                     player.parent === inlineContainer,
                 )
                 assertTrue(
