@@ -1,7 +1,7 @@
 package br.com.editalradar.app
 
 import android.content.Context
-import android.security.keystore.KeyStore
+import java.security.KeyStore
 import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
