@@ -393,9 +393,19 @@ fi
 
 echo "Conteúdo principal do catálogo Compose confirmado."
 
-if adb logcat -d -s AndroidRuntime:E | grep -Fq "FATAL EXCEPTION"; then
-  echo "Foi detectada uma exceção fatal durante a inicialização do EditalRadar."
-  adb logcat -d -s AndroidRuntime:E
+# O emulador Android 10 pode registrar exceções fatais em serviços do
+# sistema (por exemplo, UiAutomation) sem que o processo do app tenha falhado.
+# Restringir a consulta ao PID do EditalRadar evita falsos negativos do smoke.
+APP_PID="$(adb shell pidof "$APP_ID" | tr -d '\r' | awk '{print $1}')"
+if [[ -z "$APP_PID" ]]; then
+  echo "O processo do EditalRadar encerrou antes da verificação final."
+  exit 1
+fi
+
+APP_FATAL_LOG="$(adb logcat -d --pid="$APP_PID" -s AndroidRuntime:E 2>/dev/null || true)"
+if grep -Fq "FATAL EXCEPTION" <<<"$APP_FATAL_LOG"; then
+  echo "Foi detectada uma exceção fatal no processo do EditalRadar (PID $APP_PID)."
+  printf '%s\\n' "$APP_FATAL_LOG"
   exit 1
 fi
 
