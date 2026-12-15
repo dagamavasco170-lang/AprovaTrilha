@@ -49,11 +49,13 @@ internal class NativeSessionStorage(context: Context) {
             require(payload.size > GCM_IV_LENGTH_BYTES) { "Payload de sessão inválido." }
 
             val buffer = ByteBuffer.wrap(payload)
-            val iv = ByteArray(GCM_IV_LENGTH_BYTES).also(buffer::get)
-            val encrypted = ByteArray(buffer.remaining()).also(buffer::get)
+            val iv = ByteArray(GCM_IV_LENGTH_BYTES)
+            buffer.get(iv)
+            val encrypted = ByteArray(buffer.remaining())
+            buffer.get(encrypted)
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
-            cipher.doFinal(encrypted).toString(StandardCharsets.UTF_8).takeIf(String::isNotBlank)
+            String(cipher.doFinal(encrypted), StandardCharsets.UTF_8).takeIf(String::isNotBlank)
                 ?: throw IllegalStateException("Sessão descriptografada vazia.")
         } catch (_: Exception) {
             clearInvalidSession()
