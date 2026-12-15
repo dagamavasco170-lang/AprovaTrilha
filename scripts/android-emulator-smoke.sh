@@ -405,7 +405,7 @@ fi
 APP_FATAL_LOG="$(adb logcat -d --pid="$APP_PID" -s AndroidRuntime:E 2>/dev/null || true)"
 if grep -Fq "FATAL EXCEPTION" <<<"$APP_FATAL_LOG"; then
   echo "Foi detectada uma exceção fatal no processo do EditalRadar (PID $APP_PID)."
-  printf '%s\\n' "$APP_FATAL_LOG"
+  printf '%s\n' "$APP_FATAL_LOG"
   exit 1
 fi
 
