@@ -66,7 +66,7 @@ internal class NativeSessionStorage(
             )
             String(cipher.doFinal(encrypted), StandardCharsets.UTF_8)
                 .takeIf(String::isNotBlank)
-                ?: throw IllegalStateException("Sessão descriptografada vazia.")
+                ?: throw IllegalArgumentException("Sessão descriptografada vazia.")
         } catch (error: Exception) {
             if (
                 error is IllegalArgumentException ||
