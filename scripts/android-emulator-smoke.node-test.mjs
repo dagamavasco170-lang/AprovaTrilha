@@ -104,10 +104,13 @@ test(
   },
 );
 
-test("reprova quando o processo do app encerra antes da verificação", async () => {
-  const result = await runHealthCheck({ appPid: "" });
+test(
+  "reprova quando o processo do app encerra antes da verificação",
+  async () => {
+    const result = await runHealthCheck({ appPid: "" });
 
-  assert.equal(result.status, 1);
-  assert.match(result.stdout, /encerrou antes da verificação final/);
-  assert.equal(result.adbArgs, "");
-});
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /encerrou antes da verificação final/);
+    assert.equal(result.adbArgs, "");
+  },
+);
