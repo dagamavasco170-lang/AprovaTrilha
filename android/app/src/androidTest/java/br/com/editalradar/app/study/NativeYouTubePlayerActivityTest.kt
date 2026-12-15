@@ -251,6 +251,77 @@ class NativeYouTubePlayerActivityTest {
     }
 
     @Test
+    fun exitsFullscreenAndReturnsToInlinePlayerWhenYouTubeHidesCustomView() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent =
+            NativeYouTubePlayerActivity.createIntent(
+                context = context,
+                videoId = "jotiPMGFOqo",
+                title = "Aula de teste",
+                subject = "Língua Portuguesa",
+                topic = "Classes de palavras",
+                channel = "Canal de concursos",
+            )
+        val scenario = ActivityScenario.launch<NativeYouTubePlayerActivity>(intent)
+
+        try {
+            scenario.onActivity { activity ->
+                val player =
+                    findWebView(activity.window.decorView)
+                        ?: error("A WebView do player não foi criada.")
+                val inlineContainer = player.parent
+                val fullscreenView = FrameLayout(activity)
+                var fullscreenCallbackInvoked = false
+                val callback =
+                    object : WebChromeClient.CustomViewCallback {
+                        override fun onCustomViewHidden() {
+                            fullscreenCallbackInvoked = true
+                        }
+                    }
+                val chromeClient =
+                    player.webChromeClient
+                        ?: error("O WebChromeClient do player não foi configurado.")
+
+                chromeClient.onShowCustomView(fullscreenView, callback)
+
+                assertTrue(
+                    "A superfície de vídeo deve entrar na janela em fullscreen",
+                    fullscreenView.parent === activity.window.decorView,
+                )
+                assertTrue(
+                    "O player inline deve sair temporariamente do layout durante fullscreen",
+                    player.parent !== inlineContainer,
+                )
+
+                chromeClient.onHideCustomView()
+
+                assertTrue(
+                    "A superfície fullscreen deve ser removida ao retornar ao inline",
+                    fullscreenView.parent == null,
+                )
+                assertTrue(
+                    "A mesma WebView deve retornar ao container inline original",
+                    player.parent === inlineContainer,
+                )
+                assertTrue(
+                    "A WebView inline deve continuar acessível na hierarquia da Activity",
+                    findWebView(activity.window.decorView) === player,
+                )
+                assertTrue(
+                    "O YouTube deve receber a confirmação de saída do fullscreen",
+                    fullscreenCallbackInvoked,
+                )
+                assertFalse(
+                    "Sair do fullscreen não deve fechar a Activity",
+                    activity.isFinishing,
+                )
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
     fun recreatesWebViewAfterRendererGoneHandlerIsInvokedAndRetryIsPressed() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val intent =
