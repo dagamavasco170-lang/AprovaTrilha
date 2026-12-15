@@ -525,17 +525,38 @@ class NativeYouTubePlayerActivityTest {
                 val player =
                     findWebView(activity.window.decorView)
                         ?: error("A WebView inicial não foi criada.")
+                listOf(
+                    "fonts.googleapis.com",
+                    "evil-youtube.com",
+                    "youtube.com.evil.example",
+                    "evil-youtube-nocookie.com",
+                    "evil-googlevideo.com",
+                ).forEach { untrustedHost ->
+                    activity.handlePlayerHttpFailure(
+                        view = player,
+                        isMainFrame = false,
+                        host = untrustedHost,
+                        statusCode = 503,
+                    )
+                    assertEquals(
+                        "Host não oficial não deve ser classificado como recurso do YouTube: $untrustedHost",
+                        View.GONE,
+                        findRetryButton(activity.window.decorView)?.visibility,
+                    )
+                }
+
                 activity.handlePlayerHttpFailure(
                     view = player,
                     isMainFrame = false,
-                    host = "fonts.googleapis.com",
+                    host = "r1.googlevideo.com",
                     statusCode = 503,
                 )
                 assertEquals(
-                    "Falha de recurso externo não relacionado não deve ocultar o player",
-                    View.GONE,
+                    "Subdomínio oficial do Google Video deve ser reconhecido",
+                    View.VISIBLE,
                     findRetryButton(activity.window.decorView)?.visibility,
                 )
+                findRetryButton(activity.window.decorView)?.visibility = View.GONE
 
                 activity.handlePlayerHttpFailure(
                     view = player,
