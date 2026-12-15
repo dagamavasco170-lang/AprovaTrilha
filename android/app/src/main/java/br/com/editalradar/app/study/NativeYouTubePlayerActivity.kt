@@ -162,6 +162,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                 contentDescription = "Voltar"
                 setTextColor(Color.WHITE)
                 isFocusable = true
+                isFocusableInTouchMode = true
                 isClickable = true
                 minimumWidth = dp(48)
                 minimumHeight = dp(48)
@@ -223,8 +224,10 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
             Button(this).apply {
                 text = "Tentar novamente"
                 contentDescription = "Tentar novamente"
+                isAllCaps = false
                 visibility = View.GONE
                 isFocusable = true
+                isFocusableInTouchMode = true
                 isClickable = true
                 minimumWidth = dp(48)
                 minimumHeight = dp(48)
