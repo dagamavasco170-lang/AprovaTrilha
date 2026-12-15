@@ -35,14 +35,16 @@ internal class NativeSessionStorage(
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(serializedSession.toByteArray(StandardCharsets.UTF_8))
         val payload =
-            ByteBuffer.allocate(cipher.iv.size + encrypted.size)
+            ByteBuffer
+                .allocate(cipher.iv.size + encrypted.size)
                 .put(cipher.iv)
                 .put(encrypted)
                 .array()
         val encoded = Base64.encodeToString(payload, Base64.NO_WRAP)
 
         check(
-            preferences.edit()
+            preferences
+                .edit()
                 .putString(SESSION_KEY, encoded)
                 .commit(),
         ) {
@@ -102,7 +104,8 @@ internal class NativeSessionStorage(
     @Synchronized
     fun clear() {
         check(
-            preferences.edit()
+            preferences
+                .edit()
                 .remove(SESSION_KEY)
                 .commit(),
         ) {
@@ -121,8 +124,7 @@ internal class NativeSessionStorage(
             KeyGenParameterSpec.Builder(
                 KEY_ALIAS,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setRandomizedEncryptionRequired(true)
                 .setKeySize(KEY_SIZE_BITS)
@@ -133,7 +135,8 @@ internal class NativeSessionStorage(
 
     private fun discardInvalidSession() {
         check(
-            preferences.edit()
+            preferences
+                .edit()
                 .remove(SESSION_KEY)
                 .commit(),
         ) {
