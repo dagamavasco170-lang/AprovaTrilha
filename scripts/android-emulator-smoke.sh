@@ -396,17 +396,23 @@ echo "Conteúdo principal do catálogo Compose confirmado."
 # O emulador Android 10 pode registrar exceções fatais em serviços do
 # sistema (por exemplo, UiAutomation) sem que o processo do app tenha falhado.
 # Restringir a consulta ao PID do EditalRadar evita falsos negativos do smoke.
-APP_PID="$(adb shell pidof "$APP_ID" | tr -d '\r' | awk '{print $1}')"
-if [[ -z "$APP_PID" ]]; then
-  echo "O processo do EditalRadar encerrou antes da verificação final."
-  exit 1
-fi
+verify_app_process_health() {
+  local app_pid app_fatal_log
 
-APP_FATAL_LOG="$(adb logcat -d --pid="$APP_PID" -s AndroidRuntime:E 2>/dev/null || true)"
-if grep -Fq "FATAL EXCEPTION" <<<"$APP_FATAL_LOG"; then
-  echo "Foi detectada uma exceção fatal no processo do EditalRadar (PID $APP_PID)."
-  printf '%s\n' "$APP_FATAL_LOG"
-  exit 1
-fi
+  app_pid="$(adb shell pidof "$APP_ID" | tr -d '\r' | awk '{print $1}')"
+  if [[ -z "$app_pid" ]]; then
+    echo "O processo do EditalRadar encerrou antes da verificação final."
+    return 1
+  fi
+
+  app_fatal_log="$(adb logcat -d --pid="$app_pid" -s AndroidRuntime:E 2>/dev/null || true)"
+  if grep -Fq "FATAL EXCEPTION" <<<"$app_fatal_log"; then
+    echo "Foi detectada uma exceção fatal no processo do EditalRadar (PID $app_pid)."
+    printf '%s\n' "$app_fatal_log"
+    return 1
+  fi
+}
+
+verify_app_process_health
 
 echo "Teste concluído: instalação/atualização verificada e catálogo nativo ativo."
