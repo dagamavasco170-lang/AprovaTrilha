@@ -88,6 +88,25 @@ android/
 
 A migração deve ser executada de forma incremental para que o app permaneça compilável e publicável em todas as etapas.
 
+### Estado verificado da implementação (base: `main`)
+
+Este quadro descreve o que existe no código atualmente; não representa conclusão das fases. Um checkbox só deve ser marcado quando **todo o escopo daquele item** estiver implementado e validado. Implementações parciais permanecem desmarcadas.
+
+| Área | Situação observada | Consequência para o roadmap |
+| :--- | :--- | :--- |
+| Build e Compose | AGP `8.13.2`, Kotlin `2.4.21`, `compileSdk 36`, Java 17; Compose habilitado. | A Fase 1 cobre a fundação do build, não a migração funcional completa. |
+| Activity e interface | `MainActivity` chama `enableEdgeToEdge()` e hospeda superfícies Compose, mas ainda mantém a WebView como parte central da aplicação. | Não remover a WebView até a conclusão e validação da paridade funcional. |
+| Funcionalidades nativas | Há superfícies nativas para dashboard, catálogo e estudo; alguns repositórios de estudo ainda delegam operações à ponte da WebView. | Tratar cada fluxo como migração parcial até deixar de depender da ponte e passar pelos critérios de aceite. |
+| Notificações | Serviço FCM e permissão `POST_NOTIFICATIONS` já existem. | A Fase 4 deve migrar o registro/sincronização e a navegação de push, não recriar o recebimento básico. |
+| Segurança de transporte | O Manifest declara `usesCleartextTraffic="false"`. | Manter a regra e acrescentar validação por destino em cada fluxo que abrir URLs externas. |
+| Autenticação | O Manifest registra o callback `editalradar://auth-callback`; a sessão ainda depende do fluxo legado. | Usar exatamente esse contrato enquanto a migração não for alterada em código e Manifest na mesma entrega. |
+| Supabase nativo | A configuração/cliente Supabase-kt ainda não faz parte da configuração verificada em `main`. | A fundação do cliente é o próximo item da Fase 2; não confundir cliente configurado com autenticação migrada. |
+
+**Baseline de build:** `minSdk 24`, `targetSdk 36`, `compileSdk 36`, Kotlin `2.4.21`, AGP `8.13.2` e JVM 17. Qualquer biblioteca nova deve ser compatível com esse baseline; não elevar AGP/SDK incidentalmente para satisfazer uma dependência transitiva.
+
+**Importante:** a tabela de stack abaixo descreve a arquitetura-alvo, não uma lista de dependências já instaladas. Antes de adicionar biblioteca, confira `android/gradle/libs.versions.toml`, `android/app/build.gradle.kts`, compatibilidade com o baseline e a necessidade real do componente.
+
+
 ### Fase 1: Preparação do Build e Fundação Compose
 
 - [x] Migrar arquivos Gradle de Groovy (`.gradle`) para Kotlin DSL (`.gradle.kts`) e centralizar dependências em `gradle/libs.versions.toml`.
@@ -98,7 +117,9 @@ A migração deve ser executada de forma incremental para que o app permaneça c
 ### Fase 2: Camada de Dados, Autenticação e Segurança
 
 - [ ] Configurar o cliente **Supabase-kt** apontando para a mesma instância utilizada pelo PWA (`SUPABASE_URL` e `SUPABASE_ANON_KEY` injetados via `BuildConfig`).
-- [ ] Implementar autenticação nativa (E-mail/Senha e OAuth/Deep Link `editalradar://login-callback` no `AndroidManifest.xml`), substituindo o compartilhamento de sessão via `@JavascriptInterface`.
+  - Aceite: configuração ausente/inválida falha de forma explícita sem expor valores; URL HTTPS obrigatória; chave exclusivamente anon/publicável (nunca service role); cliente reutilizável e sem criar instâncias por tela.
+  - Esta etapa entrega somente a infraestrutura de acesso; não marca autenticação nativa como concluída nem altera a sessão WebView.
+- [ ] Implementar autenticação nativa (E-mail/Senha e OAuth/Deep Link `editalradar://auth-callback` no `AndroidManifest.xml`), substituindo o compartilhamento de sessão via `@JavascriptInterface`.
 - [ ] Criar `UrlSecurityValidator`:
   - Bloquear qualquer URL que não utilize esquema `https://`.
   - Validar domínios oficiais antes de abrir editais ou anexos externos.
@@ -140,7 +161,37 @@ A migração deve ser executada de forma incremental para que o app permaneça c
 
 ---
 
-## 5. Checklist de Qualidade, Segurança e Acessibilidade
+
+## 5. Critérios de conclusão por item e ordem de execução
+
+Para evitar checkboxes prematuros e regressões, cada item do roadmap deve seguir este ciclo:
+
+1. **Inspecionar o estado real:** conferir os arquivos existentes, contratos usados pelo PWA/Supabase, dependências e últimos commits antes de planejar a alteração.
+2. **Implementar uma unidade pequena:** manter o aplicativo compilável; preservar a implementação legada até a substituição equivalente estar disponível.
+3. **Comprovar paridade e segurança:** adicionar testes para o fluxo alterado, incluindo estados de erro, ausência de rede, restauração de estado e entradas não confiáveis quando aplicável.
+4. **Validar em CI e dispositivos:** exigir build/lint/testes relevantes; validar pelo menos a versão mínima suportada e a versão Android atual nos fluxos que dependem de comportamento do sistema.
+5. **Marcar como concluído:** trocar `[ ]` por `[x]` somente após todos os critérios do item passarem. Uma tela parcialmente nativa, um cliente configurado ou um teste apenas de inicialização não comprovam paridade funcional.
+
+### Dependências entre fases
+
+- A Fase 2 fornece rede, segurança e identidade para as telas; não migrar operações autenticadas para o cliente nativo antes de existir um contrato de sessão seguro e testado.
+- A Fase 3 pode avançar em superfícies isoladas, mas cada fluxo só é considerado migrado quando não depende de callbacks/bridges da WebView para carregar ou alterar seus dados.
+- A Fase 4 depende da identidade nativa para associar tokens FCM ao usuário correto; nunca registrar token em nome de usuário não autenticado.
+- A Fase 5 é bloqueada enquanto qualquer jornada crítica, notificação, autenticação, atualização ou fluxo de estudo depender da WebView ou de `@JavascriptInterface`/mensagens equivalentes.
+- A Fase 6 é contínua: testes devem ser adicionados junto de cada migração, e a etapa final consolida cobertura, CI e rollout gradual.
+
+### Evidências mínimas para remover a WebView
+
+- Inventário de todas as chamadas JavaScript/bridges e respectivos consumidores com substitutos nativos comprovados.
+- Testes de autenticação, catálogo, detalhes, busca/filtros, favoritos, estudo, PDFs, notificações, atualização do app e deep links sem inicializar a WebView.
+- Confirmação de que nenhuma tela Compose usa repositório/adaptador que encaminha operações para a WebView.
+- Testes de rotação, recriação/morte do processo, retorno do background, perda de rede e restauração de navegação.
+- Build de release assinado e smoke tests em API mínima e atual, sem regressões de permissões ou ciclo de vida.
+
+---
+
+## 6. Checklist de Qualidade, Segurança e Acessibilidade
+
 
 Antes de encerrar a migração e remover o código legado, todos os itens abaixo devem estar validados:
 
@@ -153,7 +204,7 @@ Antes de encerrar a migração e remover o código legado, todos os itens abaixo
 
 ---
 
-## 6. Convenção de Commits para a Migração
+## 7. Convenção de Commits para a Migração
 
 Durante a execução deste plano no branch `main` (ou via PRs direcionados ao `main`), utilize **Conventional Commits** com escopo `android`:
 
