@@ -34,13 +34,18 @@ internal class NativeSessionStorage(
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(serializedSession.toByteArray(StandardCharsets.UTF_8))
-        val payload = ByteBuffer.allocate(cipher.iv.size + encrypted.size)
-            .put(cipher.iv)
-            .put(encrypted)
-            .array()
+        val payload =
+            ByteBuffer.allocate(cipher.iv.size + encrypted.size)
+                .put(cipher.iv)
+                .put(encrypted)
+                .array()
         val encoded = Base64.encodeToString(payload, Base64.NO_WRAP)
 
-        check(preferences.edit().putString(SESSION_KEY, encoded).commit()) {
+        check(
+            preferences.edit()
+                .putString(SESSION_KEY, encoded)
+                .commit(),
+        ) {
             "Não foi possível persistir a sessão criptografada."
         }
     }
@@ -48,42 +53,59 @@ internal class NativeSessionStorage(
     @Synchronized
     fun load(): String? {
         val encoded = preferences.getString(SESSION_KEY, null) ?: return null
-        return try {
-            val payload = Base64.decode(encoded, Base64.NO_WRAP)
-            require(payload.size > GCM_IV_LENGTH_BYTES) { "Payload de sessão inválido." }
-
-            val buffer = ByteBuffer.wrap(payload)
-            val iv = ByteArray(GCM_IV_LENGTH_BYTES)
-            buffer.get(iv)
-            val encrypted = ByteArray(buffer.remaining())
-            buffer.get(encrypted)
-
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                getOrCreateKey(),
-                GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv),
-            )
-            String(cipher.doFinal(encrypted), StandardCharsets.UTF_8)
-                .takeIf(String::isNotBlank)
-                ?: throw IllegalArgumentException("Sessão descriptografada vazia.")
-        } catch (error: Exception) {
-            if (
-                error is IllegalArgumentException ||
-                error is BadPaddingException ||
-                error is IllegalBlockSizeException
-            ) {
+        val payload =
+            try {
+                Base64.decode(encoded, Base64.NO_WRAP)
+            } catch (error: IllegalArgumentException) {
                 discardInvalidSession()
-                null
-            } else {
-                throw error
+                return null
             }
+
+        if (payload.size <= GCM_IV_LENGTH_BYTES) {
+            discardInvalidSession()
+            return null
         }
+
+        val buffer = ByteBuffer.wrap(payload)
+        val iv = ByteArray(GCM_IV_LENGTH_BYTES)
+        buffer.get(iv)
+        val encrypted = ByteArray(buffer.remaining())
+        buffer.get(encrypted)
+
+        // Keystore access and cipher initialization failures are operational errors,
+        // not evidence that the persisted session is corrupt.
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            getOrCreateKey(),
+            GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv),
+        )
+        val decrypted =
+            try {
+                cipher.doFinal(encrypted)
+            } catch (error: BadPaddingException) {
+                discardInvalidSession()
+                return null
+            } catch (error: IllegalBlockSizeException) {
+                discardInvalidSession()
+                return null
+            }
+
+        val session = String(decrypted, StandardCharsets.UTF_8)
+        if (session.isBlank()) {
+            discardInvalidSession()
+            return null
+        }
+        return session
     }
 
     @Synchronized
     fun clear() {
-        check(preferences.edit().remove(SESSION_KEY).commit()) {
+        check(
+            preferences.edit()
+                .remove(SESSION_KEY)
+                .commit(),
+        ) {
             "Não foi possível remover a sessão persistida."
         }
         deleteKey()
@@ -110,7 +132,11 @@ internal class NativeSessionStorage(
     }
 
     private fun discardInvalidSession() {
-        check(preferences.edit().remove(SESSION_KEY).commit()) {
+        check(
+            preferences.edit()
+                .remove(SESSION_KEY)
+                .commit(),
+        ) {
             "Não foi possível descartar a sessão inválida."
         }
         deleteKey()
