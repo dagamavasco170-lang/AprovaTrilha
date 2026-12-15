@@ -40,9 +40,7 @@ const fakeAdb = [
 async function runHealthCheck(
   { appPid = "4242", appLog = "", systemLog = "" } = {},
 ) {
-  const directory = await mkdtemp(
-    join(tmpdir(), "editalradar-android-smoke-"),
-  );
+  const directory = await mkdtemp(join(tmpdir(), "editalradar-android-smoke-"));
   const adbPath = join(directory, "adb");
   const appLogPath = join(directory, "app-logcat.txt");
   const systemLogPath = join(directory, "system-logcat.txt");
