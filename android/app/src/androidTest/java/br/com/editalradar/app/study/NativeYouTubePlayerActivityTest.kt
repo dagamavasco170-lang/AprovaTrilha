@@ -53,6 +53,11 @@ class NativeYouTubePlayerActivityTest {
                 assertTrue("O botão Voltar deve ser acionável", backButton.isClickable)
                 val backNode = backButton.createAccessibilityNodeInfo()
                 assertEquals("Voltar", backNode.contentDescription.toString())
+                assertEquals(
+                    "O controle Voltar deve ser anunciado semanticamente como botão",
+                    Button::class.java.name,
+                    backNode.className.toString(),
+                )
                 assertTrue("O botão Voltar deve aceitar foco de teclado", backButton.isFocusableInTouchMode)
                 assertTrue(
                     "O botão Voltar deve ter alvo horizontal de pelo menos 48dp",
