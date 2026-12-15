@@ -440,6 +440,139 @@ class NativeYouTubePlayerActivityTest {
         }
     }
 
+
+    @Test
+    fun showsNetworkErrorAndAllowsRetryWithANewWebView() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent =
+            NativeYouTubePlayerActivity.createIntent(
+                context = context,
+                videoId = "jotiPMGFOqo",
+                title = "Aula de teste",
+                subject = "Língua Portuguesa",
+                topic = "Classes de palavras",
+                channel = "Canal de concursos",
+            )
+        val scenario = ActivityScenario.launch<NativeYouTubePlayerActivity>(intent)
+
+        try {
+            scenario.onActivity { activity ->
+                val failedPlayer =
+                    findWebView(activity.window.decorView)
+                        ?: error("A WebView inicial não foi criada.")
+                activity.handleMainFrameLoadFailure(failedPlayer, isMainFrame = true)
+
+                val errorStatus =
+                    findTextView(
+                        activity.window.decorView,
+                        "Não foi possível carregar o player. Verifique sua conexão e tente novamente.",
+                    )
+                assertNotNull("A falha de rede deve apresentar uma mensagem", errorStatus)
+                assertEquals(View.VISIBLE, findRetryButton(activity.window.decorView)?.visibility)
+
+                findRetryButton(activity.window.decorView)?.performClick()
+                val retriedPlayer =
+                    findWebView(activity.window.decorView)
+                        ?: error("A nova WebView não foi criada após a falha de rede.")
+                assertNotSame("Retry deve criar uma WebView nova", failedPlayer, retriedPlayer)
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun showsHttpErrorOnlyForTheMainFrameOrYouTubeResources() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent =
+            NativeYouTubePlayerActivity.createIntent(
+                context = context,
+                videoId = "jotiPMGFOqo",
+                title = "Aula de teste",
+                subject = "Língua Portuguesa",
+                topic = "Classes de palavras",
+                channel = "Canal de concursos",
+            )
+        val scenario = ActivityScenario.launch<NativeYouTubePlayerActivity>(intent)
+
+        try {
+            scenario.onActivity { activity ->
+                val player =
+                    findWebView(activity.window.decorView)
+                        ?: error("A WebView inicial não foi criada.")
+                activity.handlePlayerHttpFailure(
+                    view = player,
+                    isMainFrame = false,
+                    host = "fonts.googleapis.com",
+                    statusCode = 503,
+                )
+                assertEquals(
+                    "Falha de recurso externo não relacionado não deve ocultar o player",
+                    View.GONE,
+                    findRetryButton(activity.window.decorView)?.visibility,
+                )
+
+                activity.handlePlayerHttpFailure(
+                    view = player,
+                    isMainFrame = false,
+                    host = "www.youtube.com",
+                    statusCode = 503,
+                )
+                assertEquals(
+                    "Falha HTTP do YouTube deve oferecer retry",
+                    View.VISIBLE,
+                    findRetryButton(activity.window.decorView)?.visibility,
+                )
+                assertNotNull(
+                    findTextView(
+                        activity.window.decorView,
+                        "O YouTube não conseguiu carregar esta videoaula.",
+                    ),
+                )
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun showsTimeoutMessageAndStopsTheStalledWebView() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent =
+            NativeYouTubePlayerActivity.createIntent(
+                context = context,
+                videoId = "jotiPMGFOqo",
+                title = "Aula de teste",
+                subject = "Língua Portuguesa",
+                topic = "Classes de palavras",
+                channel = "Canal de concursos",
+            )
+        val scenario = ActivityScenario.launch<NativeYouTubePlayerActivity>(intent)
+
+        try {
+            scenario.onActivity { activity ->
+                val stalledPlayer =
+                    findWebView(activity.window.decorView)
+                        ?: error("A WebView inicial não foi criada.")
+                activity.handlePlayerLoadTimeout(stalledPlayer)
+
+                assertNotNull(
+                    findTextView(
+                        activity.window.decorView,
+                        "O player demorou mais que o esperado para carregar. Verifique sua conexão e tente novamente.",
+                    ),
+                )
+                assertEquals(
+                    "Timeout deve disponibilizar uma nova tentativa",
+                    View.VISIBLE,
+                    findRetryButton(activity.window.decorView)?.visibility,
+                )
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
     private fun findWebView(view: View): WebView? {
         if (view is WebView) return view
         if (view is ViewGroup) {
