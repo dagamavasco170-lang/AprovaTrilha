@@ -92,15 +92,15 @@ A migração deve ser executada de forma incremental para que o app permaneça c
 
 Este quadro descreve o que existe no código atualmente; não representa conclusão das fases. Um checkbox só deve ser marcado quando **todo o escopo daquele item** estiver implementado e validado. Implementações parciais permanecem desmarcadas.
 
-| Área                    | Situação observada                                                                                                                   | Consequência para o roadmap                                                                                   |
-| :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
-| Build e Compose         | AGP `8.13.2`, Kotlin `2.4.21`, `compileSdk 36`, Java 17; Compose habilitado.                                                         | A Fase 1 cobre a fundação do build, não a migração funcional completa.                                        |
-| Activity e interface    | `MainActivity` chama `enableEdgeToEdge()` e hospeda superfícies Compose, mas ainda mantém a WebView como parte central da aplicação. | Não remover a WebView até a conclusão e validação da paridade funcional.                                      |
-| Funcionalidades nativas | Há superfícies nativas para dashboard, catálogo e estudo; alguns repositórios de estudo ainda delegam operações à ponte da WebView.  | Tratar cada fluxo como migração parcial até deixar de depender da ponte e passar pelos critérios de aceite.   |
-| Notificações            | Serviço FCM e permissão `POST_NOTIFICATIONS` já existem.                                                                             | A Fase 4 deve migrar o registro/sincronização e a navegação de push, não recriar o recebimento básico.        |
-| Segurança de transporte | O Manifest declara `usesCleartextTraffic="false"`.                                                                                   | Manter a regra e acrescentar validação por destino em cada fluxo que abrir URLs externas.                     |
-| Autenticação            | O Manifest registra o callback `editalradar://auth-callback`; a sessão ainda depende do fluxo legado.                                | Usar exatamente esse contrato enquanto a migração não for alterada em código e Manifest na mesma entrega.     |
-| Supabase nativo         | A configuração/cliente Supabase-kt ainda não faz parte da configuração verificada em `main`.                                         | A fundação do cliente é o próximo item da Fase 2; não confundir cliente configurado com autenticação migrada. |
+| Área                    | Situação observada                                                                                                                   | Consequência para o roadmap                                                                                 |
+| :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| Build e Compose         | AGP `8.13.2`, Kotlin `2.4.21`, `compileSdk 36`, Java 17; Compose habilitado.                                                         | A Fase 1 cobre a fundação do build, não a migração funcional completa.                                      |
+| Activity e interface    | `MainActivity` chama `enableEdgeToEdge()` e hospeda superfícies Compose, mas ainda mantém a WebView como parte central da aplicação. | Não remover a WebView até a conclusão e validação da paridade funcional.                                    |
+| Funcionalidades nativas | Há superfícies nativas para dashboard, catálogo e estudo; alguns repositórios de estudo ainda delegam operações à ponte da WebView.  | Tratar cada fluxo como migração parcial até deixar de depender da ponte e passar pelos critérios de aceite. |
+| Notificações            | Serviço FCM e permissão `POST_NOTIFICATIONS` já existem.                                                                             | A Fase 4 deve migrar o registro/sincronização e a navegação de push, não recriar o recebimento básico.      |
+| Segurança de transporte | O Manifest declara `usesCleartextTraffic="false"`.                                                                                   | Manter a regra e acrescentar validação por destino em cada fluxo que abrir URLs externas.                   |
+| Autenticação            | O Manifest registra o callback `editalradar://auth-callback`; a sessão ainda depende do fluxo legado.                                | Usar exatamente esse contrato enquanto a migração não for alterada em código e Manifest na mesma entrega.   |
+| Supabase nativo         | Cliente Supabase-kt configurado com URL e chave anon via `BuildConfig`; autenticação e sessão ainda permanecem na WebView.           | A fundação de transporte está concluída; não confundir cliente configurado com autenticação nativa migrada. |
 
 **Baseline de build:** `minSdk 24`, `targetSdk 36`, `compileSdk 36`, Kotlin `2.4.21`, AGP `8.13.2` e JVM 17. Qualquer biblioteca nova deve ser compatível com esse baseline; não elevar AGP/SDK incidentalmente para satisfazer uma dependência transitiva.
 
@@ -115,7 +115,7 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
 
 ### Fase 2: Camada de Dados, Autenticação e Segurança
 
-- [ ] Configurar o cliente **Supabase-kt** apontando para a mesma instância utilizada pelo PWA (`SUPABASE_URL` e `SUPABASE_ANON_KEY` injetados via `BuildConfig`).
+- [x] Configurar o cliente **Supabase-kt** apontando para a mesma instância utilizada pelo PWA (`SUPABASE_URL` e `SUPABASE_ANON_KEY` injetados via `BuildConfig`).
   - Aceite: configuração ausente/inválida falha de forma explícita sem expor valores; URL HTTPS obrigatória; chave exclusivamente anon/publicável (nunca service role); cliente reutilizável e sem criar instâncias por tela.
   - Esta etapa entrega somente a infraestrutura de acesso; não marca autenticação nativa como concluída nem altera a sessão WebView.
 - [ ] Implementar autenticação nativa (E-mail/Senha e OAuth/Deep Link `editalradar://auth-callback` no `AndroidManifest.xml`), substituindo o compartilhamento de sessão via `@JavascriptInterface`.
