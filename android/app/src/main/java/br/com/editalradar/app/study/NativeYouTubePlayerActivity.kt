@@ -222,6 +222,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
         retryButton =
             Button(this).apply {
                 text = "Tentar novamente"
+                contentDescription = "Tentar novamente"
                 visibility = View.GONE
                 isFocusable = true
                 isClickable = true
