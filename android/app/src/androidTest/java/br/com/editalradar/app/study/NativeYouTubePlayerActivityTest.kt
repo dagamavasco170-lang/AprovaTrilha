@@ -7,6 +7,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -45,9 +46,20 @@ class NativeYouTubePlayerActivityTest {
                 )
                 assertFalse(player?.settings?.allowFileAccess ?: true)
                 assertFalse(player?.settings?.allowContentAccess ?: true)
-                assertTrue(
-                    "O botão Voltar deve ter descrição acessível",
-                    findViewWithContentDescription(activity.window.decorView, "Voltar") != null,
+                val backButton =
+                    findViewWithContentDescription(activity.window.decorView, "Voltar")
+                        ?: error("O botão Voltar deve ter descrição acessível.")
+                assertTrue("O botão Voltar deve receber foco de acessibilidade", backButton.isFocusable)
+                assertTrue("O botão Voltar deve ser acionável", backButton.isClickable)
+                assertTrue("O botão Voltar deve ter alvo horizontal de pelo menos 48dp", backButton.minimumWidth >= dp(context, 48))
+                assertTrue("O botão Voltar deve ter alvo vertical de pelo menos 48dp", backButton.minimumHeight >= dp(context, 48))
+
+                val loadingStatus = findTextView(activity.window.decorView, "Carregando videoaula...")
+                    ?: error("O estado de carregamento deve estar disponível para acessibilidade.")
+                assertEquals(
+                    "As mudanças de estado devem ser anunciadas sem interromper a fala atual",
+                    View.ACCESSIBILITY_LIVE_REGION_POLITE,
+                    loadingStatus.accessibilityLiveRegion,
                 )
             }
 
@@ -55,6 +67,51 @@ class NativeYouTubePlayerActivityTest {
             scenario.moveToState(Lifecycle.State.RESUMED)
             scenario.onActivity { activity ->
                 assertNotNull(findWebView(activity.window.decorView))
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun exposesRetryAsAccessibleControlAndAnnouncesRendererFailure() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent =
+            NativeYouTubePlayerActivity.createIntent(
+                context = context,
+                videoId = "jotiPMGFOqo",
+                title = "Aula de teste",
+                subject = "Língua Portuguesa",
+                topic = "Classes de palavras",
+                channel = "Canal de concursos",
+            )
+        val scenario = ActivityScenario.launch<NativeYouTubePlayerActivity>(intent)
+
+        try {
+            scenario.onActivity { activity ->
+                val player =
+                    findWebView(activity.window.decorView)
+                        ?: error("A WebView inicial não foi criada.")
+                activity.handleRendererGone(player)
+
+                val retryButton =
+                    findRetryButton(activity.window.decorView)
+                        ?: error("O botão de nova tentativa não foi exibido.")
+                assertTrue("Tentar novamente deve receber foco", retryButton.isFocusable)
+                assertTrue("Tentar novamente deve ser acionável", retryButton.isClickable)
+                assertTrue("Tentar novamente deve ter alvo de pelo menos 48dp", retryButton.minimumHeight >= dp(context, 48))
+
+                val errorStatus =
+                    findTextView(
+                        activity.window.decorView,
+                        "O player foi interrompido pelo Android. Tente reiniciar a videoaula.",
+                    ) ?: error("A mensagem de erro deve estar disponível para acessibilidade.")
+                assertEquals(
+                    "A mensagem de erro deve ser anunciada pelo TalkBack",
+                    View.ACCESSIBILITY_LIVE_REGION_POLITE,
+                    errorStatus.accessibilityLiveRegion,
+                )
+                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, errorStatus.importantForAccessibility)
             }
         } finally {
             scenario.close()
@@ -392,6 +449,24 @@ class NativeYouTubePlayerActivityTest {
         }
         return null
     }
+
+    private fun findTextView(
+        view: View,
+        text: String,
+    ): TextView? {
+        if (view is TextView && view.text.toString() == text) return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                findTextView(view.getChildAt(index), text)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun dp(
+        context: android.content.Context,
+        value: Int,
+    ): Int = (value * context.resources.displayMetrics.density).toInt()
 
     private fun findViewWithContentDescription(
         view: View,
