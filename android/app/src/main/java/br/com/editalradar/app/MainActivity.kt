@@ -208,6 +208,7 @@ class MainActivity : ComponentActivity() {
         updateWebViewBackNavigation(webView.canGoBack())
 
         val authIntentHandled = handleAuthIntent(intent)
+        dispatchPendingOAuthErrorIfReady()
         dispatchPendingOAuthCodeIfReady()
         if (!authIntentHandled) {
             val pushUrl = intent?.getStringExtra(EXTRA_PUSH_URL)
@@ -1777,9 +1778,6 @@ class MainActivity : ComponentActivity() {
 
         if (code.isNullOrBlank()) {
             pendingOAuthError.enqueue()
-            if (isTrustedWebPageReady()) {
-                dispatchPendingOAuthErrorIfReady()
-            }
         }
         return true
     }
@@ -1824,6 +1822,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val authIntentHandled = handleAuthIntent(intent)
+        dispatchPendingOAuthErrorIfReady()
         dispatchPendingOAuthCodeIfReady()
         if (!authIntentHandled) {
             val pushUrl = intent.getStringExtra(EXTRA_PUSH_URL)
