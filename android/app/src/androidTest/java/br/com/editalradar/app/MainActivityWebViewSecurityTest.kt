@@ -63,7 +63,8 @@ class MainActivityWebViewSecurityTest {
                 val webView = webViewField.get(activity) as WebView
                 val initialUrl = webView.url
                 webView.stopLoading()
-                webView.webViewClient = object : WebViewClient() {
+                webView.webViewClient =
+                    object : WebViewClient() {
                     override fun onPageStarted(
                         view: WebView?,
                         url: String?,
