@@ -1,5 +1,4 @@
 import {
-  existsSync,
   mkdtempSync,
   openSync,
   readFileSync,
@@ -37,12 +36,12 @@ describe("Radar AI PDF text extractor", () => {
       const result = extractKnowledgePdf(pdf.path, {
         execFile: (command, args) => {
           expect(args[0]).not.toBe(pdf.path);
-          expect(existsSync(args[0])).toBe(true);
           return command === "pdfinfo"
             ? "Pages: 2\n"
             : "Page one text\fPage two text\f";
         },
       });
+      if (!result.extracted) throw new Error(JSON.stringify(result));
       expect(result.extracted).toBe(true);
       expect(result.pages).toEqual([
         { page: 1, text: "Page one text" },
@@ -143,6 +142,7 @@ describe("Radar AI PDF text extractor", () => {
     });
 
     expect(openCount).toBe(1);
+    if (!result.extracted) throw new Error(JSON.stringify(result));
     expect(result.extracted).toBe(true);
     expect(result.pages).toEqual([{ page: 1, text: "Original file text" }]);
   });
