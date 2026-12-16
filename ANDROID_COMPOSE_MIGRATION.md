@@ -124,7 +124,7 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
   - Evidência: `NativeSupabaseSessionManager` conectado ao cliente em `NativeSupabaseClientProvider`; testes instrumentados cobrem salvar, restaurar e excluir sessão. A CI Android 15 anterior confirmou 58/58 testes.
   - [ ] Implementar login por E-mail/Senha e OAuth PKCE com validação do deep link nativo.
   - [x] Criar gateway nativo de cadastro, login e logout por E-mail/Senha via Auth-kt, com validação local de e-mail/senha (`NativeEmailPasswordAuth.kt`).
-  - [ ] Conectar o gateway às telas/estados de autenticação Compose e validar o fluxo real contra Supabase.
+  - [ ] Conectar o gateway às telas/estados de autenticação Compose e validar o fluxo real contra Supabase. A tela Conta com login/cadastro já está conectada; falta validar a jornada real e a restauração de sessão no backend.
   - [ ] Implementar OAuth PKCE e validar o callback `editalradar://auth-callback` (incluindo estado, origem e restauração após retorno).
   - [ ] Remover o compartilhamento de sessão por `@JavascriptInterface` após validar paridade e restauração de sessão.
 - [ ] Criar `UrlSecurityValidator`:
