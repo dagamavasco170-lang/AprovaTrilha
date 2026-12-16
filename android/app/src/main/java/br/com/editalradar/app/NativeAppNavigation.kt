@@ -166,7 +166,7 @@ internal fun NativeEmailPasswordAuthScreen(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = authenticatedSession.session.user.email ?: "Conta Google autenticada",
+                    text = authenticatedSession.session.user?.email ?: "Conta Google autenticada",
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
