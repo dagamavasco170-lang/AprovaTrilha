@@ -30,7 +30,7 @@ function fakeExec(outputs = {}) {
 }
 
 describe("Radar AI PDF text extractor", () => {
-  it("extracts normalized text into page-indexed records from a private snapshot", () => {
+  it("extracts text from a private snapshot", () => {
     const pdf = createPdfFile();
     try {
       const result = extractKnowledgePdf(pdf.path, {
@@ -109,7 +109,7 @@ describe("Radar AI PDF text extractor", () => {
     }
   });
 
-  it("uses the opened descriptor bytes instead of reopening the original path", () => {
+  it("uses bytes from the opened descriptor only", () => {
     const originalPath = "/input/replaced.pdf";
     const originalBytes = Buffer.from("%PDF-original");
     let pathReplacedAfterOpen = false;
@@ -137,7 +137,10 @@ describe("Radar AI PDF text extractor", () => {
         expect(pathReplacedAfterOpen).toBe(true);
         expect(args[0]).not.toBe(originalPath);
         expect(readFileSync(args[0], "utf8")).toBe("%PDF-original");
-        return command === "pdfinfo" ? "Pages: 1" + String.fromCharCode(10) : "Original file text";
+        if (command === "pdfinfo") {
+          return "Pages: 1" + String.fromCharCode(10);
+        }
+        return "Original file text";
       },
     });
 
