@@ -145,6 +145,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var updateInstallPermissionLauncher: ActivityResultLauncher<Intent>
     private var webPageReady = false
     private val pendingOAuthError = PendingOAuthError()
+    private var pendingOAuthCode: String? = null
     private var fcmTokenRequestInFlight = false
     private var pendingFcmTokenDelivery = false
     private var isDarkThemeEnabled = false
@@ -742,6 +743,7 @@ class MainActivity : ComponentActivity() {
                 if (result == "true") {
                     webPageReady = true
                     dispatchPendingOAuthErrorIfReady()
+                    dispatchPendingOAuthCodeIfReady()
                     val online = isInternetAvailable()
                     nativeHeaderState.statusText = if (online) "EditalRadar • pronto" else "EditalRadar • disponível offline"
                     nativeHeaderState.statusTextColor =
@@ -1754,13 +1756,13 @@ class MainActivity : ComponentActivity() {
         val code = uri.getQueryParameter("code")
             ?.takeIf { it.isNotBlank() && it.length <= MAX_OAUTH_CODE_CHARS }
         if (!code.isNullOrBlank()) {
-            val callbackUrl = Uri.parse(appHomeUrl())
-                .buildUpon()
-                .appendQueryParameter("code", code)
-                .build()
-            if (!loadTrustedInternalPage(callbackUrl)) {
-                pendingOAuthError.enqueue()
-                if (isTrustedWebPageReady()) dispatchPendingOAuthErrorIfReady()
+            pendingOAuthCode = code
+            val currentUri = webView.url?.let(Uri::parse)
+            if (isTrustedWebPageReady()) {
+                dispatchPendingOAuthCodeIfReady()
+            } else if (currentUri == null || !isInternalAppUrl(currentUri)) {
+                // Navega somente para a URL fixa do aplicativo; o código segue por evento.
+                webView.loadUrl(appHomeUrl())
             }
         } else {
             pendingOAuthError.enqueue()
@@ -1777,10 +1779,20 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
-    private fun loadTrustedInternalPage(uri: Uri): Boolean {
-        if (!isInternalAppUrl(uri)) return false
-        webView.loadUrl(uri.toString())
-        return true
+    private fun dispatchPendingOAuthCodeIfReady() {
+        val code = pendingOAuthCode ?: return
+        if (!isTrustedWebPageReady()) return
+
+        val targetWebView = webView
+        val safeCode = JSONObject.quote(code)
+        targetWebView.post {
+            if (targetWebView !== webView || !isTrustedWebPageReady()) return@post
+            targetWebView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('editalradar:oauth-code',{detail:{code:$safeCode}}));"
+            ) {
+                if (pendingOAuthCode == code) pendingOAuthCode = null
+            }
+        }
     }
 
     private fun dispatchPendingOAuthErrorIfReady() {
