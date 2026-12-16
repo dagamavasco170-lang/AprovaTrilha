@@ -207,7 +207,9 @@ class MainActivity : ComponentActivity() {
             webView.restoreState(savedInstanceState) != null
         updateWebViewBackNavigation(webView.canGoBack())
 
-        if (!handleAuthIntent(intent)) {
+        val authIntentHandled = handleAuthIntent(intent)
+        dispatchPendingOAuthCodeIfReady()
+        if (!authIntentHandled) {
             val pushUrl = intent?.getStringExtra(EXTRA_PUSH_URL)
             if (!pushUrl.isNullOrBlank()) {
                 webView.loadUrl(resolvePushUrl(pushUrl))
@@ -1765,9 +1767,7 @@ class MainActivity : ComponentActivity() {
         pendingOAuthCode = code
 
         val currentUri = webView.url?.let(Uri::parse)
-        if (isTrustedWebPageReady()) {
-            dispatchPendingOAuthCodeIfReady()
-        } else if (currentUri == null || !isInternalAppUrl(currentUri)) {
+        if (currentUri == null || !isInternalAppUrl(currentUri)) {
             // Navega somente para a URL fixa do aplicativo; o código segue por evento.
             if (!loadTrustedInternalPage(Uri.parse(appHomeUrl()))) {
                 pendingOAuthCode = null
@@ -1785,9 +1785,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun loadTrustedInternalPage(uri: Uri): Boolean {
-        if (!isInternalAppUrl(uri)) return false
+        // A navegação nunca usa o URI recebido: sempre carrega o destino fixo.
         webView.loadUrl(appHomeUrl())
-        return true
+        return isInternalAppUrl(uri)
     }
 
     private fun dispatchPendingOAuthCodeIfReady() {
@@ -1823,7 +1823,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (!handleAuthIntent(intent)) {
+        val authIntentHandled = handleAuthIntent(intent)
+        dispatchPendingOAuthCodeIfReady()
+        if (!authIntentHandled) {
             val pushUrl = intent.getStringExtra(EXTRA_PUSH_URL)
             if (!pushUrl.isNullOrBlank() && ::webView.isInitialized) {
                 openPushDestination(pushUrl)
