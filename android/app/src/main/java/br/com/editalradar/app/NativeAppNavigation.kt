@@ -71,35 +71,6 @@ internal fun NativeAppNavigationBar(
     darkTheme: Boolean,
     onDestinationSelected: (NativeAppDestination) -> Unit,
 ) {
-    DisposableEffect(activity, auth) {
-        if (activity == null || auth == null) {
-            onDispose { }
-        } else {
-            val callback: (Intent) -> Unit = { incomingIntent ->
-                if (NativeSupabaseClientProvider.handleDeeplink(incomingIntent)) {
-                    val callbackUri = incomingIntent.data
-                    if (
-                        callbackUri?.getQueryParameter("error") != null ||
-                        callbackUri?.getQueryParameter("error_code") != null
-                    ) {
-                        googleError = "Não foi possível concluir o acesso com Google. Tente novamente."
-                        googleStatus = ""
-                    } else {
-                        googleStatus = "Login com Google concluído. Sua sessão nativa foi salva com segurança."
-                        googleError = ""
-                    }
-                    activity.setIntent(Intent(activity, MainActivity::class.java))
-                }
-            }
-            val listener = Consumer<Intent> { incomingIntent -> callback(incomingIntent) }
-            activity.addOnNewIntentListener(listener)
-            activity.intent?.let(callback)
-            onDispose {
-                activity.removeOnNewIntentListener(listener)
-            }
-        }
-    }
-
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
         NavigationBar(
             modifier = Modifier.fillMaxWidth(),
@@ -150,6 +121,35 @@ internal fun NativeEmailPasswordAuthScreen(
     var googleStatus by remember { mutableStateOf("") }
     val activity = LocalContext.current as? ComponentActivity
     val scope = rememberCoroutineScope()
+
+    DisposableEffect(activity, auth) {
+        if (activity == null || auth == null) {
+            onDispose { }
+        } else {
+            val callback: (Intent) -> Unit = { incomingIntent ->
+                if (NativeSupabaseClientProvider.handleDeeplink(incomingIntent)) {
+                    val callbackUri = incomingIntent.data
+                    if (
+                        callbackUri?.getQueryParameter("error") != null ||
+                        callbackUri?.getQueryParameter("error_code") != null
+                    ) {
+                        googleError = "Não foi possível concluir o acesso com Google. Tente novamente."
+                        googleStatus = ""
+                    } else {
+                        googleStatus = "Login com Google concluído. Sua sessão nativa foi salva com segurança."
+                        googleError = ""
+                    }
+                    activity.setIntent(Intent(activity, MainActivity::class.java))
+                }
+            }
+            val listener = Consumer<Intent> { incomingIntent -> callback(incomingIntent) }
+            activity.addOnNewIntentListener(listener)
+            activity.intent?.let(callback)
+            onDispose {
+                activity.removeOnNewIntentListener(listener)
+            }
+        }
+    }
 
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
         Column(
