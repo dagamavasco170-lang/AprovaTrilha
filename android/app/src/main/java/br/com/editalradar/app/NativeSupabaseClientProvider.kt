@@ -11,9 +11,9 @@ import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.createSupabaseClient
 import io.ktor.client.engine.okhttp.OkHttp
-import java.net.URI
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import java.net.URI
 
 /**
  * Creates one process-wide native Supabase client when public configuration
@@ -62,8 +62,7 @@ internal object NativeSupabaseClientProvider {
         }
     }
 
-    fun sessionStatus(): Flow<SessionStatus?> =
-        cachedClient?.auth?.sessionStatus ?: flowOf(null)
+    fun sessionStatus(): Flow<SessionStatus?> = cachedClient?.auth?.sessionStatus ?: flowOf(null)
 
     suspend fun signInWithGoogle() {
         val client = cachedClient ?: error("Cliente Supabase nativo indisponível.")
