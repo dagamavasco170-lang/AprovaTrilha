@@ -53,6 +53,33 @@ class MainActivityWebViewSecurityTest {
     }
 
     @Test
+    fun oauthCallbackWebViewNavigationRejectsExternalDestination() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val webViewField = MainActivity::class.java.getDeclaredField("webView")
+                webViewField.isAccessible = true
+                val webView = webViewField.get(activity) as WebView
+                val initialUrl = webView.url
+                val loadTrustedInternalPage =
+                    MainActivity::class.java.getDeclaredMethod(
+                        "loadTrustedInternalPage",
+                        Uri::class.java,
+                    )
+                loadTrustedInternalPage.isAccessible = true
+
+                val accepted =
+                    loadTrustedInternalPage.invoke(
+                        activity,
+                        Uri.parse("https://attacker.example/editalradar/"),
+                    ) as Boolean
+
+                assertFalse(accepted)
+                assertEquals(initialUrl, webView.url)
+            }
+        }
+    }
+
+    @Test
     fun secureWebViewFactoryDisablesContentAndFileAccessBeforeUse() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
