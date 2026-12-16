@@ -1,6 +1,6 @@
 package br.com.editalradar.app
 
-import android.util.Patterns
+import java.util.regex.Pattern
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
@@ -38,6 +38,8 @@ internal class NativeEmailPasswordAuth(
     }
 }
 
+private val EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+
 internal data class NativeEmailPasswordCredentials(
     val email: String,
     val password: String,
@@ -48,7 +50,7 @@ internal fun validateEmailPassword(
     password: String,
 ): NativeEmailPasswordCredentials {
     val normalizedEmail = email.trim()
-    require(Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()) {
+    require(EMAIL_PATTERN.matcher(normalizedEmail).matches()) {
         "Informe um endereço de e-mail válido."
     }
     require(password.isNotBlank()) {
