@@ -1,5 +1,7 @@
 package br.com.editalradar.app
 
+import android.content.Intent
+import android.net.Uri
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,6 +12,31 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityWebViewSecurityTest {
+    @Test
+    fun nativeOAuthCallbackValidatorRejectsUntrustedAndMalformedIntents() {
+        val valid = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("editalradar://native-auth-callback?code=oauth-code&state=oauth-state"),
+        )
+        assertEquals(true, NativeSupabaseClientProvider.isNativeOAuthCallback(valid))
+
+        val invalidUris = listOf(
+            "https://example.com/native-auth-callback",
+            "editalradar://auth-callback?code=legacy-code",
+            "editalradar://native-auth-callback@evil.example",
+            "editalradar://native-auth-callback/extra",
+            "editalradar://native-auth-callback:443",
+        )
+        invalidUris.forEach { value ->
+            assertFalse(
+                "Unexpectedly accepted callback URI: $value",
+                NativeSupabaseClientProvider.isNativeOAuthCallback(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(value)),
+                ),
+            )
+        }
+    }
+
     @Test
     fun mainWebViewDisablesContentAccessAtConstruction() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
