@@ -2,12 +2,12 @@ package br.com.editalradar.app
 
 import android.content.Context
 import android.content.Intent
-import io.github.jan.supabase.auth.FlowType
-import io.github.jan.supabase.auth.providers.Google
-import io.github.jan.supabase.handleDeeplinks
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.handleDeeplinks
 import io.ktor.client.engine.okhttp.OkHttp
 import java.net.URI
 
@@ -64,18 +64,17 @@ internal object NativeSupabaseClientProvider {
         }
     }
 
-    fun handleDeeplink(intent: Intent): Boolean {
+    fun isNativeOAuthCallback(intent: Intent): Boolean {
         val uri = intent.data ?: return false
-        if (
-            !uri.scheme.equals("editalradar", ignoreCase = true) ||
-            !uri.host.equals("auth-callback", ignoreCase = true) ||
-            uri.encodedUserInfo != null ||
-            uri.port != -1 ||
-            (uri.path.orEmpty().isNotEmpty() && uri.path != "/")
-        ) {
-            return false
-        }
+        return uri.scheme.equals("editalradar", ignoreCase = true) &&
+            uri.host.equals("auth-callback", ignoreCase = true) &&
+            uri.encodedUserInfo == null &&
+            uri.port == -1 &&
+            (uri.path.orEmpty().isEmpty() || uri.path == "/")
+    }
 
+    fun handleDeeplink(intent: Intent): Boolean {
+        if (!isNativeOAuthCallback(intent)) return false
         val client = cachedClient ?: return false
         client.handleDeeplinks(intent)
         return true
