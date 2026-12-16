@@ -1,16 +1,37 @@
 package br.com.editalradar.app
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 internal enum class NativeAppDestination(
     val route: String,
@@ -21,7 +42,9 @@ internal enum class NativeAppDestination(
     CONTESTS("concursos", "Concursos", "▦"),
     STUDY("estudos", "Estudos", "◷"),
     FAVORITES("favoritos", "Favoritos", "♡"),
-    COMPARE("comparar", "Comparar", "⇄"), ;
+    COMPARE("comparar", "Comparar", "⇄"),
+    ACCOUNT("conta", "Conta", "♙"),
+    ;
 
     companion object {
         fun fromPage(page: String): NativeAppDestination? =
@@ -70,6 +93,143 @@ internal fun NativeAppNavigationBar(
                     },
                     alwaysShowLabel = true,
                 )
+            }
+        }
+    }
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+internal fun NativeEmailPasswordAuthScreen(
+    auth: NativeEmailPasswordAuth?,
+    darkTheme: Boolean,
+    onBack: () -> Unit,
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var isSignUp by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
+    var statusMessage by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            TextButton(onClick = onBack, enabled = !isLoading) {
+                Text("Voltar")
+            }
+            Text(
+                text = if (isSignUp) "Criar sua conta" else "Entrar no EditalRadar",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(
+                text = "Use seu e-mail e senha para acessar sua conta com autenticação nativa.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (auth == null) {
+                Text(
+                    text =
+                        "A autenticação nativa não está configurada neste build. " +
+                            "O acesso pela versão web continua disponível.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = {
+                        email = it
+                        errorMessage = ""
+                        statusMessage = ""
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isLoading,
+                    label = { Text("E-mail") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        errorMessage = ""
+                        statusMessage = ""
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isLoading,
+                    label = { Text("Senha") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                )
+                if (errorMessage.isNotBlank()) {
+                    Text(errorMessage, color = MaterialTheme.colorScheme.error)
+                }
+                if (statusMessage.isNotBlank()) {
+                    Text(statusMessage, color = MaterialTheme.colorScheme.primary)
+                }
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isLoading = true
+                            errorMessage = ""
+                            statusMessage = ""
+                            try {
+                                if (isSignUp) {
+                                    auth.signUp(email, password)
+                                    statusMessage =
+                                        "Cadastro enviado. Se a confirmação de e-mail estiver ativa, " +
+                                        "confirme o endereço antes de entrar."
+                                } else {
+                                    auth.signIn(email, password)
+                                    statusMessage =
+                                        "Login nativo concluído. As demais áreas ainda usam o acesso web durante a migração."
+                                }
+                            } catch (exception: CancellationException) {
+                                throw exception
+                            } catch (_: Exception) {
+                                errorMessage =
+                                    if (isSignUp) {
+                                        "Não foi possível criar a conta. Confira os dados e tente novamente."
+                                    } else {
+                                        "Não foi possível entrar. Confira o e-mail, a senha e sua conexão."
+                                    }
+                            } finally {
+                                isLoading = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isLoading && email.isNotBlank() && password.isNotBlank(),
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator()
+                    } else {
+                        Text(if (isSignUp) "Criar conta" else "Entrar")
+                    }
+                }
+                TextButton(
+                    onClick = {
+                        isSignUp = !isSignUp
+                        errorMessage = ""
+                        statusMessage = ""
+                    },
+                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text =
+                            if (isSignUp) {
+                                "Já tenho uma conta · Entrar"
+                            } else {
+                                "Ainda não tenho conta · Criar conta"
+                            },
+                    )
+                }
             }
         }
     }

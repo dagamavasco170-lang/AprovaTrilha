@@ -110,6 +110,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private lateinit var nativeDashboardComposeView: ComposeView
     private lateinit var nativeCatalogComposeView: ComposeView
+    private lateinit var nativeAccountComposeView: ComposeView
+    private var nativeEmailPasswordAuth: NativeEmailPasswordAuth? = null
     private val nativeDashboardSummary = mutableStateOf(NativeDashboardSummary())
     private val nativeCatalogPage = mutableStateOf(NativeCatalogPage())
     private val nativeContestDetail = mutableStateOf<NativeContestDetail?>(null)
@@ -157,7 +159,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Native Auth restores and refreshes only its isolated session; WebView auth is unchanged.
-        NativeSupabaseClientProvider.createOrNull(applicationContext)
+        nativeEmailPasswordAuth =
+            NativeSupabaseClientProvider.createOrNull(applicationContext)?.let(::NativeEmailPasswordAuth)
         isDarkThemeEnabled = getSharedPreferences(NATIVE_UI_PREFERENCES, Context.MODE_PRIVATE)
             .getBoolean(DARK_THEME_KEY, false)
         setTheme(
@@ -268,6 +271,23 @@ class MainActivity : ComponentActivity() {
         }
         contentRoot.addView(
             nativeCatalogComposeView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        nativeAccountComposeView = ComposeView(this).apply {
+            visibility = View.GONE
+            setContent {
+                NativeEmailPasswordAuthScreen(
+                    auth = nativeEmailPasswordAuth,
+                    darkTheme = nativeDarkThemeEnabled.value,
+                    onBack = { navigateNativeDestination(NativeAppDestination.HOME) },
+                )
+            }
+        }
+        contentRoot.addView(
+            nativeAccountComposeView,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -1223,7 +1243,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun navigateNativeDestination(destination: NativeAppDestination) {
-        if (destination != NativeAppDestination.HOME && !isTrustedWebPageReady()) return
+        if (destination != NativeAppDestination.HOME &&
+            destination != NativeAppDestination.ACCOUNT &&
+            !isTrustedWebPageReady()
+        ) return
         nativeSelectedRoute.value = destination.route
         nativeContestDetail.value = null
         nativeCatalogDetailLoading.value = false
@@ -1234,12 +1257,13 @@ class MainActivity : ComponentActivity() {
         when (destination) {
             NativeAppDestination.HOME -> showNativeDashboard()
             NativeAppDestination.CONTESTS, NativeAppDestination.FAVORITES -> showNativeCatalog()
+            NativeAppDestination.ACCOUNT -> showNativeAccount()
             else -> {
                 hideNativeDashboard()
                 hideNativeCatalog()
             }
         }
-        if (isTrustedWebPageReady()) {
+        if (destination != NativeAppDestination.ACCOUNT && isTrustedWebPageReady()) {
             postToTrustedWebPage("window.location.hash = $targetHash;")
         }
     }
@@ -1375,16 +1399,28 @@ class MainActivity : ComponentActivity() {
     private fun showNativeDashboard() {
         if (!::nativeDashboardComposeView.isInitialized || isNativeStudyScreenVisible()) return
         if (::nativeCatalogComposeView.isInitialized) nativeCatalogComposeView.visibility = View.GONE
+        if (::nativeAccountComposeView.isInitialized) nativeAccountComposeView.visibility = View.GONE
         webView.visibility = View.GONE
         nativeDashboardComposeView.visibility = View.VISIBLE
+        updateWebViewBackNavigation(webView.canGoBack())
     }
 
     private fun showNativeCatalog() {
         if (!::nativeCatalogComposeView.isInitialized || isNativeStudyScreenVisible()) return
         nativeDashboardComposeView.visibility = View.GONE
+        if (::nativeAccountComposeView.isInitialized) nativeAccountComposeView.visibility = View.GONE
         webView.visibility = View.GONE
         nativeCatalogComposeView.visibility = View.VISIBLE
         nativeCatalogRefreshKey.value += 1
+        updateWebViewBackNavigation(webView.canGoBack())
+    }
+
+    private fun showNativeAccount() {
+        if (!::nativeAccountComposeView.isInitialized || isNativeStudyScreenVisible()) return
+        nativeDashboardComposeView.visibility = View.GONE
+        nativeCatalogComposeView.visibility = View.GONE
+        webView.visibility = View.GONE
+        nativeAccountComposeView.visibility = View.VISIBLE
         updateWebViewBackNavigation(webView.canGoBack())
     }
 
@@ -1402,6 +1438,7 @@ class MainActivity : ComponentActivity() {
     private fun hideNativeDashboard() {
         if (!::nativeDashboardComposeView.isInitialized) return
         nativeDashboardComposeView.visibility = View.GONE
+        if (::nativeAccountComposeView.isInitialized) nativeAccountComposeView.visibility = View.GONE
         // Capture the initialized WebView once so the explicit WebSettings call
         // is data-flow connected to the exact instance before any other use.
         val activeWebView = runCatching { webView }.getOrNull() ?: return
@@ -2003,6 +2040,11 @@ class MainActivity : ComponentActivity() {
                 if (isNativeStudyScreenVisible()) {
                     closeNativeStudyQuestion()
                 } else if (
+                    ::nativeAccountComposeView.isInitialized &&
+                    nativeAccountComposeView.visibility == View.VISIBLE
+                ) {
+                    navigateNativeDestination(NativeAppDestination.HOME)
+                } else if (
                     ::nativeCatalogComposeView.isInitialized &&
                     nativeCatalogComposeView.visibility == View.VISIBLE &&
                     (nativeContestDetail.value != null || nativeCatalogDetailLoading.value)
@@ -2025,6 +2067,7 @@ class MainActivity : ComponentActivity() {
         if (::webViewBackCallback.isInitialized) {
             webViewBackCallback.isEnabled = canGoBack ||
                 isNativeStudyScreenVisible() ||
+                (::nativeAccountComposeView.isInitialized && nativeAccountComposeView.visibility == View.VISIBLE) ||
                 (::nativeCatalogComposeView.isInitialized &&
                     nativeCatalogComposeView.visibility == View.VISIBLE &&
                     (nativeContestDetail.value != null || nativeCatalogDetailLoading.value))
