@@ -50,7 +50,7 @@ internal fun validateEmailPassword(
     password: String,
 ): NativeEmailPasswordCredentials {
     val normalizedEmail = email.trim()
-    require(EMAIL_PATTERN.matcher(normalizedEmail).matches()) {
+    require(emailPattern.matcher(normalizedEmail).matches()) {
         "Informe um endereço de e-mail válido."
     }
     require(password.isNotBlank()) {
