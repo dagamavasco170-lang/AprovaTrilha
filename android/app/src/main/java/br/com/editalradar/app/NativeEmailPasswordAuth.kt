@@ -1,9 +1,9 @@
 package br.com.editalradar.app
 
-import java.util.regex.Pattern
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
+import java.util.regex.Pattern
 
 /**
  * Native email/password entry point. Auth-kt persists successful sessions through
@@ -38,7 +38,7 @@ internal class NativeEmailPasswordAuth(
     }
 }
 
-private val EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+private val emailPattern = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
 
 internal data class NativeEmailPasswordCredentials(
     val email: String,
