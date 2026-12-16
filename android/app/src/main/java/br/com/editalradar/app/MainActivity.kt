@@ -1403,6 +1403,7 @@ class MainActivity : ComponentActivity() {
         if (::nativeAccountComposeView.isInitialized) nativeAccountComposeView.visibility = View.GONE
         webView.visibility = View.GONE
         nativeDashboardComposeView.visibility = View.VISIBLE
+        updateWebViewBackNavigation(webView.canGoBack())
     }
 
     private fun showNativeCatalog() {
@@ -1438,6 +1439,7 @@ class MainActivity : ComponentActivity() {
     private fun hideNativeDashboard() {
         if (!::nativeDashboardComposeView.isInitialized) return
         nativeDashboardComposeView.visibility = View.GONE
+        if (::nativeAccountComposeView.isInitialized) nativeAccountComposeView.visibility = View.GONE
         // Capture the initialized WebView once so the explicit WebSettings call
         // is data-flow connected to the exact instance before any other use.
         val activeWebView = runCatching { webView }.getOrNull() ?: return
