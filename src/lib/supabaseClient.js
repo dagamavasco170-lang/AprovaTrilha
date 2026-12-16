@@ -19,3 +19,18 @@ export const supabase = isSupabaseConfigured
       }
     })
   : null;
+
+if (typeof window !== "undefined" && supabase) {
+  window.addEventListener("editalradar:oauth-code", async (event) => {
+    const code = event?.detail?.code;
+    if (typeof code !== "string" || !code.trim() || code.length > 4096) return;
+
+    try {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) window.dispatchEvent(new Event("editalradar:oauth-error"));
+    } catch {
+      window.dispatchEvent(new Event("editalradar:oauth-error"));
+    }
+  });
+}
+
