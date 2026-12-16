@@ -3,12 +3,15 @@ package br.com.editalradar.app
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityWebViewSecurityTest {
@@ -53,29 +56,48 @@ class MainActivityWebViewSecurityTest {
     }
 
     @Test
-    fun oauthCallbackWebViewNavigationRejectsExternalDestination() {
+    fun oauthCallbackWithUserInfoIsRejectedWithoutStartingWebViewNavigation() {
+        val navigationStarted = CountDownLatch(1)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val webViewField = MainActivity::class.java.getDeclaredField("webView")
                 webViewField.isAccessible = true
                 val webView = webViewField.get(activity) as WebView
                 val initialUrl = webView.url
-                val loadTrustedInternalPage =
-                    MainActivity::class.java.getDeclaredMethod(
-                        "loadTrustedInternalPage",
-                        Uri::class.java,
-                    )
-                loadTrustedInternalPage.isAccessible = true
+                webView.stopLoading()
+                webView.webViewClient = object : WebViewClient() {
+                    override fun onPageStarted(
+                        view: WebView?,
+                        url: String?,
+                        favicon: android.graphics.Bitmap?,
+                    ) {
+                        navigationStarted.countDown()
+                    }
+                }
 
+                val handleAuthIntent =
+                    MainActivity::class.java.getDeclaredMethod(
+                        "handleAuthIntent",
+                        Intent::class.java,
+                    )
+                handleAuthIntent.isAccessible = true
                 val accepted =
-                    loadTrustedInternalPage.invoke(
+                    handleAuthIntent.invoke(
                         activity,
-                        Uri.parse("https://attacker.example/editalradar/"),
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("editalradar://attacker@auth-callback?code=oauth-code"),
+                        ),
                     ) as Boolean
 
                 assertFalse(accepted)
                 assertEquals(initialUrl, webView.url)
             }
+
+            assertFalse(
+                "An untrusted callback must not start WebView navigation",
+                navigationStarted.await(500, TimeUnit.MILLISECONDS),
+            )
         }
     }
 
