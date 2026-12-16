@@ -101,40 +101,40 @@ class NativeSessionStorageTest {
     @Test
     fun supabaseSessionManagerEncryptsRestoresAndDeletesSession() =
         runBlocking {
-        val manager = NativeSupabaseSessionManager(storage)
-        val session =
-            UserSession(
-                accessToken = "native-access-token",
-                refreshToken = "native-refresh-token",
-                expiresIn = 3600L,
-                tokenType = "Bearer",
-            )
-
-        manager.saveSession(session)
-
-        val persisted = requireNotNull(sessionPreferences().getString(SESSION_KEY, null))
-        assertFalse(persisted.contains("native-access-token"))
-        assertFalse(persisted.contains("native-refresh-token"))
-        assertEquals(session, manager.loadSession())
-
-        manager.deleteSession()
-
-        assertNull(manager.loadSessionOrNull())
-        assertNull(sessionPreferences().getString(SESSION_KEY, null))
-        assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
-    }
+            val manager = NativeSupabaseSessionManager(storage)
+            val session =
+                UserSession(
+                    accessToken = "native-access-token",
+                    refreshToken = "native-refresh-token",
+                    expiresIn = 3600L,
+                    tokenType = "Bearer",
+                )
+    
+            manager.saveSession(session)
+    
+            val persisted = requireNotNull(sessionPreferences().getString(SESSION_KEY, null))
+            assertFalse(persisted.contains("native-access-token"))
+            assertFalse(persisted.contains("native-refresh-token"))
+            assertEquals(session, manager.loadSession())
+    
+            manager.deleteSession()
+    
+            assertNull(manager.loadSessionOrNull())
+            assertNull(sessionPreferences().getString(SESSION_KEY, null))
+            assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
+        }
 
     @Test
     fun supabaseSessionManagerDiscardsMalformedSerializedSession() =
         runBlocking {
-        val manager = NativeSupabaseSessionManager(storage)
-        storage.save("not-a-valid-session-json")
-
-        assertNull(manager.loadSessionOrNull())
-
-        assertNull(sessionPreferences().getString(SESSION_KEY, null))
-        assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
-    }
+            val manager = NativeSupabaseSessionManager(storage)
+            storage.save("not-a-valid-session-json")
+    
+            assertNull(manager.loadSessionOrNull())
+    
+            assertNull(sessionPreferences().getString(SESSION_KEY, null))
+            assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
+        }
 
     private fun sessionPreferences() = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
