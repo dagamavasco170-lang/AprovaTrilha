@@ -1034,6 +1034,16 @@ export async function auditQuestionRecords(questions, importRows, { auditDocumen
   };
 }
 
+export function escapeMarkdownTableCell(value) {
+  return String(value ?? "")
+    .replace(/\\/gu, "\\\\")
+    .replace(/\|/gu, "\\|")
+    .replace(/\r\n?|\n/gu, " ")
+    .replace(/&/gu, "&amp;")
+    .replace(/</gu, "&lt;")
+    .replace(/>/gu, "&gt;");
+}
+
 function markdownReport(report) {
   const lines = [
     "# Auditoria retroativa de qualidade textual",
@@ -1045,7 +1055,7 @@ function markdownReport(report) {
   ];
   for (const document of report.documents) {
     lines.push(
-      "| " + String(document.examName || document.sourceUrl || "Documento").replace(/\|/gu, "\\|")
+      "| " + escapeMarkdownTableCell(document.examName || document.sourceUrl || "Documento")
       + " | " + document.importedRows
       + " | " + document.parsedQuestions
       + " | " + document.sourceMatchedQuestions
