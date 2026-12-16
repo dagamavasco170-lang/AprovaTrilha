@@ -1779,10 +1779,6 @@ class MainActivity : ComponentActivity() {
             pendingOAuthError.enqueue()
             if (isTrustedWebPageReady()) {
                 dispatchPendingOAuthErrorIfReady()
-            } else if (currentUri == null || !isInternalAppUrl(currentUri)) {
-                // Cold-start: load the app before delivering the queued error event.
-                webView.loadUrl(appHomeUrl())
-            }
         }
         return true
     }
