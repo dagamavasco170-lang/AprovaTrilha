@@ -65,14 +65,14 @@ class MainActivityWebViewSecurityTest {
                 webView.stopLoading()
                 webView.webViewClient =
                     object : WebViewClient() {
-                    override fun onPageStarted(
-                        view: WebView?,
-                        url: String?,
-                        favicon: android.graphics.Bitmap?,
-                    ) {
-                        navigationStarted.countDown()
+                        override fun onPageStarted(
+                            view: WebView?,
+                            url: String?,
+                            favicon: android.graphics.Bitmap?,
+                        ) {
+                            navigationStarted.countDown()
+                        }
                     }
-                }
 
                 val handleAuthIntent =
                     MainActivity::class.java.getDeclaredMethod(
