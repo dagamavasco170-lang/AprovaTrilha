@@ -35,7 +35,7 @@ describe("Radar AI PDF text extractor", () => {
         execFile: (command, args) => {
           expect(args[0]).not.toBe(pdf.path);
           expect(existsSync(args[0])).toBe(true);
-          return fakeExec()[command];
+          return command === "pdfinfo" ? "Pages: 2\n" : "Page one text\fPage two text\f";
         }
       });
       expect(result.extracted).toBe(true);
