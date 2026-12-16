@@ -102,7 +102,6 @@ internal fun NativeAppNavigationBar(
 internal fun NativeEmailPasswordAuthScreen(
     auth: NativeEmailPasswordAuth?,
     darkTheme: Boolean,
-    onAuthenticated: () -> Unit,
     onBack: () -> Unit,
 ) {
     var email by remember { mutableStateOf("") }
@@ -186,7 +185,8 @@ internal fun NativeEmailPasswordAuthScreen(
                                             "confirme o endereço antes de entrar."
                                 } else {
                                     auth.signIn(email, password)
-                                    onAuthenticated()
+                                    statusMessage =
+                                        "Login nativo concluído. As demais áreas ainda usam o acesso web durante a migração."
                                 }
                             } catch (exception: CancellationException) {
                                 throw exception
