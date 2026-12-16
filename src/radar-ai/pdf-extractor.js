@@ -16,7 +16,7 @@ export const MAX_KNOWLEDGE_PDF_BYTES = 25 * 1024 * 1024;
 export const MAX_KNOWLEDGE_PDF_PAGES = 300;
 const MAX_TEXT_BYTES = 15 * 1024 * 1024;
 
-/** Extract text from a locally supplied PDF only. No URL fetching is performed. */
+/** Extracts local PDFs only; does not fetch URLs. */
 export function extractKnowledgePdf(
   pdfPath,
   {
@@ -199,7 +199,8 @@ export function extractKnowledgePdf(
       );
       if (!extractedChars) {
         errors.push(
-          "PDF contains no extractable text; OCR is not included in this stage.",
+          "PDF contains no extractable text; " +
+            "OCR is not included in this stage.",
         );
       }
       return {
