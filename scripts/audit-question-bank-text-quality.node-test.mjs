@@ -14,9 +14,18 @@ import {
   selectManifestOfficialAnswerKeySection,
   selectStructuredManifestAnswerKeySection,
   buildStructuredOfficialAnswerMap,
-  fetchAllAuditRows
+  fetchAllAuditRows,
+  escapeMarkdownTableCell
 } from "./audit-question-bank-text-quality.mjs";
 import { selectAnswerKeySection, parseOfficialAnswerKeyVariants } from "./automatic-official-exam-ingestion.mjs";
+
+test("escapa valores não confiáveis em células da tabela Markdown", () => {
+  const value = "Prova \\\\ | cargo\\r\\n| nova linha | <img src=x onerror=alert(1)> &";
+  assert.equal(
+    escapeMarkdownTableCell(value),
+    "Prova \\\\\\\\ \\\\| cargo | \\| nova linha \\| &lt;img src=x onerror=alert(1)&gt; &amp;"
+  );
+});
 
 test("paginação percorre todas as páginas respeitando o limite REST de 1000", async () => {
   const requested = [];
