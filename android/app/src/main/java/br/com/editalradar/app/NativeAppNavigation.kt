@@ -1,5 +1,7 @@
 package br.com.editalradar.app
 
+import android.content.Intent
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,18 +22,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.util.function.Consumer
 
 internal enum class NativeAppDestination(
     val route: String,
@@ -66,6 +71,35 @@ internal fun NativeAppNavigationBar(
     darkTheme: Boolean,
     onDestinationSelected: (NativeAppDestination) -> Unit,
 ) {
+    DisposableEffect(activity, auth) {
+        if (activity == null || auth == null) {
+            onDispose { }
+        } else {
+            val callback: (Intent) -> Unit = { incomingIntent ->
+                if (NativeSupabaseClientProvider.handleDeeplink(incomingIntent)) {
+                    val callbackUri = incomingIntent.data
+                    if (
+                        callbackUri?.getQueryParameter("error") != null ||
+                        callbackUri?.getQueryParameter("error_code") != null
+                    ) {
+                        googleError = "Não foi possível concluir o acesso com Google. Tente novamente."
+                        googleStatus = ""
+                    } else {
+                        googleStatus = "Login com Google concluído. Sua sessão nativa foi salva com segurança."
+                        googleError = ""
+                    }
+                    activity.setIntent(Intent(activity, MainActivity::class.java))
+                }
+            }
+            val listener = Consumer<Intent> { incomingIntent -> callback(incomingIntent) }
+            activity.addOnNewIntentListener(listener)
+            activity.intent?.let(callback)
+            onDispose {
+                activity.removeOnNewIntentListener(listener)
+            }
+        }
+    }
+
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
         NavigationBar(
             modifier = Modifier.fillMaxWidth(),
@@ -111,6 +145,10 @@ internal fun NativeEmailPasswordAuthScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     var statusMessage by remember { mutableStateOf("") }
+    var googleLoading by remember { mutableStateOf(false) }
+    var googleError by remember { mutableStateOf("") }
+    var googleStatus by remember { mutableStateOf("") }
+    val activity = LocalContext.current as? ComponentActivity
     val scope = rememberCoroutineScope()
 
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
@@ -139,6 +177,39 @@ internal fun NativeEmailPasswordAuthScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            googleLoading = true
+                            googleError = ""
+                            googleStatus = ""
+                            try {
+                                NativeSupabaseClientProvider.signInWithGoogle()
+                                googleStatus = "Aguardando a confirmação do Google…"
+                            } catch (exception: CancellationException) {
+                                throw exception
+                            } catch (_: Exception) {
+                                googleError = "Não foi possível iniciar o acesso com Google. Tente novamente."
+                            } finally {
+                                googleLoading = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isLoading && !googleLoading,
+                ) {
+                    if (googleLoading) {
+                        CircularProgressIndicator()
+                    } else {
+                        Text("Continuar com Google")
+                    }
+                }
+                if (googleError.isNotBlank()) {
+                    Text(googleError, color = MaterialTheme.colorScheme.error)
+                }
+                if (googleStatus.isNotBlank()) {
+                    Text(googleStatus, color = MaterialTheme.colorScheme.primary)
+                }
                 OutlinedTextField(
                     value = email,
                     onValueChange = {
@@ -147,7 +218,7 @@ internal fun NativeEmailPasswordAuthScreen(
                         statusMessage = ""
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading,
+                    enabled = !isLoading && !googleLoading,
                     label = { Text("E-mail") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -204,7 +275,7 @@ internal fun NativeEmailPasswordAuthScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading && email.isNotBlank() && password.isNotBlank(),
+                    enabled = !isLoading && !googleLoading && email.isNotBlank() && password.isNotBlank(),
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator()
@@ -218,7 +289,7 @@ internal fun NativeEmailPasswordAuthScreen(
                         errorMessage = ""
                         statusMessage = ""
                     },
-                    enabled = !isLoading,
+                    enabled = !isLoading && !googleLoading,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
