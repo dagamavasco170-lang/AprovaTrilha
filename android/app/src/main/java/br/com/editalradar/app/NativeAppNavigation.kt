@@ -180,9 +180,6 @@ internal fun NativeEmailPasswordAuthScreen(
                 if (googleOAuthStatus.isNotBlank()) {
                     Text(googleOAuthStatus, color = MaterialTheme.colorScheme.primary)
                 }
-                if (googleStatus.isNotBlank()) {
-                    Text(googleStatus, color = MaterialTheme.colorScheme.primary)
-                }
                 OutlinedTextField(
                     value = email,
                     onValueChange = {
@@ -204,7 +201,7 @@ internal fun NativeEmailPasswordAuthScreen(
                         statusMessage = ""
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading,
+                    enabled = !isLoading && !googleLoading,
                     label = { Text("Senha") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
