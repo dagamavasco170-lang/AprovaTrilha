@@ -6,8 +6,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -57,7 +55,7 @@ class MainActivityWebViewSecurityTest {
 
     @Test
     fun oauthCallbackWithUserInfoIsRejectedWithoutStartingWebViewNavigation() {
-        val navigationStarted = CountDownLatch(1)
+        val navigationStarted = java.util.concurrent.CountDownLatch(1)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val webViewField = MainActivity::class.java.getDeclaredField("webView")
@@ -96,7 +94,7 @@ class MainActivityWebViewSecurityTest {
 
             assertFalse(
                 "An untrusted callback must not start WebView navigation",
-                navigationStarted.await(500, TimeUnit.MILLISECONDS),
+                navigationStarted.await(500, java.util.concurrent.TimeUnit.MILLISECONDS),
             )
         }
     }
