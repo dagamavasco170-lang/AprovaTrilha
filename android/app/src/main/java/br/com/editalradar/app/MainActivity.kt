@@ -112,6 +112,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var nativeCatalogComposeView: ComposeView
     private lateinit var nativeAccountComposeView: ComposeView
     private var nativeEmailPasswordAuth: NativeEmailPasswordAuth? = null
+    private val nativeGoogleOAuthStatus = mutableStateOf("")
+    private val nativeGoogleOAuthError = mutableStateOf(false)
     private val nativeDashboardSummary = mutableStateOf(NativeDashboardSummary())
     private val nativeCatalogPage = mutableStateOf(NativeCatalogPage())
     private val nativeContestDetail = mutableStateOf<NativeContestDetail?>(null)
@@ -282,6 +284,8 @@ class MainActivity : ComponentActivity() {
                 NativeEmailPasswordAuthScreen(
                     auth = nativeEmailPasswordAuth,
                     darkTheme = nativeDarkThemeEnabled.value,
+                    googleOAuthStatus = nativeGoogleOAuthStatus.value,
+                    googleOAuthError = nativeGoogleOAuthError.value,
                     onBack = { navigateNativeDestination(NativeAppDestination.HOME) },
                 )
             }
@@ -1718,6 +1722,26 @@ class MainActivity : ComponentActivity() {
 
     private fun handleAuthIntent(source: Intent?): Boolean {
         val uri = source?.data ?: return false
+        if (source != null && NativeSupabaseClientProvider.isNativeOAuthCallback(source)) {
+            nativeGoogleOAuthStatus.value = ""
+            nativeGoogleOAuthError.value = false
+            try {
+                NativeSupabaseClientProvider.handleDeeplink(source)
+                if (
+                    uri.getQueryParameter("error") != null ||
+                    uri.getQueryParameter("error_code") != null
+                ) {
+                    nativeGoogleOAuthError.value = true
+                } else {
+                    nativeGoogleOAuthStatus.value =
+                        "Login com Google concluído. Sua sessão nativa foi salva com segurança."
+                }
+            } catch (_: Exception) {
+                nativeGoogleOAuthError.value = true
+            }
+            setIntent(Intent(this, MainActivity::class.java))
+            return true
+        }
         if (
             uri.scheme?.equals("editalradar", ignoreCase = true) != true ||
             uri.host?.equals("auth-callback", ignoreCase = true) != true ||
