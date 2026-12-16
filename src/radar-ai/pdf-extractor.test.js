@@ -30,7 +30,7 @@ function fakeExec(outputs = {}) {
 }
 
 describe("Radar AI PDF text extractor", () => {
-  it("extracts text from a private snapshot", () => {
+  it("extracts normalized text into page-indexed records from a private snapshot", () => {
     const pdf = createPdfFile();
     try {
       const result = extractKnowledgePdf(pdf.path, {
@@ -146,10 +146,9 @@ describe("Radar AI PDF text extractor", () => {
         expect(inputPath).toBe(snapshotPath);
         expect(inputPath).not.toBe(originalPath);
         expect(snapshotContents.toString("utf8")).toBe("%PDF-original");
-        if (command === "pdfinfo") {
-          return "Pages: 1\n";
-        }
-        return "Original file text";
+        return command === "pdfinfo"
+          ? "Pages: 1\\n"
+          : "Original file text";
       },
     });
 
