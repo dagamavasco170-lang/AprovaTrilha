@@ -24,9 +24,7 @@ function createPdfFile(contents = "%PDF-test") {
 function fakeExec(outputs = {}) {
   return (command) =>
     outputs[command] ??
-    (command === "pdfinfo"
-      ? "Pages: 2\n"
-      : "Page one text\fPage two text\f");
+    (command === "pdfinfo" ? "Pages: 2\n" : "Page one text\fPage two text\f");
 }
 
 describe("Radar AI PDF text extractor", () => {
@@ -146,9 +144,7 @@ describe("Radar AI PDF text extractor", () => {
         expect(inputPath).toBe(snapshotPath);
         expect(inputPath).not.toBe(originalPath);
         expect(snapshotContents.toString("utf8")).toBe("%PDF-original");
-        return command === "pdfinfo"
-          ? "Pages: 1\n"
-          : "Original file text";
+        return command === "pdfinfo" ? "Pages: 1\n" : "Original file text";
       },
     });
 

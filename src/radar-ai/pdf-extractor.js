@@ -146,11 +146,11 @@ export function extractKnowledgePdf(
       );
       snapshotPath = join(temporaryDirectory, "source.pdf");
       writeSnapshot(snapshotPath, contents, { flag: "wx", mode: 0o600 });
-      const info = execFile(
-        "pdfinfo",
-        [snapshotPath],
-        { encoding: "utf8", timeout: 15000, maxBuffer: 1024 * 1024 },
-      );
+      const info = execFile("pdfinfo", [snapshotPath], {
+        encoding: "utf8",
+        timeout: 15000,
+        maxBuffer: 1024 * 1024,
+      });
       const match = String(info).match(/^Pages:\s*(\d+)\s*$/m);
       if (!match) throw new Error("Page count was not found.");
       pageCount = Number(match[1]);
