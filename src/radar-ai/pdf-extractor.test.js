@@ -137,7 +137,7 @@ describe("Radar AI PDF text extractor", () => {
         expect(pathReplacedAfterOpen).toBe(true);
         expect(args[0]).not.toBe(originalPath);
         expect(readFileSync(args[0], "utf8")).toBe("%PDF-original");
-        return command === "pdfinfo" ? "Pages: 1\\n" : "Original file text";
+        return command === "pdfinfo" ? "Pages: 1" + String.fromCharCode(10) : "Original file text";
       },
     });
 
