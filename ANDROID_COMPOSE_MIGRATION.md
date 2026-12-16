@@ -99,7 +99,7 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
 | Funcionalidades nativas | Há superfícies nativas para dashboard, catálogo e estudo; alguns repositórios de estudo ainda delegam operações à ponte da WebView.  | Tratar cada fluxo como migração parcial até deixar de depender da ponte e passar pelos critérios de aceite. |
 | Notificações            | Serviço FCM e permissão `POST_NOTIFICATIONS` já existem.                                                                             | A Fase 4 deve migrar o registro/sincronização e a navegação de push, não recriar o recebimento básico.      |
 | Segurança de transporte | O Manifest declara `usesCleartextTraffic="false"`.                                                                                   | Manter a regra e acrescentar validação por destino em cada fluxo que abrir URLs externas.                   |
-| Autenticação            | O Manifest registra o callback `editalradar://auth-callback`; a sessão ainda depende do fluxo legado.                                | Usar exatamente esse contrato enquanto a migração não for alterada em código e Manifest na mesma entrega.   |
+| Autenticação            | O Manifest registra `editalradar://auth-callback` para PWA/WebView e `editalradar://native-auth-callback` para Supabase Auth-kt nativo; as sessões permanecem isoladas. | Preservar os dois contratos separados e atualizar cliente, Manifest e allowlist do Supabase em conjunto. |
 | Supabase nativo         | Cliente Supabase-kt configurado com URL e chave anon via `BuildConfig`; autenticação e sessão ainda permanecem na WebView.           | A fundação de transporte está concluída; não confundir cliente configurado com autenticação nativa migrada. |
 
 **Baseline de build:** `minSdk 24`, `targetSdk 36`, `compileSdk 36`, Kotlin `2.4.21`, AGP `8.13.2` e JVM 17. Qualquer biblioteca nova deve ser compatível com esse baseline; não elevar AGP/SDK incidentalmente para satisfazer uma dependência transitiva.
@@ -118,14 +118,14 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
 - [x] Configurar o cliente **Supabase-kt** apontando para a mesma instância utilizada pelo PWA (`SUPABASE_URL` e `SUPABASE_ANON_KEY` injetados via `BuildConfig`).
   - Aceite: configuração ausente/inválida falha de forma explícita sem expor valores; URL HTTPS obrigatória; chave exclusivamente anon/publicável (nunca service role); cliente reutilizável e sem criar instâncias por tela.
   - Esta etapa entrega somente a infraestrutura de acesso; não marca autenticação nativa como concluída nem altera a sessão WebView.
-- [ ] Implementar autenticação nativa (E-mail/Senha e OAuth/Deep Link `editalradar://auth-callback` no `AndroidManifest.xml`), substituindo o compartilhamento de sessão via `@JavascriptInterface`.
+- [ ] Implementar autenticação nativa (E-mail/Senha e OAuth/Deep Link `editalradar://native-auth-callback` no `AndroidManifest.xml`), mantendo `editalradar://auth-callback` exclusivo do fluxo legado até validar a migração e substituir o compartilhamento de sessão via `@JavascriptInterface`.
   - [x] Criar armazenamento isolado de sessão com AES-256-GCM e chave não exportável do Android Keystore, com recuperação segura de dados corrompidos.
   - [x] Integrar o armazenamento ao ciclo de vida de sessão do Supabase Auth-kt, incluindo carregamento/restauração, persistência automática, renovação automática e encerramento de sessão via `SessionManager`.
   - Evidência: `NativeSupabaseSessionManager` conectado ao cliente em `NativeSupabaseClientProvider`; testes instrumentados cobrem salvar, restaurar e excluir sessão. A CI Android 15 anterior confirmou 58/58 testes.
   - [ ] Implementar login por E-mail/Senha e OAuth PKCE com validação do deep link nativo.
   - [x] Criar gateway nativo de cadastro, login e logout por E-mail/Senha via Auth-kt, com validação local de e-mail/senha (`NativeEmailPasswordAuth.kt`).
   - [ ] Conectar o gateway às telas/estados de autenticação Compose e validar o fluxo real contra Supabase. A tela Conta com login/cadastro já está conectada; falta validar a jornada real e a restauração de sessão no backend.
-  - [ ] Implementar OAuth PKCE e validar o callback `editalradar://auth-callback` (incluindo estado, origem e restauração após retorno).
+  - [ ] Implementar OAuth PKCE e validar o callback nativo `editalradar://native-auth-callback` (incluindo estado, origem e restauração após retorno), sem interceptar o callback legado da WebView.
   - [ ] Remover o compartilhamento de sessão por `@JavascriptInterface` após validar paridade e restauração de sessão.
 - [ ] Criar `UrlSecurityValidator`:
   - Bloquear qualquer URL que não utilize esquema `https://`.
