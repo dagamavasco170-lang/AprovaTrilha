@@ -35,21 +35,19 @@ internal object NativeSupabaseClientProvider {
 
         cachedClient?.let { return it }
         return synchronized(this) {
-            cachedClient ?: runCatching {
-                createSupabaseClient(url, anonKey) {
-                    httpEngine = OkHttp.create()
-                    install(Auth) {
-                        sessionManager =
-                            NativeSupabaseSessionManager(
-                                NativeSessionStorage(context.applicationContext),
-                            )
-                        alwaysAutoRefresh = true
-                        autoLoadFromStorage = true
-                        autoSaveToStorage = true
-                        enableLifecycleCallbacks = true
-                    }
+            cachedClient ?: createSupabaseClient(url, anonKey) {
+                httpEngine = OkHttp.create()
+                install(Auth) {
+                    sessionManager =
+                        NativeSupabaseSessionManager(
+                            NativeSessionStorage(context.applicationContext),
+                        )
+                    alwaysAutoRefresh = true
+                    autoLoadFromStorage = true
+                    autoSaveToStorage = true
+                    enableLifecycleCallbacks = true
                 }
-            }.getOrNull()?.also { cachedClient = it }
+            }.also { cachedClient = it }
         }
     }
 }
