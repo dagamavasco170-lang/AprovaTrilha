@@ -6,7 +6,7 @@ import {
   renameSync,
   rmSync,
   truncateSync,
-  writeFileSync
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,12 +19,16 @@ function createPdfFile(contents = "%PDF-test") {
   writeFileSync(path, contents);
   return {
     path,
-    cleanup: () => rmSync(directory, { recursive: true, force: true })
+    cleanup: () => rmSync(directory, { recursive: true, force: true }),
   };
 }
 
 function fakeExec(outputs = {}) {
-  return (command) => outputs[command] ?? (command === "pdfinfo" ? "Pages: 2\n" : "Page one text\fPage two text\f");
+  return (command) =>
+    outputs[command] ??
+    (command === "pdfinfo"
+      ? "Pages: 2\n"
+      : "Page one text\fPage two text\f");
 }
 
 describe("Radar AI PDF text extractor", () => {
@@ -35,11 +39,16 @@ describe("Radar AI PDF text extractor", () => {
         execFile: (command, args) => {
           expect(args[0]).not.toBe(pdf.path);
           expect(existsSync(args[0])).toBe(true);
-          return command === "pdfinfo" ? "Pages: 2\n" : "Page one text\fPage two text\f";
-        }
+          return command === "pdfinfo"
+            ? "Pages: 2\n"
+            : "Page one text\fPage two text\f";
+        },
       });
       expect(result.extracted).toBe(true);
-      expect(result.pages).toEqual([{ page: 1, text: "Page one text" }, { page: 2, text: "Page two text" }]);
+      expect(result.pages).toEqual([
+        { page: 1, text: "Page one text" },
+        { page: 2, text: "Page two text" },
+      ]);
       expect(result.stats.pageCount).toBe(2);
     } finally {
       pdf.cleanup();
@@ -71,7 +80,7 @@ describe("Radar AI PDF text extractor", () => {
         },
         read: () => {
           throw new Error("read failed");
-        }
+        },
       });
       expect(result.extracted).toBe(false);
       expect(result.errors[0]).toContain("PDF signature check failed");
@@ -91,7 +100,7 @@ describe("Radar AI PDF text extractor", () => {
       const tooManyPages = createPdfFile();
       try {
         const tooMany = extractKnowledgePdf(tooManyPages.path, {
-          execFile: fakeExec({ pdfinfo: "Pages: 301\n" })
+          execFile: fakeExec({ pdfinfo: "Pages: 301\n" }),
         });
         expect(tooMany.errors[0]).toMatch(/page count/);
       } finally {
@@ -118,7 +127,7 @@ describe("Radar AI PDF text extractor", () => {
           expect(args[0]).not.toBe(originalPath);
           expect(readFileSync(args[0], "utf8")).toBe("%PDF-original");
           return command === "pdfinfo" ? "Pages: 1\n" : "Original file text";
-        }
+        },
       });
       expect(result.extracted).toBe(true);
       expect(result.pages).toEqual([{ page: 1, text: "Original file text" }]);
@@ -131,10 +140,12 @@ describe("Radar AI PDF text extractor", () => {
     const pdf = createPdfFile();
     try {
       const result = extractKnowledgePdf(pdf.path, {
-        execFile: fakeExec({ pdftotext: "\f\f" })
+        execFile: fakeExec({ pdftotext: "\f\f" }),
       });
       expect(result.extracted).toBe(false);
-      expect(result.errors).toContain("PDF contains no extractable text; OCR is not included in this stage.");
+      expect(result.errors).toContain(
+        "PDF contains no extractable text; OCR is not included in this stage.",
+      );
     } finally {
       pdf.cleanup();
     }
@@ -144,9 +155,12 @@ describe("Radar AI PDF text extractor", () => {
     const pdf = createPdfFile();
     try {
       const result = extractKnowledgePdf(pdf.path, {
-        execFile: (command) => command === "pdfinfo"
-          ? "Pages: 1\n"
-          : (() => { throw new Error("tool unavailable"); })()
+        execFile: (command) =>
+          command === "pdfinfo"
+            ? "Pages: 1\n"
+            : (() => {
+                throw new Error("tool unavailable");
+              })(),
       });
       expect(result.extracted).toBe(false);
       expect(result.errors[0]).toContain("PDF text extraction failed");
