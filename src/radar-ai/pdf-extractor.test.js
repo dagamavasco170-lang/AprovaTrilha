@@ -114,6 +114,8 @@ describe("Radar AI PDF text extractor", () => {
     const originalBytes = Buffer.from("%PDF-original");
     let pathReplacedAfterOpen = false;
     let openCount = 0;
+    let snapshotPath;
+    let snapshotContents;
 
     const result = extractKnowledgePdf(originalPath, {
       open: (path) => {
@@ -133,12 +135,19 @@ describe("Radar AI PDF text extractor", () => {
         return bytes.length;
       },
       close: () => {},
+      writeSnapshot: (path, contents, options) => {
+        snapshotPath = path;
+        snapshotContents = Buffer.from(contents);
+        expect(options).toEqual({ flag: "wx", mode: 0o600 });
+      },
       execFile: (command, args) => {
         expect(pathReplacedAfterOpen).toBe(true);
-        expect(args[0]).not.toBe(originalPath);
-        expect(readFileSync(args[0], "utf8")).toBe("%PDF-original");
+        const inputPath = command === "pdfinfo" ? args[0] : args[3];
+        expect(inputPath).toBe(snapshotPath);
+        expect(inputPath).not.toBe(originalPath);
+        expect(snapshotContents.toString("utf8")).toBe("%PDF-original");
         if (command === "pdfinfo") {
-          return "Pages: 1" + String.fromCharCode(10);
+          return "Pages: 1\n";
         }
         return "Original file text";
       },
