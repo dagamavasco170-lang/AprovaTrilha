@@ -14,43 +14,84 @@ import {
   selectManifestOfficialAnswerKeySection,
   selectStructuredManifestAnswerKeySection,
   buildStructuredOfficialAnswerMap,
-  fetchAllAuditRows
+  fetchAllAuditRows,
+  escapeMarkdownTableCell,
 } from "./audit-question-bank-text-quality.mjs";
-import { selectAnswerKeySection, parseOfficialAnswerKeyVariants } from "./automatic-official-exam-ingestion.mjs";
+import {
+  selectAnswerKeySection,
+  parseOfficialAnswerKeyVariants,
+} from "./automatic-official-exam-ingestion.mjs";
+
+test("escapa valores não confiáveis em células da tabela Markdown", () => {
+  const value =
+    "Prova \\ | cargo\r\n| nova linha | <img src=x onerror=alert(1)> &";
+  assert.equal(
+    escapeMarkdownTableCell(value),
+    "Prova \\\\ \\| cargo \\| nova linha \\| &lt;img src=x onerror=alert(1)&gt; &amp;",
+  );
+});
 
 test("paginação percorre todas as páginas respeitando o limite REST de 1000", async () => {
   const requested = [];
-  const fetchImpl = async url => {
+  const fetchImpl = async (url) => {
     const parsed = new URL(url);
     const offset = Number(parsed.searchParams.get("offset"));
     const limit = Number(parsed.searchParams.get("limit"));
     requested.push({ offset, limit });
-    const data = offset === 0
-      ? Array.from({ length: 1000 }, (_, index) => ({ id: index + 1 }))
-      : Array.from({ length: 37 }, (_, index) => ({ id: 1001 + index }));
-    return { ok: true, status: 200, text: async () => JSON.stringify(data.slice(0, limit)) };
+    const data =
+      offset === 0
+        ? Array.from({ length: 1000 }, (_, index) => ({ id: index + 1 }))
+        : Array.from({ length: 37 }, (_, index) => ({ id: 1001 + index }));
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify(data.slice(0, limit)),
+    };
   };
-  const rows = await fetchAllAuditRows("https://example.test/rest/v1/study_questions", {}, {
-    fetchImpl, pageSize: 1000, maxRows: 5000
-  });
+  const rows = await fetchAllAuditRows(
+    "https://example.test/rest/v1/study_questions",
+    {},
+    {
+      fetchImpl,
+      pageSize: 1000,
+      maxRows: 5000,
+    },
+  );
   assert.equal(rows.length, 1037);
-  assert.deepEqual(requested, [{ offset: 0, limit: 1000 }, { offset: 1000, limit: 1000 }]);
+  assert.deepEqual(requested, [
+    { offset: 0, limit: 1000 },
+    { offset: 1000, limit: 1000 },
+  ]);
 });
 
 test("paginação interrompe com erro explícito quando ultrapassa o limite de segurança", async () => {
-  const fetchImpl = async url => {
+  const fetchImpl = async (url) => {
     const parsed = new URL(url);
     const offset = Number(parsed.searchParams.get("offset"));
     const limit = Number(parsed.searchParams.get("limit"));
-    const data = offset === 0 ? [{ id: 1 }, { id: 2 }]
-      : offset === 2 ? [{ id: 3 }] : [{ id: 4 }];
-    return { ok: true, status: 200, text: async () => JSON.stringify(data.slice(0, limit)) };
+    const data =
+      offset === 0
+        ? [{ id: 1 }, { id: 2 }]
+        : offset === 2
+          ? [{ id: 3 }]
+          : [{ id: 4 }];
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify(data.slice(0, limit)),
+    };
   };
   await assert.rejects(
-    fetchAllAuditRows("https://example.test/rest/v1/study_questions", {}, {
-      fetchImpl, pageSize: 2, maxRows: 3
-    }),
-    /limite de segurança de 3 linhas/
+    fetchAllAuditRows(
+      "https://example.test/rest/v1/study_questions",
+      {},
+      {
+        fetchImpl,
+        pageSize: 2,
+        maxRows: 3,
+      },
+    ),
+    /limite de segurança de 3 linhas/,
   );
 });
 
@@ -58,113 +99,228 @@ test("identifica números de questões do PDF oficial ausentes no banco", () => 
   const parsed = [
     { source_page: 3, source_question_number: 1 },
     { source_page: 3, source_question_number: 2 },
-    { source_page: 4, source_question_number: 3 }
+    { source_page: 4, source_question_number: 3 },
   ];
   const databaseRows = [
     { source_page: 3, source_question_number: 1 },
-    { source_page: 4, source_question_number: 3 }
+    { source_page: 4, source_question_number: 3 },
   ];
   assert.deepEqual(findMissingSourceQuestions(parsed, databaseRows), [
-    { sourcePage: 3, sourceQuestionNumber: 2 }
+    { sourcePage: 3, sourceQuestionNumber: 2 },
   ]);
   assert.deepEqual(findMissingSourceQuestions(parsed, []), [
     { sourcePage: 3, sourceQuestionNumber: 1 },
     { sourcePage: 3, sourceQuestionNumber: 2 },
-    { sourcePage: 4, sourceQuestionNumber: 3 }
+    { sourcePage: 4, sourceQuestionNumber: 3 },
   ]);
-  assert.deepEqual(findMissingSourceQuestions(parsed, [
-    { published_question_id: 1, source_page: 3, source_question_number: 1 },
-    { published_question_id: 2, source_page: 3, source_question_number: 2 },
-    { published_question_id: 999, source_page: 4, source_question_number: 3 }
-  ], new Map([["1", {}], ["2", {}]])), [
-    { sourcePage: 4, sourceQuestionNumber: 3 }
-  ]);
+  assert.deepEqual(
+    findMissingSourceQuestions(
+      parsed,
+      [
+        { published_question_id: 1, source_page: 3, source_question_number: 1 },
+        { published_question_id: 2, source_page: 3, source_question_number: 2 },
+        {
+          published_question_id: 999,
+          source_page: 4,
+          source_question_number: 3,
+        },
+      ],
+      new Map([
+        ["1", {}],
+        ["2", {}],
+      ]),
+    ),
+    [{ sourcePage: 4, sourceQuestionNumber: 3 }],
+  );
 });
 
 test("confirma correção quando apenas os espaços diferem da prova oficial", () => {
   const result = compareFieldWithOfficialSource(
     "ASecretariadeSegurançaPúblicacompeteporproverosuporte.",
-    "A Secretaria de Segurança Pública compete por prover o suporte."
+    "A Secretaria de Segurança Pública compete por prover o suporte.",
   );
   assert.equal(result.status, "source_confirmed_whitespace_only");
   assert.equal(result.nonWhitespaceContentPreserved, true);
-  assert.equal(result.suggestedText, "A Secretaria de Segurança Pública compete por prover o suporte.");
+  assert.equal(
+    result.suggestedText,
+    "A Secretaria de Segurança Pública compete por prover o suporte.",
+  );
 });
 
 test("não sugere correção automática quando letras ou conteúdo diferem", () => {
   const result = compareFieldWithOfficialSource(
     "O ato foi praticado pelo agente.",
-    "O ato foi praticado pelo servidor."
+    "O ato foi praticado pelo servidor.",
   );
   assert.equal(result.status, "content_mismatch_manual_review");
   assert.equal(result.nonWhitespaceContentPreserved, false);
 });
 
 test("detector lexical gera sinais, mas não cria uma correção por conta própria", () => {
-  const signals = findLexicalSignals("ASecretariadeSegurançaPúblicacompeteporproverosuporte.");
+  const signals = findLexicalSignals(
+    "ASecretariadeSegurançaPúblicacompeteporproverosuporte.",
+  );
   assert.ok(signals.length > 0);
   assert.ok(signals[0].suggestedParts.length > 1);
 });
 
 test("a auditoria não aprova sinais lexicais quando não há PDF oficial", async () => {
-  const questions = [{
-    id: 10,
-    prompt: "ASecretariadeSegurançaPúblicacompeteporproverosuporte.",
-    options: [{ id: "a", text: "Alternativa válida e corretamente espaçada." }],
-    explanation: "ASecretariadeSegurançaPúblicacompeteporproverosuporte.",
-    published: true,
-    origin: "ai_generated",
-    review_status: "auto_approved"
-  }];
+  const questions = [
+    {
+      id: 10,
+      prompt: "ASecretariadeSegurançaPúblicacompeteporproverosuporte.",
+      options: [
+        { id: "a", text: "Alternativa válida e corretamente espaçada." },
+      ],
+      explanation: "ASecretariadeSegurançaPúblicacompeteporproverosuporte.",
+      published: true,
+      origin: "ai_generated",
+      review_status: "auto_approved",
+    },
+  ];
   const report = await auditQuestionRecords(questions, []);
   assert.equal(report.summary.totalQuestions, 1);
   assert.equal(report.summary.questionsWithoutOfficialPdf, 1);
-  assert.equal(report.findings[0].status, "no_official_pdf_source_manual_review");
-  assert.ok(report.findings[0].lexicalSignals.some(signal => signal.field === "explanation"));
+  assert.equal(
+    report.findings[0].status,
+    "no_official_pdf_source_manual_review",
+  );
+  assert.ok(
+    report.findings[0].lexicalSignals.some(
+      (signal) => signal.field === "explanation",
+    ),
+  );
   assert.equal(report.summary.confirmedWhitespaceFields, 0);
 });
 
 test("só permite PDFs constantes do inventário auditável", async () => {
-  const { getKnownOfficialPdfUrl } = await import("./audit-question-bank-text-quality.mjs");
-  const official = "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf";
+  const { getKnownOfficialPdfUrl } = await import(
+    "./audit-question-bank-text-quality.mjs"
+  );
+  const official =
+    "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf";
   assert.equal(getKnownOfficialPdfUrl(official), official);
   assert.equal(getKnownOfficialPdfUrl("https://evil.example/prova.pdf"), null);
-  assert.equal(getKnownOfficialPdfUrl("https://conhecimento.fgv.br/sites/default/files/concursos/prova-nova.pdf"), null);
+  assert.equal(
+    getKnownOfficialPdfUrl(
+      "https://conhecimento.fgv.br/sites/default/files/concursos/prova-nova.pdf",
+    ),
+    null,
+  );
 });
 
 test("aceita apenas a origem Supabase do projeto EditalRadar", async () => {
-  const { validateSupabaseBaseUrl } = await import("./audit-question-bank-text-quality.mjs");
+  const { validateSupabaseBaseUrl } = await import(
+    "./audit-question-bank-text-quality.mjs"
+  );
   assert.equal(
     validateSupabaseBaseUrl("https://xrdtqbatynoofkjtjgeq.supabase.co").origin,
-    "https://xrdtqbatynoofkjtjgeq.supabase.co"
+    "https://xrdtqbatynoofkjtjgeq.supabase.co",
   );
   assert.throws(() => validateSupabaseBaseUrl("https://evil.example"));
-  assert.throws(() => validateSupabaseBaseUrl("http://xrdtqbatynoofkjtjgeq.supabase.co"));
+  assert.throws(() =>
+    validateSupabaseBaseUrl("http://xrdtqbatynoofkjtjgeq.supabase.co"),
+  );
 });
 
 const sourceFixtureCases = [
-  { name: "questão dividida entre páginas", rows: [{ id: 101, source_page: 2, source_question_number: 7 }], report: { status: "completed_low_coverage", parsedQuestions: 8, sourceMatchedQuestions: 0, questionsLocatedInSource: 0, locationCoverageRatio: 0, verifiedForCoverage: false, manualReviews: 1 }, expectedVerified: 0 },
-  { name: "número de questão duplicado", rows: [{ id: 102, source_page: 1, source_question_number: 4 }], report: { status: "completed_low_coverage", parsedQuestions: 6, sourceMatchedQuestions: 0, questionsLocatedInSource: 0, locationCoverageRatio: 0, verifiedForCoverage: false, manualReviews: 1 }, expectedVerified: 0 },
-  { name: "alternativas ausentes", rows: [{ id: 103, source_page: 3, source_question_number: 9 }], report: { status: "completed_low_coverage", parsedQuestions: 5, sourceMatchedQuestions: 0, questionsLocatedInSource: 0, locationCoverageRatio: 0, verifiedForCoverage: false, manualReviews: 1 }, expectedVerified: 0 },
-  { name: "PDF com hash divergente", rows: [{ id: 104, source_page: 1, source_question_number: 1 }], report: { status: "source_hash_mismatch", parsedQuestions: 0, sourceMatchedQuestions: 0, questionsLocatedInSource: 0, locationCoverageRatio: 0, verifiedForCoverage: false, manualReviews: 1 }, expectedVerified: 0 },
-  { name: "PDF sem questões extraídas", rows: [{ id: 105, source_page: 1, source_question_number: 1 }], report: { status: "parsed_no_questions", parsedQuestions: 0, sourceMatchedQuestions: 0, questionsLocatedInSource: 0, locationCoverageRatio: 0, verifiedForCoverage: false, manualReviews: 1 }, expectedVerified: 0 }
+  {
+    name: "questão dividida entre páginas",
+    rows: [{ id: 101, source_page: 2, source_question_number: 7 }],
+    report: {
+      status: "completed_low_coverage",
+      parsedQuestions: 8,
+      sourceMatchedQuestions: 0,
+      questionsLocatedInSource: 0,
+      locationCoverageRatio: 0,
+      verifiedForCoverage: false,
+      manualReviews: 1,
+    },
+    expectedVerified: 0,
+  },
+  {
+    name: "número de questão duplicado",
+    rows: [{ id: 102, source_page: 1, source_question_number: 4 }],
+    report: {
+      status: "completed_low_coverage",
+      parsedQuestions: 6,
+      sourceMatchedQuestions: 0,
+      questionsLocatedInSource: 0,
+      locationCoverageRatio: 0,
+      verifiedForCoverage: false,
+      manualReviews: 1,
+    },
+    expectedVerified: 0,
+  },
+  {
+    name: "alternativas ausentes",
+    rows: [{ id: 103, source_page: 3, source_question_number: 9 }],
+    report: {
+      status: "completed_low_coverage",
+      parsedQuestions: 5,
+      sourceMatchedQuestions: 0,
+      questionsLocatedInSource: 0,
+      locationCoverageRatio: 0,
+      verifiedForCoverage: false,
+      manualReviews: 1,
+    },
+    expectedVerified: 0,
+  },
+  {
+    name: "PDF com hash divergente",
+    rows: [{ id: 104, source_page: 1, source_question_number: 1 }],
+    report: {
+      status: "source_hash_mismatch",
+      parsedQuestions: 0,
+      sourceMatchedQuestions: 0,
+      questionsLocatedInSource: 0,
+      locationCoverageRatio: 0,
+      verifiedForCoverage: false,
+      manualReviews: 1,
+    },
+    expectedVerified: 0,
+  },
+  {
+    name: "PDF sem questões extraídas",
+    rows: [{ id: 105, source_page: 1, source_question_number: 1 }],
+    report: {
+      status: "parsed_no_questions",
+      parsedQuestions: 0,
+      sourceMatchedQuestions: 0,
+      questionsLocatedInSource: 0,
+      locationCoverageRatio: 0,
+      verifiedForCoverage: false,
+      manualReviews: 1,
+    },
+    expectedVerified: 0,
+  },
 ];
 
 test("fixtures de cobertura mantêm casos ambíguos ou incompletos fora de verificados", async () => {
   for (const scenario of sourceFixtureCases) {
-    const question = { id: scenario.rows[0].id, prompt: "Enunciado", options: [], published: true };
+    const question = {
+      id: scenario.rows[0].id,
+      prompt: "Enunciado",
+      options: [],
+      published: true,
+    };
     const importRow = {
       published_question_id: question.id,
       source_document_sha256: String(question.id).padStart(64, "0"),
-      exam_pdf_url: "https://conhecimento.fgv.br/sites/default/files/concursos/b1101.pdf",
+      exam_pdf_url:
+        "https://conhecimento.fgv.br/sites/default/files/concursos/b1101.pdf",
       source_page: scenario.rows[0].source_page,
       source_question_number: scenario.rows[0].source_question_number,
-      status: "imported"
+      status: "imported",
     };
     const report = await auditQuestionRecords([question], [importRow], {
-      auditDocument: async () => ({ report: scenario.report, findings: [] })
+      auditDocument: async () => ({ report: scenario.report, findings: [] }),
     });
-    assert.equal(report.summary.verifiedDocuments, scenario.expectedVerified, scenario.name);
+    assert.equal(
+      report.summary.verifiedDocuments,
+      scenario.expectedVerified,
+      scenario.name,
+    );
     assert.equal(report.summary.questionsWithoutOfficialPdf, 1, scenario.name);
   }
 });
@@ -173,15 +329,24 @@ const parserFixtureOptions = [
   "(A) Alternativa A com texto suficiente para ser identificada.",
   "(B) Alternativa B com texto suficiente para ser identificada.",
   "(C) Alternativa C com texto suficiente para ser identificada.",
-  "(D) Alternativa D com texto suficiente para ser identificada."
+  "(D) Alternativa D com texto suficiente para ser identificada.",
 ];
 
 test("parser real mantém questão que atravessa quebra de página", async () => {
   const pages = [
-    { page: 1, text: ["QUESTÃO 10", "Este enunciado continua na página seguinte e descreve um caso hipotético.", "A análise deve considerar as regras aplicáveis ao contexto apresentado."].join("\n") },
-    { page: 2, text: parserFixtureOptions.join("\n") }
+    {
+      page: 1,
+      text: [
+        "QUESTÃO 10",
+        "Este enunciado continua na página seguinte e descreve um caso hipotético.",
+        "A análise deve considerar as regras aplicáveis ao contexto apresentado.",
+      ].join("\n"),
+    },
+    { page: 2, text: parserFixtureOptions.join("\n") },
   ];
-  const parsed = parseExamPages(pages, "fixture-page-break", { questionFormat: "multiple_choice" });
+  const parsed = parseExamPages(pages, "fixture-page-break", {
+    questionFormat: "multiple_choice",
+  });
   assert.equal(parsed.length, 1);
   assert.equal(parsed[0].source_page, 1);
   assert.equal(parsed[0].source_question_number, 10);
@@ -189,44 +354,84 @@ test("parser real mantém questão que atravessa quebra de página", async () =>
 });
 
 test("parser real rejeita número de questão duplicado na mesma página", async () => {
-  const pages = [{ page: 4, text: [
-    "QUESTÃO 7", "Primeiro enunciado suficientemente longo para ser uma questão de prova.",
-    ...parserFixtureOptions,
-    "QUESTÃO 7", "Segundo enunciado suficientemente longo para ser uma questão de prova.",
-    ...parserFixtureOptions
-  ].join("\n") }];
+  const pages = [
+    {
+      page: 4,
+      text: [
+        "QUESTÃO 7",
+        "Primeiro enunciado suficientemente longo para ser uma questão de prova.",
+        ...parserFixtureOptions,
+        "QUESTÃO 7",
+        "Segundo enunciado suficientemente longo para ser uma questão de prova.",
+        ...parserFixtureOptions,
+      ].join("\n"),
+    },
+  ];
   const diagnostics = [];
-  const parsed = parseExamPages(pages, "fixture-duplicate", { questionFormat: "multiple_choice", diagnostics });
+  const parsed = parseExamPages(pages, "fixture-duplicate", {
+    questionFormat: "multiple_choice",
+    diagnostics,
+  });
   assert.equal(parsed.length, 1);
   assert.equal(parsed[0].source_question_number, 7);
-  assert.ok(diagnostics.some(item => item.rejectionReasons?.includes("duplicate_source_page_number")));
+  assert.ok(
+    diagnostics.some((item) =>
+      item.rejectionReasons?.includes("duplicate_source_page_number"),
+    ),
+  );
 });
 
 test("parser real rejeita questão com alternativas incompletas", async () => {
-  const pages = [{ page: 5, text: [
-    "QUESTÃO 11", "Enunciado suficientemente longo para validar o tamanho mínimo esperado.",
-    "(A) Alternativa A com texto suficiente para ser identificada.",
-      ].join("\n") }];
-  const parsed = parseExamPages(pages, "fixture-missing-options", { questionFormat: "multiple_choice" });
+  const pages = [
+    {
+      page: 5,
+      text: [
+        "QUESTÃO 11",
+        "Enunciado suficientemente longo para validar o tamanho mínimo esperado.",
+        "(A) Alternativa A com texto suficiente para ser identificada.",
+      ].join("\n"),
+    },
+  ];
+  const parsed = parseExamPages(pages, "fixture-missing-options", {
+    questionFormat: "multiple_choice",
+  });
   assert.equal(parsed.length, 0);
 });
-
 
 test("métricas contam campos de whitespace mesmo quando a questão também exige revisão", async () => {
   const question = { id: 77, prompt: "Texto", options: [], published: true };
   const importRow = {
     published_question_id: 77,
     source_document_sha256: "a".repeat(64),
-    exam_pdf_url: "https://conhecimento.fgv.br/sites/default/files/concursos/b1101.pdf",
+    exam_pdf_url:
+      "https://conhecimento.fgv.br/sites/default/files/concursos/b1101.pdf",
     source_page: 1,
     source_question_number: 1,
-    status: "imported"
+    status: "imported",
   };
   const report = await auditQuestionRecords([question], [importRow], {
     auditDocument: async () => ({
-      report: { status: "completed", sourceMatchedQuestions: 1, questionsLocatedInSource: 1, locationCoverageRatio: 1, verifiedForCoverage: true, suggestions: 0, manualReviews: 1 },
-      findings: [{ questionId: 77, status: "manual_review_content_mismatch", confirmedWhitespaceFieldCount: 1, fieldFindings: [{ field: "prompt", status: "source_confirmed_whitespace_only" }, { field: "option", status: "content_mismatch_manual_review" }] }]
-    })
+      report: {
+        status: "completed",
+        sourceMatchedQuestions: 1,
+        questionsLocatedInSource: 1,
+        locationCoverageRatio: 1,
+        verifiedForCoverage: true,
+        suggestions: 0,
+        manualReviews: 1,
+      },
+      findings: [
+        {
+          questionId: 77,
+          status: "manual_review_content_mismatch",
+          confirmedWhitespaceFieldCount: 1,
+          fieldFindings: [
+            { field: "prompt", status: "source_confirmed_whitespace_only" },
+            { field: "option", status: "content_mismatch_manual_review" },
+          ],
+        },
+      ],
+    }),
   });
   assert.equal(report.summary.confirmedWhitespaceFields, 1);
   assert.equal(report.summary.questionsWithConfirmedWhitespace, 1);
@@ -234,9 +439,29 @@ test("métricas contam campos de whitespace mesmo quando a questão também exig
 
 test("documento com baixa cobertura não conta como questão auditada com fonte", async () => {
   const question = { id: 88, prompt: "Texto", options: [], published: true };
-  const importRow = { published_question_id: 88, source_document_sha256: "b".repeat(64), exam_pdf_url: "https://conhecimento.fgv.br/sites/default/files/concursos/b1101.pdf", source_page: 1, source_question_number: 1, status: "imported" };
+  const importRow = {
+    published_question_id: 88,
+    source_document_sha256: "b".repeat(64),
+    exam_pdf_url:
+      "https://conhecimento.fgv.br/sites/default/files/concursos/b1101.pdf",
+    source_page: 1,
+    source_question_number: 1,
+    status: "imported",
+  };
   const report = await auditQuestionRecords([question], [importRow], {
-    auditDocument: async () => ({ report: { status: "completed_low_coverage", parsedQuestions: 10, questionsLocatedInSource: 0, locationCoverageRatio: 0, verifiedForCoverage: false, sourceMatchedQuestions: 0, suggestions: 0, manualReviews: 1 }, findings: [] })
+    auditDocument: async () => ({
+      report: {
+        status: "completed_low_coverage",
+        parsedQuestions: 10,
+        questionsLocatedInSource: 0,
+        locationCoverageRatio: 0,
+        verifiedForCoverage: false,
+        sourceMatchedQuestions: 0,
+        suggestions: 0,
+        manualReviews: 1,
+      },
+      findings: [],
+    }),
   });
   assert.equal(report.summary.verifiedDocuments, 0);
   assert.equal(report.summary.documentsWithLowCoverage, 1);
@@ -244,18 +469,21 @@ test("documento com baixa cobertura não conta como questão auditada com fonte"
 });
 
 test("usa metadados de origem da questão quando falta a linha de importação", () => {
-  const officialUrl = "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf";
-  const questions = [{
-    id: 940,
-    origin: "exam_import",
-    board: "FGV",
-    exam_name: "Polícia Civil do Estado do Paraná",
-    exam_year: 2026,
-    source_url: officialUrl,
-    source_document_sha256: "a".repeat(64),
-    source_page: 11,
-    source_question_number: 25
-  }];
+  const officialUrl =
+    "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf";
+  const questions = [
+    {
+      id: 940,
+      origin: "exam_import",
+      board: "FGV",
+      exam_name: "Polícia Civil do Estado do Paraná",
+      exam_year: 2026,
+      source_url: officialUrl,
+      source_document_sha256: "a".repeat(64),
+      source_page: 11,
+      source_question_number: 25,
+    },
+  ];
   const rows = buildFallbackSourceRows(questions, []);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].published_question_id, 940);
@@ -266,15 +494,25 @@ test("usa metadados de origem da questão quando falta a linha de importação",
 });
 
 test("não duplica fallback quando já existe vínculo de importação", () => {
-  const questions = [{
-    id: 940,
-    origin: "exam_import",
-    source_url: "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf",
-    source_document_sha256: "a".repeat(64),
-    source_page: 11,
-    source_question_number: 25
-  }];
-  const imports = [{ published_question_id: 940, source_document_sha256: "a".repeat(64), source_page: 11, source_question_number: 25 }];
+  const questions = [
+    {
+      id: 940,
+      origin: "exam_import",
+      source_url:
+        "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf",
+      source_document_sha256: "a".repeat(64),
+      source_page: 11,
+      source_question_number: 25,
+    },
+  ];
+  const imports = [
+    {
+      published_question_id: 940,
+      source_document_sha256: "a".repeat(64),
+      source_page: 11,
+      source_question_number: 25,
+    },
+  ];
   assert.deepEqual(buildFallbackSourceRows(questions, imports), []);
 });
 
@@ -282,22 +520,35 @@ test("recusa fallback com SHA, página ou número inválido", () => {
   const base = {
     id: 940,
     origin: "exam_import",
-    source_url: "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf",
+    source_url:
+      "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf",
     source_document_sha256: "a".repeat(64),
     source_page: 11,
-    source_question_number: 25
+    source_question_number: 25,
   };
-  assert.deepEqual(buildFallbackSourceRows([{ ...base, source_document_sha256: "invalid" }], []), []);
-  assert.deepEqual(buildFallbackSourceRows([{ ...base, source_page: 0 }], []), []);
-  assert.deepEqual(buildFallbackSourceRows([{ ...base, source_question_number: 0 }], []), []);
+  assert.deepEqual(
+    buildFallbackSourceRows(
+      [{ ...base, source_document_sha256: "invalid" }],
+      [],
+    ),
+    [],
+  );
+  assert.deepEqual(
+    buildFallbackSourceRows([{ ...base, source_page: 0 }], []),
+    [],
+  );
+  assert.deepEqual(
+    buildFallbackSourceRows([{ ...base, source_question_number: 0 }], []),
+    [],
+  );
 });
 
 test("audita PDFs com concorrência limitada e mantém a ordem determinística do relatório", async () => {
-  const hashes = ["a", "b", "c"].map(char => char.repeat(64));
+  const hashes = ["a", "b", "c"].map((char) => char.repeat(64));
   const urls = [
     "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf",
     "https://conhecimento.fgv.br/sites/default/files/concursos/cns101-delegado-de-policia-cns101-tipo-1.pdf",
-    "https://conhecimento.fgv.br/sites/default/files/concursos/cns301-papiloscopista-policial-cns301-tipo-1.pdf"
+    "https://conhecimento.fgv.br/sites/default/files/concursos/cns301-papiloscopista-policial-cns301-tipo-1.pdf",
   ];
   const rows = hashes.map((hash, index) => ({
     published_question_id: 900 + index,
@@ -307,16 +558,16 @@ test("audita PDFs com concorrência limitada e mantém a ordem determinística d
     exam_pdf_url: urls[index],
     source_document_sha256: hash,
     source_page: 1,
-    source_question_number: 1
+    source_question_number: 1,
   }));
   let active = 0;
   let maxActive = 0;
   const report = await auditQuestionRecords([], rows, {
-    auditDocument: async document => {
+    auditDocument: async (document) => {
       active += 1;
       maxActive = Math.max(maxActive, active);
       const index = hashes.indexOf(document.hash);
-      await new Promise(resolve => setTimeout(resolve, (2 - index) * 15));
+      await new Promise((resolve) => setTimeout(resolve, (2 - index) * 15));
       active -= 1;
       return {
         report: {
@@ -327,22 +578,24 @@ test("audita PDFs com concorrência limitada e mantém a ordem determinística d
           sourceMatchedQuestions: 0,
           questionsLocatedInSource: 0,
           verifiedForCoverage: false,
-          manualReviews: 0
+          manualReviews: 0,
         },
-        findings: []
+        findings: [],
       };
-    }
+    },
   });
 
   assert.equal(maxActive, 2);
-  assert.deepEqual(report.documents.map(item => item.examName), [
-    "Documento 0", "Documento 1", "Documento 2"
-  ]);
+  assert.deepEqual(
+    report.documents.map((item) => item.examName),
+    ["Documento 0", "Documento 1", "Documento 2"],
+  );
   assert.equal(report.summary.sourceDocuments, 3);
 });
 
 test("audita questão com fonte declarada mesmo sem vínculo em study_exam_question_imports", async () => {
-  const officialUrl = "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf";
+  const officialUrl =
+    "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf";
   const question = {
     id: 940,
     origin: "exam_import",
@@ -351,15 +604,18 @@ test("audita questão com fonte declarada mesmo sem vínculo em study_exam_quest
     exam_name: "Polícia Civil do Estado do Paraná",
     exam_year: 2026,
     prompt: "Texto oficial da questão com extensão suficiente para auditoria.",
-    options: [{ id: "a", text: "Alternativa A" }, { id: "b", text: "Alternativa B" }],
+    options: [
+      { id: "a", text: "Alternativa A" },
+      { id: "b", text: "Alternativa B" },
+    ],
     source_url: officialUrl,
     source_document_sha256: "a".repeat(64),
     source_page: 11,
-    source_question_number: 25
+    source_question_number: 25,
   };
   let receivedRows = [];
   const report = await auditQuestionRecords([question], [], {
-    auditDocument: async document => {
+    auditDocument: async (document) => {
       receivedRows = document.rows;
       return {
         report: {
@@ -371,11 +627,11 @@ test("audita questão com fonte declarada mesmo sem vínculo em study_exam_quest
           questionsLocatedInSource: 1,
           verifiedForCoverage: true,
           suggestions: 0,
-          manualReviews: 0
+          manualReviews: 0,
         },
-        findings: []
+        findings: [],
       };
-    }
+    },
   });
   assert.equal(receivedRows.length, 1);
   assert.equal(receivedRows[0].published_question_id, 940);
@@ -391,14 +647,17 @@ test("distingue uma fonte declarada mas não verificável de uma questão sem fo
     id: 941,
     origin: "exam_import",
     prompt: "Texto oficial da questão com extensão suficiente para auditoria.",
-    options: [{ id: "a", text: "Alternativa A" }, { id: "b", text: "Alternativa B" }],
+    options: [
+      { id: "a", text: "Alternativa A" },
+      { id: "b", text: "Alternativa B" },
+    ],
     source_url: "https://example.invalid/prova.pdf",
     source_document_sha256: "b".repeat(64),
     source_page: 2,
-    source_question_number: 7
+    source_question_number: 7,
   };
   const report = await auditQuestionRecords([question], [], {
-    auditDocument: async document => ({
+    auditDocument: async (document) => ({
       report: {
         sha256: document.hash,
         importedRows: document.rows.length,
@@ -408,55 +667,116 @@ test("distingue uma fonte declarada mas não verificável de uma questão sem fo
         questionsLocatedInSource: 0,
         verifiedForCoverage: false,
         suggestions: 0,
-        manualReviews: document.rows.length
+        manualReviews: document.rows.length,
       },
-      findings: []
-    })
+      findings: [],
+    }),
   });
   assert.equal(report.summary.questionsWithoutOfficialPdf, 0);
   assert.equal(report.summary.questionsWithUnverifiedPdfSource, 1);
   assert.equal(report.summary.manualReviewQuestions, 1);
-  assert.equal(report.findings[0].status, "source_link_not_auditable_manual_review");
+  assert.equal(
+    report.findings[0].status,
+    "source_link_not_auditable_manual_review",
+  );
 });
 
-
 test("DATAPREV Tipo 1 usa somente o gabarito definitivo oficial previamente associado", () => {
-  const examUrl = "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-tecnologia-da-informacao-administracao-e-governanca-cns011-tipo-1.pdf";
+  const examUrl =
+    "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-tecnologia-da-informacao-administracao-e-governanca-cns011-tipo-1.pdf";
   assert.equal(
     getKnownOfficialAnswerKeyUrl(examUrl),
-    "https://conhecimento.fgv.br/sites/default/files/concursos/18.11-gabarito-definitivo_ajustado.pdf"
+    "https://conhecimento.fgv.br/sites/default/files/concursos/18.11-gabarito-definitivo_ajustado.pdf",
   );
-  assert.equal(getKnownOfficialAnswerKeyUrl(examUrl.replace("tipo-1", "tipo-2")), null);
-  assert.equal(getKnownOfficialAnswerKeyUrl("https://example.invalid/other-exam.pdf"), null);
+  assert.equal(
+    getKnownOfficialAnswerKeyUrl(examUrl.replace("tipo-1", "tipo-2")),
+    null,
+  );
+  assert.equal(
+    getKnownOfficialAnswerKeyUrl("https://example.invalid/other-exam.pdf"),
+    null,
+  );
 });
 
 test("DATAPREV usa fallback de seção somente para o par exato de PDFs oficiais", () => {
-  const examUrl = "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-tecnologia-da-informacao-administracao-e-governanca-cns011-tipo-1.pdf";
-  const keyUrl = "https://conhecimento.fgv.br/sites/default/files/concursos/18.11-gabarito-definitivo_ajustado.pdf";
+  const examUrl =
+    "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-tecnologia-da-informacao-administracao-e-governanca-cns011-tipo-1.pdf";
+  const keyUrl =
+    "https://conhecimento.fgv.br/sites/default/files/concursos/18.11-gabarito-definitivo_ajustado.pdf";
   const sections = [
-    { role: "Administração e Governança", bookletNumber: "1", answers: new Map([[63, "ANULADA"]]), parsedCount: 70 },
-    { role: "Administração e Governança", bookletNumber: "2", answers: new Map([[63, "C"]]), parsedCount: 70 },
-    { role: "Advocacia", bookletNumber: "1", answers: new Map([[63, "A"]]), parsedCount: 70 }
+    {
+      role: "Administração e Governança",
+      bookletNumber: "1",
+      answers: new Map([[63, "ANULADA"]]),
+      parsedCount: 70,
+    },
+    {
+      role: "Administração e Governança",
+      bookletNumber: "2",
+      answers: new Map([[63, "C"]]),
+      parsedCount: 70,
+    },
+    {
+      role: "Advocacia",
+      bookletNumber: "1",
+      answers: new Map([[63, "A"]]),
+      parsedCount: 70,
+    },
   ];
-  const selected = selectKnownOfficialAnswerKeySection(examUrl, keyUrl, sections);
+  const selected = selectKnownOfficialAnswerKeySection(
+    examUrl,
+    keyUrl,
+    sections,
+  );
   assert.equal(selected.bookletNumber, "1");
   assert.equal(selected.answers.get(63), "ANULADA");
-  assert.equal(selectKnownOfficialAnswerKeySection(examUrl.replace("tipo-1", "tipo-2"), keyUrl, sections), null);
-  assert.equal(selectKnownOfficialAnswerKeySection(examUrl, "https://example.invalid/key.pdf", sections), null);
-  assert.equal(selectKnownOfficialAnswerKeySection(examUrl, keyUrl, sections.slice(1)), null);
+  assert.equal(
+    selectKnownOfficialAnswerKeySection(
+      examUrl.replace("tipo-1", "tipo-2"),
+      keyUrl,
+      sections,
+    ),
+    null,
+  );
+  assert.equal(
+    selectKnownOfficialAnswerKeySection(
+      examUrl,
+      "https://example.invalid/key.pdf",
+      sections,
+    ),
+    null,
+  );
+  assert.equal(
+    selectKnownOfficialAnswerKeySection(examUrl, keyUrl, sections.slice(1)),
+    null,
+  );
 });
 
 test("questão ausente do banco marcada ANULADA no gabarito não é contada como válida ausente", () => {
   const parsed = [
     { source_page: 8, source_question_number: 63 },
-    { source_page: 8, source_question_number: 64 }
+    { source_page: 8, source_question_number: 64 },
   ];
-  const sourceRows = [{ published_question_id: 1, source_page: 1, source_question_number: 1 }];
+  const sourceRows = [
+    { published_question_id: 1, source_page: 1, source_question_number: 1 },
+  ];
   const questionById = new Map([["1", {}]]);
-  const answerMap = new Map([[63, "ANULADA"], [64, "A"]]);
-  const result = classifyMissingSourceQuestions(parsed, sourceRows, questionById, answerMap);
-  assert.deepEqual(result.missingSourceQuestions, [{ sourcePage: 8, sourceQuestionNumber: 64 }]);
-  assert.deepEqual(result.officiallyAnnulledMissingFromDatabase, [{ sourcePage: 8, sourceQuestionNumber: 63 }]);
+  const answerMap = new Map([
+    [63, "ANULADA"],
+    [64, "A"],
+  ]);
+  const result = classifyMissingSourceQuestions(
+    parsed,
+    sourceRows,
+    questionById,
+    answerMap,
+  );
+  assert.deepEqual(result.missingSourceQuestions, [
+    { sourcePage: 8, sourceQuestionNumber: 64 },
+  ]);
+  assert.deepEqual(result.officiallyAnnulledMissingFromDatabase, [
+    { sourcePage: 8, sourceQuestionNumber: 63 },
+  ]);
   assert.deepEqual(result.annulledSourceQuestionsNotParsed, []);
 });
 
@@ -465,11 +785,13 @@ test("questão anulada no gabarito, mas não extraída do caderno, continua send
     [{ source_page: 1, source_question_number: 1 }],
     [{ published_question_id: 1, source_page: 1, source_question_number: 1 }],
     new Map([["1", {}]]),
-    new Map([[63, "ANULADA"]])
+    new Map([[63, "ANULADA"]]),
   );
   assert.deepEqual(result.missingSourceQuestions, []);
   assert.deepEqual(result.officiallyAnnulledMissingFromDatabase, []);
-  assert.deepEqual(result.annulledSourceQuestionsNotParsed, [{ sourceQuestionNumber: 63 }]);
+  assert.deepEqual(result.annulledSourceQuestionsNotParsed, [
+    { sourceQuestionNumber: 63 },
+  ]);
 });
 
 test("sem gabarito definitivo inequívoco, mantém a questão ausente como revisão conservadora", () => {
@@ -477,93 +799,203 @@ test("sem gabarito definitivo inequívoco, mantém a questão ausente como revis
     [{ source_page: 8, source_question_number: 63 }],
     [{ published_question_id: 1, source_page: 1, source_question_number: 1 }],
     new Map([["1", {}]]),
-    null
+    null,
   );
-  assert.deepEqual(result.missingSourceQuestions, [{ sourcePage: 8, sourceQuestionNumber: 63 }]);
+  assert.deepEqual(result.missingSourceQuestions, [
+    { sourcePage: 8, sourceQuestionNumber: 63 },
+  ]);
   assert.deepEqual(result.officiallyAnnulledMissingFromDatabase, []);
 });
 
 test("não associa seção de gabarito quando cargo ou tipo do caderno divergem", () => {
-  const sections = [{
-    role: "Administração e Governança",
-    bookletNumber: "1",
-    answers: new Map([[63, "ANULADA"]]),
-    parsedCount: 1
-  }];
-  assert.equal(selectAnswerKeySection(
-    { label: "Administração e Governança Tipo 2", url: "https://example.invalid/tipo-2.pdf" },
-    { role_name: "Administração e Governança" },
-    sections
-  ), null);
-  assert.equal(selectAnswerKeySection(
-    { label: "Outro Cargo Tipo 1", url: "https://example.invalid/tipo-1.pdf" },
-    { role_name: "Outro Cargo" },
-    sections
-  ), null);
+  const sections = [
+    {
+      role: "Administração e Governança",
+      bookletNumber: "1",
+      answers: new Map([[63, "ANULADA"]]),
+      parsedCount: 1,
+    },
+  ];
+  assert.equal(
+    selectAnswerKeySection(
+      {
+        label: "Administração e Governança Tipo 2",
+        url: "https://example.invalid/tipo-2.pdf",
+      },
+      { role_name: "Administração e Governança" },
+      sections,
+    ),
+    null,
+  );
+  assert.equal(
+    selectAnswerKeySection(
+      {
+        label: "Outro Cargo Tipo 1",
+        url: "https://example.invalid/tipo-1.pdf",
+      },
+      { role_name: "Outro Cargo" },
+      sections,
+    ),
+    null,
+  );
 });
-
 
 test("resolve gabaritos definitivos do manifesto para PCPR, TCE-PE, CPNU2 e DATAPREV", () => {
   const urls = [
-    ["https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf", "gabaritos-definitivos-v3.pdf"],
-    ["https://conhecimento.fgv.br/sites/default/files/concursos/cns101-delegado-de-policia-cns101-tipo-4.pdf", "gabaritos-definitivos-v3.pdf"],
-    ["https://conhecimento.fgv.br/sites/default/files/concursos/cns301-papiloscopista-policial-cns301-tipo-2.pdf", "gabaritos-definitivos-v3.pdf"],
-    ["https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-controle-externo-contas-publicascns101-tipo-1.pdf", "gabarito_definitivo_tce-pe_retificado-17.07.2026.pdf"],
-    ["https://conhecimento.fgv.br/sites/default/files/concursos/b1101.pdf", "cpnu_gabarito_oficial_definitivo_retificado_21.11.2025.pdf"],
-    ["https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-tecnologia-da-informacao-administracao-e-governanca-cns011-tipo-1.pdf", "18.11-gabarito-definitivo_ajustado.pdf"]
+    [
+      "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf",
+      "gabaritos-definitivos-v3.pdf",
+    ],
+    [
+      "https://conhecimento.fgv.br/sites/default/files/concursos/cns101-delegado-de-policia-cns101-tipo-4.pdf",
+      "gabaritos-definitivos-v3.pdf",
+    ],
+    [
+      "https://conhecimento.fgv.br/sites/default/files/concursos/cns301-papiloscopista-policial-cns301-tipo-2.pdf",
+      "gabaritos-definitivos-v3.pdf",
+    ],
+    [
+      "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-controle-externo-contas-publicascns101-tipo-1.pdf",
+      "gabarito_definitivo_tce-pe_retificado-17.07.2026.pdf",
+    ],
+    [
+      "https://conhecimento.fgv.br/sites/default/files/concursos/b1101.pdf",
+      "cpnu_gabarito_oficial_definitivo_retificado_21.11.2025.pdf",
+    ],
+    [
+      "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-tecnologia-da-informacao-administracao-e-governanca-cns011-tipo-1.pdf",
+      "18.11-gabarito-definitivo_ajustado.pdf",
+    ],
   ];
   for (const [examUrl, expectedFile] of urls) {
-    assert.equal(getKnownOfficialAnswerKeyUrl(examUrl).split("/").at(-1), expectedFile);
+    assert.equal(
+      getKnownOfficialAnswerKeyUrl(examUrl).split("/").at(-1),
+      expectedFile,
+    );
   }
-  assert.equal(getKnownOfficialAnswerKeyUrl("https://example.invalid/unknown.pdf"), null);
+  assert.equal(
+    getKnownOfficialAnswerKeyUrl("https://example.invalid/unknown.pdf"),
+    null,
+  );
 });
 
 test("seleciona exclusivamente seção oficial por cargo, tipo e turno", () => {
   const cases = [
-    { url: "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf", role: "Agente de Polícia Judiciária", booklet: "1", shift: "Tarde" },
-    { url: "https://conhecimento.fgv.br/sites/default/files/concursos/cns101-delegado-de-policia-cns101-tipo-4.pdf", role: "Delegado de Polícia", booklet: "4", shift: "Tarde" },
-    { url: "https://conhecimento.fgv.br/sites/default/files/concursos/cns301-papiloscopista-policial-cns301-tipo-2.pdf", role: "Papiloscopista Policial", booklet: "2", shift: "Tarde" },
-    { url: "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-controle-externo-contas-publicascns101-tipo-1.pdf", role: "Analista de Controle Externo - Contas Públicas", booklet: "1", shift: "Manhã" },
-    { url: "https://conhecimento.fgv.br/sites/default/files/concursos/b1101.pdf", role: "Bloco 1 - Seguridade Social: Saúde, Assistência Social e Previdência Social", booklet: "1", shift: "" },
-    { url: "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-tecnologia-da-informacao-administracao-e-governanca-cns011-tipo-1.pdf", role: "Administração e Governança", booklet: "1", shift: "" }
+    {
+      url: "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf",
+      role: "Agente de Polícia Judiciária",
+      booklet: "1",
+      shift: "Tarde",
+    },
+    {
+      url: "https://conhecimento.fgv.br/sites/default/files/concursos/cns101-delegado-de-policia-cns101-tipo-4.pdf",
+      role: "Delegado de Polícia",
+      booklet: "4",
+      shift: "Tarde",
+    },
+    {
+      url: "https://conhecimento.fgv.br/sites/default/files/concursos/cns301-papiloscopista-policial-cns301-tipo-2.pdf",
+      role: "Papiloscopista Policial",
+      booklet: "2",
+      shift: "Tarde",
+    },
+    {
+      url: "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-controle-externo-contas-publicascns101-tipo-1.pdf",
+      role: "Analista de Controle Externo - Contas Públicas",
+      booklet: "1",
+      shift: "Manhã",
+    },
+    {
+      url: "https://conhecimento.fgv.br/sites/default/files/concursos/b1101.pdf",
+      role: "Bloco 1 - Seguridade Social: Saúde, Assistência Social e Previdência Social",
+      booklet: "1",
+      shift: "",
+    },
+    {
+      url: "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-tecnologia-da-informacao-administracao-e-governanca-cns011-tipo-1.pdf",
+      role: "Administração e Governança",
+      booklet: "1",
+      shift: "",
+    },
   ];
   for (const item of cases) {
     const sections = [
-      { role: item.role, bookletNumber: item.booklet, shift: item.shift, answers: new Map([[1, "A"]]), conflicts: [] },
-      { role: item.role, bookletNumber: item.booklet === "1" ? "2" : "1", shift: item.shift, answers: new Map([[1, "B"]]), conflicts: [] }
+      {
+        role: item.role,
+        bookletNumber: item.booklet,
+        shift: item.shift,
+        answers: new Map([[1, "A"]]),
+        conflicts: [],
+      },
+      {
+        role: item.role,
+        bookletNumber: item.booklet === "1" ? "2" : "1",
+        shift: item.shift,
+        answers: new Map([[1, "B"]]),
+        conflicts: [],
+      },
     ];
     const selected = selectManifestOfficialAnswerKeySection(item.url, sections);
     assert.equal(selected?.bookletNumber, item.booklet, item.url);
-    assert.equal(selectManifestOfficialAnswerKeySection(item.url, sections.slice(1)), null);
+    assert.equal(
+      selectManifestOfficialAnswerKeySection(item.url, sections.slice(1)),
+      null,
+    );
   }
 });
 
 test("parser FGV interpreta pares em linhas isoladas e asterisco como questão anulada", () => {
-  const buildRows = (count, annulledNumbers) => Array.from({ length: count }, (_, index) =>
-    (index + 1) + "\n" + (annulledNumbers.includes(index + 1) ? "*" : "B")
-  ).join("\n");
+  const buildRows = (count, annulledNumbers) =>
+    Array.from(
+      { length: count },
+      (_, index) =>
+        index + 1 + "\n" + (annulledNumbers.includes(index + 1) ? "*" : "B"),
+    ).join("\n");
   const fixtures = [
-    { text: "Administração e Governança - 1\n" + buildRows(70, [63]), expected: [63] },
-    { text: "Agente de Polícia Judiciária - 1 - Turno Tarde\n" + buildRows(100, [49, 79]), expected: [49, 79] },
-    { text: "Analista de Controle Externo - Contas Públicas - 1 - Turno Manhã\n" + buildRows(80, [7, 8, 41]), expected: [7, 8, 41] },
-    { text: "Bloco 1 - Seguridade Social: Saúde, Assistência Social e Previdência Social - TIPO 1\n" + buildRows(70, [63]), expected: [63] }
+    {
+      text: "Administração e Governança - 1\n" + buildRows(70, [63]),
+      expected: [63],
+    },
+    {
+      text:
+        "Agente de Polícia Judiciária - 1 - Turno Tarde\n" +
+        buildRows(100, [49, 79]),
+      expected: [49, 79],
+    },
+    {
+      text:
+        "Analista de Controle Externo - Contas Públicas - 1 - Turno Manhã\n" +
+        buildRows(80, [7, 8, 41]),
+      expected: [7, 8, 41],
+    },
+    {
+      text:
+        "Bloco 1 - Seguridade Social: Saúde, Assistência Social e Previdência Social - TIPO 1\n" +
+        buildRows(70, [63]),
+      expected: [63],
+    },
   ];
   const expectedCounts = [70, 100, 80, 70];
   fixtures.forEach((fixture, index) => {
-    const sections = parseOfficialAnswerKeyVariants(fixture.text, "multiple_choice");
+    const sections = parseOfficialAnswerKeyVariants(
+      fixture.text,
+      "multiple_choice",
+    );
     assert.equal(sections.length, 1);
     assert.equal(sections[0].parsedCount, expectedCounts[index]);
-    for (const number of fixture.expected) assert.equal(sections[0].answers.get(number), "ANULADA");
+    for (const number of fixture.expected)
+      assert.equal(sections[0].answers.get(number), "ANULADA");
     assert.equal(sections[0].answers.get(1), "B");
   });
 });
 
-
 test("extrator tabular seleciona apenas a seção DATAPREV única, completa e sem ambiguidades", async () => {
-  const exam = "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-tecnologia-da-informacao-administracao-e-governanca-cns011-tipo-1.pdf";
+  const exam =
+    "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-tecnologia-da-informacao-administracao-e-governanca-cns011-tipo-1.pdf";
   const mappings = Array.from({ length: 70 }, (_, index) => ({
     questionNumber: index + 1,
-    normalizedAnswer: index === 12 ? "ANULADA" : ["A", "B", "C", "D", "E"][index % 5]
+    normalizedAnswer:
+      index === 12 ? "ANULADA" : ["A", "B", "C", "D", "E"][index % 5],
   }));
   const section = {
     role: "Administração e Governança",
@@ -575,68 +1007,128 @@ test("extrator tabular seleciona apenas a seção DATAPREV única, completa e se
     tableIds: ["table-1"],
     duplicateNumbers: [],
     conflictingNumbers: [],
-    ambiguityReasons: []
+    ambiguityReasons: [],
   };
-  assert.equal(selectStructuredManifestAnswerKeySection(exam, [section]), section);
+  assert.equal(
+    selectStructuredManifestAnswerKeySection(exam, [section]),
+    section,
+  );
   const answerMap = buildStructuredOfficialAnswerMap(section);
   assert.equal(answerMap.size, 70);
   assert.equal(answerMap.get(13), "ANULADA");
-  assert.equal(selectStructuredManifestAnswerKeySection(exam, [{ ...section, mappingCount: 69 }]), null);
-  assert.equal(selectStructuredManifestAnswerKeySection(exam, [{ ...section, ambiguityReasons: ["ambiguous_table"] }]), null);
-  assert.equal(selectStructuredManifestAnswerKeySection(exam, [section, section]), null);
+  assert.equal(
+    selectStructuredManifestAnswerKeySection(exam, [
+      { ...section, mappingCount: 69 },
+    ]),
+    null,
+  );
+  assert.equal(
+    selectStructuredManifestAnswerKeySection(exam, [
+      { ...section, ambiguityReasons: ["ambiguous_table"] },
+    ]),
+    null,
+  );
+  assert.equal(
+    selectStructuredManifestAnswerKeySection(exam, [section, section]),
+    null,
+  );
 });
 
 test("extrator tabular exige cargo, tipo e turno exatos para TCE-PE", async () => {
-  const exam = "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-controle-externo-contas-publicascns101-tipo-1.pdf";
+  const exam =
+    "https://conhecimento.fgv.br/sites/default/files/concursos/analista-de-controle-externo-contas-publicascns101-tipo-1.pdf";
   const section = {
     role: "Analista de Controle Externo - Contas Públicas",
     bookletNumber: "1",
     shift: "Manhã",
     eligibleForParsing: true,
     mappingCount: 80,
-    mappings: Array.from({ length: 80 }, (_, index) => ({ questionNumber: index + 1, normalizedAnswer: "A" })),
+    mappings: Array.from({ length: 80 }, (_, index) => ({
+      questionNumber: index + 1,
+      normalizedAnswer: "A",
+    })),
     pageNumbers: [1, 2],
     tableIds: ["tce-1"],
     duplicateNumbers: [],
     conflictingNumbers: [],
-    ambiguityReasons: []
+    ambiguityReasons: [],
   };
-  assert.equal(selectStructuredManifestAnswerKeySection(exam, [section]), section);
-  assert.equal(selectStructuredManifestAnswerKeySection(exam, [{ ...section, shift: "Tarde" }]), null);
-  assert.equal(selectStructuredManifestAnswerKeySection(exam, [{ ...section, mappings: section.mappings.slice(0, 79) }]), null);
+  assert.equal(
+    selectStructuredManifestAnswerKeySection(exam, [section]),
+    section,
+  );
+  assert.equal(
+    selectStructuredManifestAnswerKeySection(exam, [
+      { ...section, shift: "Tarde" },
+    ]),
+    null,
+  );
+  assert.equal(
+    selectStructuredManifestAnswerKeySection(exam, [
+      { ...section, mappings: section.mappings.slice(0, 79) },
+    ]),
+    null,
+  );
 });
 
 test("mapa tabular rejeita número duplicado, resposta inválida ou quantidade divergente", async () => {
-  assert.equal(buildStructuredOfficialAnswerMap({ mappingCount: 2, mappings: [
-    { questionNumber: 1, normalizedAnswer: "A" },
-    { questionNumber: 1, normalizedAnswer: "B" }
-  ] }), null);
-  assert.equal(buildStructuredOfficialAnswerMap({ mappingCount: 1, mappings: [
-    { questionNumber: 1, normalizedAnswer: "?" }
-  ] }), null);
+  assert.equal(
+    buildStructuredOfficialAnswerMap({
+      mappingCount: 2,
+      mappings: [
+        { questionNumber: 1, normalizedAnswer: "A" },
+        { questionNumber: 1, normalizedAnswer: "B" },
+      ],
+    }),
+    null,
+  );
+  assert.equal(
+    buildStructuredOfficialAnswerMap({
+      mappingCount: 1,
+      mappings: [{ questionNumber: 1, normalizedAnswer: "?" }],
+    }),
+    null,
+  );
 });
 
 test("usa a quantidade oficial de questões como limite de numeração por PDF", () => {
-  const pcpr = "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf";
+  const pcpr =
+    "https://conhecimento.fgv.br/sites/default/files/concursos/cns201-agente-de-policia-judiciaria-cns201-tipo-1.pdf";
   assert.equal(getOfficialQuestionNumberLimit(pcpr), 100);
-  assert.equal(getOfficialQuestionNumberLimit("https://example.test/unknown.pdf"), null);
+  assert.equal(
+    getOfficialQuestionNumberLimit("https://example.test/unknown.pdf"),
+    null,
+  );
 });
 
 test("parser rejeita marcador acima do intervalo oficial sem tratá-lo como questão", () => {
-  const pages = [{ page: 4, text: [
-    "181", "Texto que não deve iniciar uma questão objetiva por estar fora do gabarito.",
-    "(A) Alternativa A com texto suficiente para ser identificada.",
-    "(B) Alternativa B com texto suficiente para ser identificada.",
-    "(C) Alternativa C com texto suficiente para ser identificada.",
-    "(D) Alternativa D com texto suficiente para ser identificada."
-  ].join("\n") }];
+  const pages = [
+    {
+      page: 4,
+      text: [
+        "181",
+        "Texto que não deve iniciar uma questão objetiva por estar fora do gabarito.",
+        "(A) Alternativa A com texto suficiente para ser identificada.",
+        "(B) Alternativa B com texto suficiente para ser identificada.",
+        "(C) Alternativa C com texto suficiente para ser identificada.",
+        "(D) Alternativa D com texto suficiente para ser identificada.",
+      ].join("\n"),
+    },
+  ];
   const diagnostics = [];
   const parsed = parseExamPages(pages, "fixture-out-of-range", {
     questionFormat: "multiple_choice",
     maxQuestionNumber: 100,
-    diagnostics
+    diagnostics,
   });
   assert.equal(parsed.length, 0);
-  assert.ok(diagnostics.some(item => item.questionNumber === 181
-    && item.rejectionReasons?.includes("question_number_exceeds_official_key_range")));
+  assert.ok(
+    diagnostics.some(
+      (item) =>
+        item.questionNumber === 181 &&
+        item.rejectionReasons?.includes(
+          "question_number_exceeds_official_key_range",
+        ),
+    ),
+  );
 });
