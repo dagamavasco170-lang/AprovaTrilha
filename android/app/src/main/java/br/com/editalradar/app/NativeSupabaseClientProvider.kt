@@ -1,17 +1,22 @@
 package br.com.editalradar.app
 
+import android.content.Context
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
 import io.ktor.client.engine.okhttp.OkHttp
 import java.net.URI
 
 /**
- * Creates the native Supabase transport only when public client configuration
- * is present. Authentication and session ownership remain in the legacy WebView
- * until the dedicated native-auth migration step is implemented.
+ * Creates one process-wide native Supabase client when public configuration
+ * is present. Auth owns only the encrypted native session; the legacy WebView
+ * authentication flow remains unchanged until its replacement is validated.
  */
 internal object NativeSupabaseClientProvider {
-    fun createOrNull(): SupabaseClient? {
+    @Volatile
+    private var cachedClient: SupabaseClient? = null
+
+    fun createOrNull(context: Context): SupabaseClient? {
         val url = BuildConfig.SUPABASE_URL.trim().trimEnd('/')
         val anonKey = BuildConfig.SUPABASE_ANON_KEY.trim()
         if (url.isEmpty() || anonKey.isEmpty()) return null
@@ -28,10 +33,20 @@ internal object NativeSupabaseClientProvider {
             return null
         }
 
-        return runCatching {
-            createSupabaseClient(url, anonKey) {
-                httpEngine = OkHttp.create()
-            }
-        }.getOrNull()
+        cachedClient?.let { return it }
+        return synchronized(this) {
+            cachedClient ?: runCatching {
+                createSupabaseClient(url, anonKey) {
+                    httpEngine = OkHttp.create()
+                    install(Auth) {
+                        sessionManager = NativeSupabaseSessionManager(NativeSessionStorage(context.applicationContext))
+                        alwaysAutoRefresh = true
+                        autoLoadFromStorage = true
+                        autoSaveToStorage = true
+                        enableLifecycleCallbacks = true
+                    }
+                }
+            }.getOrNull()?.also { cachedClient = it }
+        }
     }
 }
