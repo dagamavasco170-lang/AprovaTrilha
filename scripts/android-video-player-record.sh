@@ -32,7 +32,33 @@ finish_recording() {
   fi
 
   adb pull "$REMOTE_VIDEO" "$OUTPUT_VIDEO" >/dev/null 2>&1 || true
-  adb logcat -d -v time >"$LOGCAT_OUTPUT" 2>&1 || true
+  adb logcat -b all -d -v threadtime >"$LOGCAT_OUTPUT" 2>&1 || true
+
+  # Preserve Gradle/JUnit evidence before the emulator runner tears down the device.
+  local diagnostics_dir="$GITHUB_WORKSPACE/android-video-player-test-results"
+  mkdir -p "$diagnostics_dir"
+  if [[ -d "$GITHUB_WORKSPACE/android/app/build/outputs/androidTest-results" ]]; then
+    cp -a "$GITHUB_WORKSPACE/android/app/build/outputs/androidTest-results/." "$diagnostics_dir/"
+  fi
+  if [[ -d "$GITHUB_WORKSPACE/android/app/build/reports/androidTests" ]]; then
+    mkdir -p "$diagnostics_dir/reports"
+    cp -a "$GITHUB_WORKSPACE/android/app/build/reports/androidTests/." "$diagnostics_dir/reports/"
+  fi
+  adb shell dumpsys activity exit-info br.com.editalradar.app.test \
+    >"$diagnostics_dir/instrumentation-exit-info.txt" 2>&1 || true
+  adb shell dumpsys activity exit-info br.com.editalradar.app \
+    >"$diagnostics_dir/application-exit-info.txt" 2>&1 || true
+  adb shell dumpsys dropbox --print data_app_crash \
+    >"$diagnostics_dir/dropbox-app-crashes.txt" 2>&1 || true
+  {
+    printf 'script_exit=%s\\n' "$exit_code"
+    printf 'instrumentation_exit=%s\\n' "$TEST_EXIT"
+    printf 'player_ready=%s\\n' "$PLAYER_READY"
+    printf 'player_tap_sent=%s\\n' "$PLAYER_TAP_SENT"
+    printf 'activity_seen=%s\\n' "$APP_ACTIVITY_SEEN"
+  } >"$diagnostics_dir/recording-status.txt"
+  echo "Relatórios JUnit, motivos de encerramento e logcat completo preservados em $diagnostics_dir."
+
   if [[ "$SCREEN_CAPTURED" -ne 1 ]]; then
     adb shell screencap -p /sdcard/editalradar-video-player-final.png >/dev/null 2>&1 || true
     adb pull /sdcard/editalradar-video-player-final.png "$SCREEN_OUTPUT" >/dev/null 2>&1 || true
