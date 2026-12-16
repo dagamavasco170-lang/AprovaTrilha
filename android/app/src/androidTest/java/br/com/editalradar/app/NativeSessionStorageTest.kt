@@ -109,16 +109,16 @@ class NativeSessionStorageTest {
                     expiresIn = 3600L,
                     tokenType = "Bearer",
                 )
-    
+
             manager.saveSession(session)
-    
+
             val persisted = requireNotNull(sessionPreferences().getString(SESSION_KEY, null))
             assertFalse(persisted.contains("native-access-token"))
             assertFalse(persisted.contains("native-refresh-token"))
             assertEquals(session, manager.loadSession())
-    
+
             manager.deleteSession()
-    
+
             assertNull(manager.loadSessionOrNull())
             assertNull(sessionPreferences().getString(SESSION_KEY, null))
             assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
@@ -129,9 +129,9 @@ class NativeSessionStorageTest {
         runBlocking {
             val manager = NativeSupabaseSessionManager(storage)
             storage.save("not-a-valid-session-json")
-    
+
             assertNull(manager.loadSessionOrNull())
-    
+
             assertNull(sessionPreferences().getString(SESSION_KEY, null))
             assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
         }
