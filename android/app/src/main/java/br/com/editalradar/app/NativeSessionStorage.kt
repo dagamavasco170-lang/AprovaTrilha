@@ -4,6 +4,13 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import io.github.jan.supabase.auth.SessionManager
+import io.github.jan.supabase.auth.exception.NoSessionFoundException
+import io.github.jan.supabase.auth.user.UserSession
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
@@ -162,5 +169,35 @@ internal class NativeSessionStorage(
         const val KEY_SIZE_BITS = 256
         const val GCM_IV_LENGTH_BYTES = 12
         const val GCM_TAG_LENGTH_BITS = 128
+    }
+}
+
+/** Bridges Supabase Auth session lifecycle to the encrypted Android Keystore storage. */
+internal class NativeSupabaseSessionManager(
+    private val storage: NativeSessionStorage,
+) : SessionManager {
+    private val json = Json { encodeDefaults = true }
+
+    override suspend fun saveSession(session: UserSession) {
+        storage.save(json.encodeToString(session))
+    }
+
+    override suspend fun loadSession(): UserSession =
+        loadSessionOrNull() ?: throw NoSessionFoundException()
+
+    // Do not inherit the SDK default that swallows every exception: Keystore
+    // failures must remain distinguishable from an absent/corrupt session.
+    override suspend fun loadSessionOrNull(): UserSession? {
+        val serialized = storage.load() ?: return null
+        return try {
+            json.decodeFromString<UserSession>(serialized)
+        } catch (error: SerializationException) {
+            storage.clear()
+            null
+        }
+    }
+
+    override suspend fun deleteSession() {
+        storage.clear()
     }
 }
