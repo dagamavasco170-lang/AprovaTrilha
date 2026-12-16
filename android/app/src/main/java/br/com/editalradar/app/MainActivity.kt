@@ -1762,7 +1762,10 @@ class MainActivity : ComponentActivity() {
                 dispatchPendingOAuthCodeIfReady()
             } else if (currentUri == null || !isInternalAppUrl(currentUri)) {
                 // Navega somente para a URL fixa do aplicativo; o código segue por evento.
-                webView.loadUrl(appHomeUrl())
+                if (!loadTrustedInternalPage(Uri.parse(appHomeUrl()))) {
+                    pendingOAuthCode = null
+                    pendingOAuthError.enqueue()
+                }
             }
         } else {
             pendingOAuthError.enqueue()
@@ -1776,6 +1779,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        return true
+    }
+
+    private fun loadTrustedInternalPage(uri: Uri): Boolean {
+        if (!isInternalAppUrl(uri)) return false
+        webView.loadUrl(appHomeUrl())
         return true
     }
 
