@@ -35,11 +35,7 @@ if (typeof window !== "undefined" && supabase) {
 
       if (message?.type !== "oauth_code") return;
       const code = message.code;
-      if (
-        typeof code !== "string" ||
-        !code.trim() ||
-        code.length > 4096
-      ) {
+      if (typeof code !== "string" || !code.trim() || code.length > 4096) {
         return;
       }
 
