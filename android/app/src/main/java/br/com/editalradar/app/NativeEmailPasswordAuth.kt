@@ -12,7 +12,10 @@ import java.util.regex.Pattern
 internal class NativeEmailPasswordAuth(
     private val client: SupabaseClient,
 ) {
-    suspend fun signIn(email: String, password: String) {
+    suspend fun signIn(
+        email: String,
+        password: String,
+    ) {
         val credentials = validateEmailPassword(email, password)
         client.auth.signInWith(Email) {
             this.email = credentials.email
@@ -24,7 +27,10 @@ internal class NativeEmailPasswordAuth(
      * Supabase may require email confirmation before the new account receives a session.
      * The caller must not assume sign-up always authenticates the user immediately.
      */
-    suspend fun signUp(email: String, password: String) {
+    suspend fun signUp(
+        email: String,
+        password: String,
+    ) {
         val credentials = validateEmailPassword(email, password)
         client.auth.signUpWith(Email) {
             this.email = credentials.email
