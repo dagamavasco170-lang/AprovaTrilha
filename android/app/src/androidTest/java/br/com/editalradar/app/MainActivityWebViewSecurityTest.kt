@@ -16,19 +16,19 @@ class MainActivityWebViewSecurityTest {
     fun nativeOAuthCallbackValidatorRejectsUntrustedAndMalformedIntents() {
         val valid =
             Intent(
-            Intent.ACTION_VIEW,
-            Uri.parse("editalradar://native-auth-callback?code=oauth-code&state=oauth-state"),
-        )
+                Intent.ACTION_VIEW,
+                Uri.parse("editalradar://native-auth-callback?code=oauth-code&state=oauth-state"),
+            )
         assertEquals(true, NativeSupabaseClientProvider.isNativeOAuthCallback(valid))
 
         val invalidUris =
             listOf(
-            "https://example.com/native-auth-callback",
-            "editalradar://auth-callback?code=legacy-code",
-            "editalradar://native-auth-callback@evil.example",
-            "editalradar://native-auth-callback/extra",
-            "editalradar://native-auth-callback:443",
-        )
+                "https://example.com/native-auth-callback",
+                "editalradar://auth-callback?code=legacy-code",
+                "editalradar://native-auth-callback@evil.example",
+                "editalradar://native-auth-callback/extra",
+                "editalradar://native-auth-callback:443",
+            )
         invalidUris.forEach { value ->
             assertFalse(
                 "Unexpectedly accepted callback URI: $value",
