@@ -131,11 +131,23 @@ internal fun NativeEmailPasswordAuthScreen(
                 Text("Voltar")
             }
             Text(
-                text = if (isSignUp) "Criar sua conta" else "Entrar no EditalRadar",
+                text =
+                    if (authenticatedSession != null) {
+                        "Sua conta"
+                    } else if (isSignUp) {
+                        "Criar sua conta"
+                    } else {
+                        "Entrar no EditalRadar"
+                    },
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                text = "Use seu e-mail e senha para acessar sua conta com autenticação nativa.",
+                text =
+                    if (authenticatedSession != null) {
+                        "Sua autenticação nativa está ativa neste dispositivo."
+                    } else {
+                        "Use seu e-mail e senha para acessar sua conta com autenticação nativa."
+                    },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
