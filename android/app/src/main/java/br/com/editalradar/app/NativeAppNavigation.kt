@@ -285,7 +285,8 @@ internal fun NativeEmailPasswordAuthScreen(
                                 } else {
                                     auth.signIn(email, password)
                                     statusMessage =
-                                        "Login nativo concluído. As demais áreas ainda usam o acesso web durante a migração."
+                                        "Login nativo concluído. As demais áreas ainda usam o acesso web " +
+                                        "durante a migração."
                                 }
                             } catch (exception: CancellationException) {
                                 throw exception
