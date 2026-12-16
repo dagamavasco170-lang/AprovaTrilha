@@ -43,7 +43,7 @@ internal enum class NativeAppDestination(
     STUDY("estudos", "Estudos", "◷"),
     FAVORITES("favoritos", "Favoritos", "♡"),
     COMPARE("comparar", "Comparar", "⇄"),
-    ACCOUNT("conta", "Conta", "♙");
+    ACCOUNT("conta", "Conta", "♙"),;
 
     companion object {
         fun fromPage(page: String): NativeAppDestination? =
@@ -182,7 +182,7 @@ internal fun NativeEmailPasswordAuthScreen(
                                     auth.signUp(email, password)
                                     statusMessage =
                                         "Cadastro enviado. Se a confirmação de e-mail estiver ativa, " +
-                                            "confirme o endereço antes de entrar."
+                                        "confirme o endereço antes de entrar."
                                 } else {
                                     auth.signIn(email, password)
                                     statusMessage =
@@ -221,8 +221,11 @@ internal fun NativeEmailPasswordAuthScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        if (isSignUp) "Já tenho uma conta · Entrar"
-                        else "Ainda não tenho conta · Criar conta",
+                        text = if (isSignUp) {
+                            "Já tenho uma conta · Entrar"
+                        } else {
+                            "Ainda não tenho conta · Criar conta"
+                        },
                     )
                 }
             }
