@@ -20,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -116,6 +118,9 @@ internal fun NativeEmailPasswordAuthScreen(
     var googleLoading by remember { mutableStateOf(false) }
     var googleError by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    val sessionStatus by NativeSupabaseClientProvider.sessionStatus().collectAsState(initial = null)
+    val authenticatedSession = sessionStatus as? SessionStatus.Authenticated
+    var signOutError by remember { mutableStateOf("") }
 
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
         Column(
@@ -134,142 +139,190 @@ internal fun NativeEmailPasswordAuthScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (auth == null) {
-                Text(
-                    text =
-                        "A autenticação nativa não está configurada neste build. " +
-                            "O acesso pela versão web continua disponível.",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            } else {
-                Button(
-                    onClick = {
-                        scope.launch {
-                            googleLoading = true
-                            googleError = ""
-                            try {
-                                NativeSupabaseClientProvider.signInWithGoogle()
-                            } catch (exception: CancellationException) {
-                                throw exception
-                            } catch (_: Exception) {
-                                googleError = "Não foi possível iniciar o acesso com Google. Tente novamente."
-                            } finally {
-                                googleLoading = false
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading && !googleLoading,
-                ) {
-                    if (googleLoading) {
-                        CircularProgressIndicator()
-                    } else {
-                        Text("Continuar com Google")
-                    }
-                }
-                if (googleError.isNotBlank()) {
-                    Text(googleError, color = MaterialTheme.colorScheme.error)
-                }
-                if (googleOAuthError) {
-                    Text(
-                        "Não foi possível concluir o acesso com Google. Tente novamente.",
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                if (googleOAuthStatus.isNotBlank()) {
-                    Text(googleOAuthStatus, color = MaterialTheme.colorScheme.primary)
-                }
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = {
-                        email = it
-                        errorMessage = ""
-                        statusMessage = ""
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading && !googleLoading,
-                    label = { Text("E-mail") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = {
-                        password = it
-                        errorMessage = ""
-                        statusMessage = ""
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading && !googleLoading,
-                    label = { Text("Senha") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                )
-                if (errorMessage.isNotBlank()) {
-                    Text(errorMessage, color = MaterialTheme.colorScheme.error)
-                }
-                if (statusMessage.isNotBlank()) {
-                    Text(statusMessage, color = MaterialTheme.colorScheme.primary)
-                }
-                Button(
-                    onClick = {
-                        scope.launch {
-                            isLoading = true
-                            errorMessage = ""
-                            statusMessage = ""
-                            try {
-                                if (isSignUp) {
-                                    auth.signUp(email, password)
-                                    statusMessage =
-                                        "Cadastro enviado. Se a confirmação de e-mail estiver ativa, " +
-                                        "confirme o endereço antes de entrar."
-                                } else {
-                                    auth.signIn(email, password)
-                                    statusMessage =
-                                        "Login nativo concluído. As demais áreas ainda usam o acesso web durante a migração."
-                                }
-                            } catch (exception: CancellationException) {
-                                throw exception
-                            } catch (_: Exception) {
-                                errorMessage =
-                                    if (isSignUp) {
-                                        "Não foi possível criar a conta. Confira os dados e tente novamente."
-                                    } else {
-                                        "Não foi possível entrar. Confira o e-mail, a senha e sua conexão."
-                                    }
-                            } finally {
-                                isLoading = false
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading && !googleLoading && email.isNotBlank() && password.isNotBlank(),
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator()
-                    } else {
-                        Text(if (isSignUp) "Criar conta" else "Entrar")
-                    }
-                }
-                TextButton(
-                    onClick = {
-                        isSignUp = !isSignUp
-                        errorMessage = ""
-                        statusMessage = ""
-                    },
-                    enabled = !isLoading && !googleLoading,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+            when {
+                auth == null -> {
                     Text(
                         text =
-                            if (isSignUp) {
-                                "Já tenho uma conta · Entrar"
-                            } else {
-                                "Ainda não tenho conta · Criar conta"
-                            },
+                            "A autenticação nativa não está configurada neste build. " +
+                                "O acesso pela versão web continua disponível.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
+                }
+                authenticatedSession != null -> {
+                    Text(
+                        text = "Conta conectada com sucesso",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = authenticatedSession.session.user.email ?: "Conta Google autenticada",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text =
+                            "Sua sessão nativa está ativa e protegida neste dispositivo. " +
+                                "As demais áreas ainda estão em migração e podem continuar usando a sessão web.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (signOutError.isNotBlank()) {
+                        Text(signOutError, color = MaterialTheme.colorScheme.error)
+                    }
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                signOutError = ""
+                                try {
+                                    auth.signOut()
+                                } catch (exception: CancellationException) {
+                                    throw exception
+                                } catch (_: Exception) {
+                                    signOutError = "Não foi possível sair da conta. Tente novamente."
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Sair da conta")
+                    }
+                    TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                        Text("Voltar ao aplicativo")
+                    }
+                }
+                else -> {
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                googleLoading = true
+                                googleError = ""
+                                try {
+                                    NativeSupabaseClientProvider.signInWithGoogle()
+                                } catch (exception: CancellationException) {
+                                    throw exception
+                                } catch (_: Exception) {
+                                    googleError = "Não foi possível iniciar o acesso com Google. Tente novamente."
+                                } finally {
+                                    googleLoading = false
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isLoading && !googleLoading,
+                    ) {
+                        if (googleLoading) {
+                            CircularProgressIndicator()
+                        } else {
+                            Text("Continuar com Google")
+                        }
+                    }
+                    if (googleError.isNotBlank()) {
+                        Text(googleError, color = MaterialTheme.colorScheme.error)
+                    }
+                    if (googleOAuthError) {
+                        Text(
+                            "Não foi possível concluir o acesso com Google. Tente novamente.",
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    if (googleOAuthStatus.isNotBlank()) {
+                        Text(
+                            "Retorno recebido. Aguardando confirmação da sessão...",
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        CircularProgressIndicator()
+                    }
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = {
+                            email = it
+                            errorMessage = ""
+                            statusMessage = ""
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isLoading && !googleLoading,
+                        label = { Text("E-mail") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    )
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = {
+                            password = it
+                            errorMessage = ""
+                            statusMessage = ""
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isLoading && !googleLoading,
+                        label = { Text("Senha") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    )
+                    if (errorMessage.isNotBlank()) {
+                        Text(errorMessage, color = MaterialTheme.colorScheme.error)
+                    }
+                    if (statusMessage.isNotBlank()) {
+                        Text(statusMessage, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                isLoading = true
+                                errorMessage = ""
+                                statusMessage = ""
+                                try {
+                                    if (isSignUp) {
+                                        auth.signUp(email, password)
+                                        statusMessage =
+                                            "Cadastro enviado. Se a confirmação de e-mail estiver ativa, " +
+                                            "confirme o endereço antes de entrar."
+                                    } else {
+                                        auth.signIn(email, password)
+                                        statusMessage =
+                                            "Login nativo concluído. As demais áreas ainda usam o acesso web durante a migração."
+                                    }
+                                } catch (exception: CancellationException) {
+                                    throw exception
+                                } catch (_: Exception) {
+                                    errorMessage =
+                                        if (isSignUp) {
+                                            "Não foi possível criar a conta. Confira os dados e tente novamente."
+                                        } else {
+                                            "Não foi possível entrar. Confira o e-mail, a senha e sua conexão."
+                                        }
+                                } finally {
+                                    isLoading = false
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isLoading && !googleLoading && email.isNotBlank() && password.isNotBlank(),
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator()
+                        } else {
+                            Text(if (isSignUp) "Criar conta" else "Entrar")
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            isSignUp = !isSignUp
+                            errorMessage = ""
+                            statusMessage = ""
+                        },
+                        enabled = !isLoading && !googleLoading,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text =
+                                if (isSignUp) {
+                                    "Já tenho uma conta · Entrar"
+                                } else {
+                                    "Ainda não tenho conta · Criar conta"
+                                },
+                        )
+                    }
                 }
             }
         }
