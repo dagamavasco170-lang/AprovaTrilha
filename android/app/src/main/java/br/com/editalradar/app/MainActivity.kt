@@ -1758,7 +1758,10 @@ class MainActivity : ComponentActivity() {
                 .buildUpon()
                 .appendQueryParameter("code", code)
                 .build()
-            webView.loadUrl(callbackUrl.toString())
+            if (!loadTrustedInternalPage(callbackUrl)) {
+                pendingOAuthError.enqueue()
+                if (isTrustedWebPageReady()) dispatchPendingOAuthErrorIfReady()
+            }
         } else {
             pendingOAuthError.enqueue()
             if (isTrustedWebPageReady()) {
@@ -1771,6 +1774,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        return true
+    }
+
+    private fun loadTrustedInternalPage(uri: Uri): Boolean {
+        if (!isInternalAppUrl(uri)) return false
+        webView.loadUrl(uri.toString())
         return true
     }
 
