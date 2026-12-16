@@ -282,7 +282,6 @@ class MainActivity : ComponentActivity() {
                 NativeEmailPasswordAuthScreen(
                     auth = nativeEmailPasswordAuth,
                     darkTheme = nativeDarkThemeEnabled.value,
-                    onAuthenticated = { navigateNativeDestination(NativeAppDestination.HOME) },
                     onBack = { navigateNativeDestination(NativeAppDestination.HOME) },
                 )
             }
