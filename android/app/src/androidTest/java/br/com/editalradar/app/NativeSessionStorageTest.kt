@@ -99,7 +99,8 @@ class NativeSessionStorageTest {
     }
 
     @Test
-    fun supabaseSessionManagerEncryptsRestoresAndDeletesSession() = runBlocking {
+    fun supabaseSessionManagerEncryptsRestoresAndDeletesSession() =
+        runBlocking {
         val manager = NativeSupabaseSessionManager(storage)
         val session =
             UserSession(
@@ -124,7 +125,8 @@ class NativeSessionStorageTest {
     }
 
     @Test
-    fun supabaseSessionManagerDiscardsMalformedSerializedSession() = runBlocking {
+    fun supabaseSessionManagerDiscardsMalformedSerializedSession() =
+        runBlocking {
         val manager = NativeSupabaseSessionManager(storage)
         storage.save("not-a-valid-session-json")
 
