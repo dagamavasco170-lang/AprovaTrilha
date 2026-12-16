@@ -3,7 +3,6 @@ import {
   mkdtempSync,
   openSync,
   readFileSync,
-  renameSync,
   rmSync,
   truncateSync,
   writeFileSync,
@@ -111,29 +110,41 @@ describe("Radar AI PDF text extractor", () => {
     }
   });
 
-  it("uses the opened file snapshot if the original path is replaced during opening", () => {
-    const pdf = createPdfFile("%PDF-original");
-    const originalPath = pdf.path;
-    const renamedPath = pdf.path + ".original";
-    try {
-      const result = extractKnowledgePdf(pdf.path, {
-        open: (path, flags) => {
-          const descriptor = openSync(path, flags);
-          renameSync(path, renamedPath);
-          writeFileSync(path, "%PDF-attacker");
-          return descriptor;
-        },
-        execFile: (command, args) => {
-          expect(args[0]).not.toBe(originalPath);
-          expect(readFileSync(args[0], "utf8")).toBe("%PDF-original");
-          return command === "pdfinfo" ? "Pages: 1\n" : "Original file text";
-        },
-      });
-      expect(result.extracted).toBe(true);
-      expect(result.pages).toEqual([{ page: 1, text: "Original file text" }]);
-    } finally {
-      pdf.cleanup();
-    }
+  it("uses the opened descriptor bytes instead of reopening the original path", () => {
+    const originalPath = "/input/replaced.pdf";
+    const originalBytes = Buffer.from("%PDF-original");
+    let pathReplacedAfterOpen = false;
+    let openCount = 0;
+
+    const result = extractKnowledgePdf(originalPath, {
+      open: (path) => {
+        expect(path).toBe(originalPath);
+        openCount += 1;
+        pathReplacedAfterOpen = true;
+        return 42;
+      },
+      fstat: () => ({
+        size: originalBytes.length,
+        isFile: () => true,
+        mtimeMs: 1,
+      }),
+      read: (_descriptor, buffer, offset, length, position) => {
+        const bytes = originalBytes.subarray(position, position + length);
+        bytes.copy(buffer, offset);
+        return bytes.length;
+      },
+      close: () => {},
+      execFile: (command, args) => {
+        expect(pathReplacedAfterOpen).toBe(true);
+        expect(args[0]).not.toBe(originalPath);
+        expect(readFileSync(args[0], "utf8")).toBe("%PDF-original");
+        return command === "pdfinfo" ? "Pages: 1\\n" : "Original file text";
+      },
+    });
+
+    expect(openCount).toBe(1);
+    expect(result.extracted).toBe(true);
+    expect(result.pages).toEqual([{ page: 1, text: "Original file text" }]);
   });
 
   it("reports PDFs without selectable text and does not claim OCR", () => {
