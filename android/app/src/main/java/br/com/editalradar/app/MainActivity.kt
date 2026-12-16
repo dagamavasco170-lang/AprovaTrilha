@@ -1770,10 +1770,7 @@ class MainActivity : ComponentActivity() {
         val currentUri = webView.url?.let(Uri::parse)
         if (currentUri == null || !isInternalAppUrl(currentUri)) {
             // Navega somente para a URL fixa do aplicativo; o código segue por evento.
-            if (!loadTrustedInternalPage(Uri.parse(appHomeUrl()))) {
-                pendingOAuthCode = null
-                pendingOAuthError.enqueue()
-            }
+            loadTrustedInternalPage()
         }
 
         if (code.isNullOrBlank()) {
@@ -1782,10 +1779,9 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
-    private fun loadTrustedInternalPage(uri: Uri): Boolean {
-        // A navegação nunca usa o URI recebido: sempre carrega o destino fixo.
+    private fun loadTrustedInternalPage() {
+        // O destino é fixo; nenhum URI recebido externamente controla a navegação.
         webView.loadUrl(appHomeUrl())
-        return isInternalAppUrl(uri)
     }
 
     private fun dispatchPendingOAuthCodeIfReady() {
