@@ -120,8 +120,12 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
   - Esta etapa entrega somente a infraestrutura de acesso; não marca autenticação nativa como concluída nem altera a sessão WebView.
 - [ ] Implementar autenticação nativa (E-mail/Senha e OAuth/Deep Link `editalradar://auth-callback` no `AndroidManifest.xml`), substituindo o compartilhamento de sessão via `@JavascriptInterface`.
   - [x] Criar armazenamento isolado de sessão com AES-256-GCM e chave não exportável do Android Keystore, com recuperação segura de dados corrompidos.
-  - [ ] Integrar o armazenamento ao ciclo de vida de sessão do Supabase Auth-kt, incluindo renovação e encerramento de sessão.
+  - [x] Integrar o armazenamento ao ciclo de vida de sessão do Supabase Auth-kt, incluindo carregamento/restauração, persistência automática, renovação automática e encerramento de sessão via `SessionManager`.
+  - Evidência: `NativeSupabaseSessionManager` conectado ao cliente em `NativeSupabaseClientProvider`; testes instrumentados cobrem salvar, restaurar e excluir sessão. A CI Android 15 anterior confirmou 58/58 testes.
   - [ ] Implementar login por E-mail/Senha e OAuth PKCE com validação do deep link nativo.
+  - [x] Criar gateway nativo de cadastro, login e logout por E-mail/Senha via Auth-kt, com validação local de e-mail/senha (`NativeEmailPasswordAuth.kt`).
+  - [ ] Conectar o gateway às telas/estados de autenticação Compose e validar o fluxo real contra Supabase.
+  - [ ] Implementar OAuth PKCE e validar o callback `editalradar://auth-callback` (incluindo estado, origem e restauração após retorno).
   - [ ] Remover o compartilhamento de sessão por `@JavascriptInterface` após validar paridade e restauração de sessão.
 - [ ] Criar `UrlSecurityValidator`:
   - Bloquear qualquer URL que não utilize esquema `https://`.
