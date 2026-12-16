@@ -46,7 +46,9 @@ if (typeof window !== "undefined" && supabase) {
       void supabase.auth
         .exchangeCodeForSession(code)
         .then(({ error }) => {
-          if (error) window.dispatchEvent(new Event("editalradar:oauth-error"));
+          if (error) {
+            window.dispatchEvent(new Event("editalradar:oauth-error"));
+          }
         })
         .catch(() => {
           window.dispatchEvent(new Event("editalradar:oauth-error"));
