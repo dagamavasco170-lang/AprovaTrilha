@@ -1721,23 +1721,23 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleAuthIntent(source: Intent?): Boolean {
-        val uri = source?.data ?: return false
-        if (source != null && NativeSupabaseClientProvider.isNativeOAuthCallback(source)) {
+        val callbackIntent = source ?: return false
+        val nativeOAuthHandled =
+            runCatching { NativeSupabaseClientProvider.handleDeeplink(callbackIntent) }
+                .getOrDefault(false)
+        val uri = callbackIntent.data ?: return false
+        if (NativeSupabaseClientProvider.isNativeOAuthCallback(callbackIntent)) {
             nativeGoogleOAuthStatus.value = ""
             nativeGoogleOAuthError.value = false
-            try {
-                NativeSupabaseClientProvider.handleDeeplink(source)
-                if (
-                    uri.getQueryParameter("error") != null ||
-                    uri.getQueryParameter("error_code") != null
-                ) {
-                    nativeGoogleOAuthError.value = true
-                } else {
-                    nativeGoogleOAuthStatus.value =
-                        "Login com Google concluído. Sua sessão nativa foi salva com segurança."
-                }
-            } catch (_: Exception) {
+            if (
+                !nativeOAuthHandled ||
+                uri.getQueryParameter("error") != null ||
+                uri.getQueryParameter("error_code") != null ||
+                uri.getQueryParameter("code").isNullOrBlank()
+            ) {
                 nativeGoogleOAuthError.value = true
+            } else {
+                nativeGoogleOAuthStatus.value = "Retorno do Google recebido e processado pelo Supabase."
             }
             setIntent(Intent(this, MainActivity::class.java))
             return true
