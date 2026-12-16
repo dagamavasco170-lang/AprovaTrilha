@@ -51,11 +51,11 @@ finish_recording() {
   adb shell dumpsys dropbox --print data_app_crash \
     >"$diagnostics_dir/dropbox-app-crashes.txt" 2>&1 || true
   {
-    printf 'script_exit=%s\\n' "$exit_code"
-    printf 'instrumentation_exit=%s\\n' "$TEST_EXIT"
-    printf 'player_ready=%s\\n' "$PLAYER_READY"
-    printf 'player_tap_sent=%s\\n' "$PLAYER_TAP_SENT"
-    printf 'activity_seen=%s\\n' "$APP_ACTIVITY_SEEN"
+    printf 'script_exit=%s\n' "$exit_code"
+    printf 'instrumentation_exit=%s\n' "$TEST_EXIT"
+    printf 'player_ready=%s\n' "$PLAYER_READY"
+    printf 'player_tap_sent=%s\n' "$PLAYER_TAP_SENT"
+    printf 'activity_seen=%s\n' "$APP_ACTIVITY_SEEN"
   } >"$diagnostics_dir/recording-status.txt"
   echo "Relatórios JUnit, motivos de encerramento e logcat completo preservados em $diagnostics_dir."
 
