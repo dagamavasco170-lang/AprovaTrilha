@@ -5,9 +5,10 @@ import android.content.Intent
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.handleDeeplinks
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.createSupabaseClient
-import io.github.jan.supabase.handleDeeplinks
 import io.ktor.client.engine.okhttp.OkHttp
 import java.net.URI
 
@@ -57,6 +58,7 @@ internal object NativeSupabaseClientProvider {
             }.also { cachedClient = it }
         }
     }
+
     suspend fun signInWithGoogle() {
         val client = cachedClient ?: error("Cliente Supabase nativo indisponível.")
         client.auth.signInWith(Google) {
