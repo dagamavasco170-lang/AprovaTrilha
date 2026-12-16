@@ -10,14 +10,18 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKe
 // PKCE é necessário no retorno OAuth por deep link: o Android envia o código
 // validado por evento para a mesma WebView que armazenou o code_verifier.
 export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabasePublishableKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-        flowType: "pkce",
+  ? createClient(
+      supabaseUrl,
+      supabasePublishableKey,
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          flowType: "pkce",
+        },
       },
-    })
+    )
   : null;
 
 if (typeof window !== "undefined" && supabase) {
