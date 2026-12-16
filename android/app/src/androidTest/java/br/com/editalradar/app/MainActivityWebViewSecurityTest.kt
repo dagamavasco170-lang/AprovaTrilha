@@ -14,13 +14,15 @@ import org.junit.runner.RunWith
 class MainActivityWebViewSecurityTest {
     @Test
     fun nativeOAuthCallbackValidatorRejectsUntrustedAndMalformedIntents() {
-        val valid = Intent(
+        val valid =
+            Intent(
             Intent.ACTION_VIEW,
             Uri.parse("editalradar://native-auth-callback?code=oauth-code&state=oauth-state"),
         )
         assertEquals(true, NativeSupabaseClientProvider.isNativeOAuthCallback(valid))
 
-        val invalidUris = listOf(
+        val invalidUris =
+            listOf(
             "https://example.com/native-auth-callback",
             "editalradar://auth-callback?code=legacy-code",
             "editalradar://native-auth-callback@evil.example",
