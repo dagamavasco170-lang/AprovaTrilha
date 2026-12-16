@@ -146,6 +146,7 @@ class MainActivity : ComponentActivity() {
     private var webPageReady = false
     private val pendingOAuthError = PendingOAuthError()
     private var pendingOAuthCode: String? = null
+    private var nativeOAuthReplyProxy: JavaScriptReplyProxy? = null
     private var fcmTokenRequestInFlight = false
     private var pendingFcmTokenDelivery = false
     private var isDarkThemeEnabled = false
@@ -709,6 +710,7 @@ class MainActivity : ComponentActivity() {
                 super.onPageStarted(view, url, favicon)
                 if (view === webView) {
                     webPageReady = false
+                    nativeOAuthReplyProxy = null
                     nativeHeaderState.pageLoadProgress = 0
                     nativeHeaderState.isPageLoading = true
                 }
@@ -1077,6 +1079,11 @@ class MainActivity : ComponentActivity() {
                             else -> MAX_NATIVE_MESSAGE_CHARS
                         }
                         if (payload.length > maxChars) return
+                        if (action == "oauth_ready") {
+                            nativeOAuthReplyProxy = replyProxy
+                            dispatchPendingOAuthCodeIfReady()
+                            return
+                        }
                         handleNativeBridgeMessage(payload)
                     }
                 }
@@ -1792,15 +1799,14 @@ class MainActivity : ComponentActivity() {
         val code = pendingOAuthCode ?: return
         if (!isTrustedWebPageReady()) return
 
-        val targetWebView = webView
-        val safeCode = JSONObject.quote(code)
-        targetWebView.post {
-            if (targetWebView !== webView || !isTrustedWebPageReady()) return@post
-            targetWebView.evaluateJavascript(
-                "window.dispatchEvent(new CustomEvent('editalradar:oauth-code',{detail:{code:$safeCode}}));"
-            ) {
-                if (pendingOAuthCode == code) pendingOAuthCode = null
-            }
+        val replyProxy = nativeOAuthReplyProxy ?: return
+        val payload = JSONObject().put("type", "oauth_code").put("code", code).toString()
+        try {
+            replyProxy.postMessage(payload)
+            if (pendingOAuthCode == code) pendingOAuthCode = null
+        } catch (_: Exception) {
+            nativeOAuthReplyProxy = null
+            pendingOAuthError.enqueue()
         }
     }
 
@@ -2132,6 +2138,8 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         // Invalida retornos assíncronos antes de liberar os recursos da Activity.
         webPageReady = false
+        pendingOAuthCode = null
+        nativeOAuthReplyProxy = null
         pendingFcmTokenDelivery = false
         fcmTokenRequestInFlight = false
         pendingNativeCatalogPageRequestId = null
