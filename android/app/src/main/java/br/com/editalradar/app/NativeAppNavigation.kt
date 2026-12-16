@@ -132,7 +132,9 @@ internal fun NativeEmailPasswordAuthScreen(
             )
             if (auth == null) {
                 Text(
-                    text = "A autenticação nativa não está configurada neste build. O acesso pela versão web continua disponível.",
+                    text =
+                        "A autenticação nativa não está configurada neste build. " +
+                            "O acesso pela versão web continua disponível.",
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -180,7 +182,8 @@ internal fun NativeEmailPasswordAuthScreen(
                                 if (isSignUp) {
                                     auth.signUp(email, password)
                                     statusMessage =
-                                        "Cadastro enviado. Se a confirmação de e-mail estiver ativa, confirme o endereço antes de entrar."
+                                        "Cadastro enviado. Se a confirmação de e-mail estiver ativa, " +
+                                            "confirme o endereço antes de entrar."
                                 } else {
                                     auth.signIn(email, password)
                                     onAuthenticated()
