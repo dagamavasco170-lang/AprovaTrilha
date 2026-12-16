@@ -49,10 +49,10 @@ if (typeof window !== "undefined" && supabase) {
           if (error) {
             window.dispatchEvent(new Event("editalradar:oauth-error"));
           }
-        },)
+        })
         .catch(() => {
           window.dispatchEvent(new Event("editalradar:oauth-error"));
-        },);
+        });
     };
 
     nativeBridge.postMessage(JSON.stringify({ action: "oauth_ready" }));
