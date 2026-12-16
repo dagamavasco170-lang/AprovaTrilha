@@ -21,16 +21,30 @@ export const supabase = isSupabaseConfigured
   : null;
 
 if (typeof window !== "undefined" && supabase) {
-  window.addEventListener("editalradar:oauth-code", async (event) => {
-    const code = event?.detail?.code;
-    if (typeof code !== "string" || !code.trim() || code.length > 4096) return;
+  const nativeBridge = window.EditalRadarNative;
+  if (nativeBridge && typeof nativeBridge.postMessage === "function") {
+    nativeBridge.onmessage = (event) => {
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch {
+        return;
+      }
 
-    try {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) window.dispatchEvent(new Event("editalradar:oauth-error"));
-    } catch {
-      window.dispatchEvent(new Event("editalradar:oauth-error"));
-    }
-  });
+      if (message?.type !== "oauth_code") return;
+      const code = message.code;
+      if (typeof code !== "string" || !code.trim() || code.length > 4096) return;
+
+      void supabase.auth
+        .exchangeCodeForSession(code)
+        .then(({ error }) => {
+          if (error) window.dispatchEvent(new Event("editalradar:oauth-error"));
+        })
+        .catch(() => {
+          window.dispatchEvent(new Event("editalradar:oauth-error"));
+        });
+    };
+
+    nativeBridge.postMessage(JSON.stringify({ action: "oauth_ready" }));
+  }
 }
-
