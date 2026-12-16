@@ -156,6 +156,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Native Auth restores and refreshes only its isolated session; WebView auth is unchanged.
+        NativeSupabaseClientProvider.createOrNull(applicationContext)
         isDarkThemeEnabled = getSharedPreferences(NATIVE_UI_PREFERENCES, Context.MODE_PRIVATE)
             .getBoolean(DARK_THEME_KEY, false)
         setTheme(
