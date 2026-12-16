@@ -76,9 +76,10 @@ internal object NativeSupabaseClientProvider {
     }
 
     fun handleDeeplink(intent: Intent): Boolean {
-        if (!isNativeOAuthCallback(intent)) return false
         val client = cachedClient ?: return false
+        // Supabase inspects every Activity intent; the caller separately decides
+        // whether this URI belongs to the native OAuth flow.
         client.handleDeeplinks(intent)
-        return true
+        return isNativeOAuthCallback(intent)
     }
 }
