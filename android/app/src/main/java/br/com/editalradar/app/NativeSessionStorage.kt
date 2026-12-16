@@ -182,8 +182,7 @@ internal class NativeSupabaseSessionManager(
         storage.save(json.encodeToString(session))
     }
 
-    override suspend fun loadSession(): UserSession =
-        loadSessionOrNull() ?: throw NoSessionFoundException()
+    override suspend fun loadSession(): UserSession = loadSessionOrNull() ?: throw NoSessionFoundException()
 
     // Do not inherit the SDK default that swallows every exception: Keystore
     // failures must remain distinguishable from an absent/corrupt session.
