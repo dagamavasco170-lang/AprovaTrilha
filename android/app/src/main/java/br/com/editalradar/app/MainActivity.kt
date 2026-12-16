@@ -1779,6 +1779,7 @@ class MainActivity : ComponentActivity() {
             pendingOAuthError.enqueue()
             if (isTrustedWebPageReady()) {
                 dispatchPendingOAuthErrorIfReady()
+            }
         }
         return true
     }
