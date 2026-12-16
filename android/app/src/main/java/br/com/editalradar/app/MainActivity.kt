@@ -1762,28 +1762,26 @@ class MainActivity : ComponentActivity() {
 
         val code = uri.getQueryParameter("code")
             ?.takeIf { it.isNotBlank() && it.length <= MAX_OAUTH_CODE_CHARS }
-        if (!code.isNullOrBlank()) {
-            pendingOAuthCode = code
-            val currentUri = webView.url?.let(Uri::parse)
-            if (isTrustedWebPageReady()) {
-                dispatchPendingOAuthCodeIfReady()
-            } else if (currentUri == null || !isInternalAppUrl(currentUri)) {
-                // Navega somente para a URL fixa do aplicativo; o código segue por evento.
-                if (!loadTrustedInternalPage(Uri.parse(appHomeUrl()))) {
-                    pendingOAuthCode = null
-                    pendingOAuthError.enqueue()
-                }
+        pendingOAuthCode = code
+
+        val currentUri = webView.url?.let(Uri::parse)
+        if (isTrustedWebPageReady()) {
+            dispatchPendingOAuthCodeIfReady()
+        } else if (currentUri == null || !isInternalAppUrl(currentUri)) {
+            // Navega somente para a URL fixa do aplicativo; o código segue por evento.
+            if (!loadTrustedInternalPage(Uri.parse(appHomeUrl()))) {
+                pendingOAuthCode = null
+                pendingOAuthError.enqueue()
             }
-        } else {
+        }
+
+        if (code.isNullOrBlank()) {
             pendingOAuthError.enqueue()
             if (isTrustedWebPageReady()) {
                 dispatchPendingOAuthErrorIfReady()
-            } else {
-                val currentUri = webView.url?.let(Uri::parse)
-                if (currentUri == null || !isInternalAppUrl(currentUri)) {
-                    // Cold-start: load the app before delivering the queued error event.
-                    webView.loadUrl(appHomeUrl())
-                }
+            } else if (currentUri == null || !isInternalAppUrl(currentUri)) {
+                // Cold-start: load the app before delivering the queued error event.
+                webView.loadUrl(appHomeUrl())
             }
         }
         return true
@@ -1796,14 +1794,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun dispatchPendingOAuthCodeIfReady() {
-        val code = pendingOAuthCode ?: return
         if (!isTrustedWebPageReady()) return
 
         val replyProxy = nativeOAuthReplyProxy ?: return
-        val payload = JSONObject().put("type", "oauth_code").put("code", code).toString()
+        val payload = JSONObject()
+            .put("type", "oauth_code")
+            .put("code", pendingOAuthCode.orEmpty())
+            .toString()
         try {
             replyProxy.postMessage(payload)
-            if (pendingOAuthCode == code) pendingOAuthCode = null
+            pendingOAuthCode = null
         } catch (_: Exception) {
             nativeOAuthReplyProxy = null
             pendingOAuthError.enqueue()
