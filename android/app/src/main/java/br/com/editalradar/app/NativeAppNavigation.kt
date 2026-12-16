@@ -1,7 +1,5 @@
 package br.com.editalradar.app
 
-import android.content.Intent
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,21 +20,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.util.function.Consumer
 
 internal enum class NativeAppDestination(
     val route: String,
@@ -109,6 +104,8 @@ internal fun NativeEmailPasswordAuthScreen(
     auth: NativeEmailPasswordAuth?,
     darkTheme: Boolean,
     onBack: () -> Unit,
+    googleOAuthStatus: String = "",
+    googleOAuthError: Boolean = false,
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -118,38 +115,7 @@ internal fun NativeEmailPasswordAuthScreen(
     var statusMessage by remember { mutableStateOf("") }
     var googleLoading by remember { mutableStateOf(false) }
     var googleError by remember { mutableStateOf("") }
-    var googleStatus by remember { mutableStateOf("") }
-    val activity = LocalContext.current as? ComponentActivity
     val scope = rememberCoroutineScope()
-
-    DisposableEffect(activity, auth) {
-        if (activity == null || auth == null) {
-            onDispose { }
-        } else {
-            val callback: (Intent) -> Unit = { incomingIntent ->
-                if (NativeSupabaseClientProvider.handleDeeplink(incomingIntent)) {
-                    val callbackUri = incomingIntent.data
-                    if (
-                        callbackUri?.getQueryParameter("error") != null ||
-                        callbackUri?.getQueryParameter("error_code") != null
-                    ) {
-                        googleError = "Não foi possível concluir o acesso com Google. Tente novamente."
-                        googleStatus = ""
-                    } else {
-                        googleStatus = "Login com Google concluído. Sua sessão nativa foi salva com segurança."
-                        googleError = ""
-                    }
-                    activity.setIntent(Intent(activity, MainActivity::class.java))
-                }
-            }
-            val listener = Consumer<Intent> { incomingIntent -> callback(incomingIntent) }
-            activity.addOnNewIntentListener(listener)
-            activity.intent?.let(callback)
-            onDispose {
-                activity.removeOnNewIntentListener(listener)
-            }
-        }
-    }
 
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
         Column(
@@ -182,10 +148,8 @@ internal fun NativeEmailPasswordAuthScreen(
                         scope.launch {
                             googleLoading = true
                             googleError = ""
-                            googleStatus = ""
                             try {
                                 NativeSupabaseClientProvider.signInWithGoogle()
-                                googleStatus = "Aguardando a confirmação do Google…"
                             } catch (exception: CancellationException) {
                                 throw exception
                             } catch (_: Exception) {
@@ -206,6 +170,15 @@ internal fun NativeEmailPasswordAuthScreen(
                 }
                 if (googleError.isNotBlank()) {
                     Text(googleError, color = MaterialTheme.colorScheme.error)
+                }
+                if (googleOAuthError) {
+                    Text(
+                        "Não foi possível concluir o acesso com Google. Tente novamente.",
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (googleOAuthStatus.isNotBlank()) {
+                    Text(googleOAuthStatus, color = MaterialTheme.colorScheme.primary)
                 }
                 if (googleStatus.isNotBlank()) {
                     Text(googleStatus, color = MaterialTheme.colorScheme.primary)
