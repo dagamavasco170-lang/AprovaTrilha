@@ -20,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -116,6 +118,9 @@ internal fun NativeEmailPasswordAuthScreen(
     var googleLoading by remember { mutableStateOf(false) }
     var googleError by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    val sessionStatus by NativeSupabaseClientProvider.sessionStatus().collectAsState(initial = null)
+    val authenticatedSession = sessionStatus as? SessionStatus.Authenticated
+    var signOutError by remember { mutableStateOf("") }
 
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
         Column(
@@ -126,11 +131,23 @@ internal fun NativeEmailPasswordAuthScreen(
                 Text("Voltar")
             }
             Text(
-                text = if (isSignUp) "Criar sua conta" else "Entrar no EditalRadar",
+                text =
+                    if (authenticatedSession != null) {
+                        "Sua conta"
+                    } else if (isSignUp) {
+                        "Criar sua conta"
+                    } else {
+                        "Entrar no EditalRadar"
+                    },
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                text = "Use seu e-mail e senha para acessar sua conta com autenticação nativa.",
+                text =
+                    if (authenticatedSession != null) {
+                        "Sua autenticação nativa está ativa neste dispositivo."
+                    } else {
+                        "Use seu e-mail e senha para acessar sua conta com autenticação nativa."
+                    },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -142,6 +159,46 @@ internal fun NativeEmailPasswordAuthScreen(
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
+            } else if (authenticatedSession != null) {
+                Text(
+                    text = "Conta conectada com sucesso",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = authenticatedSession.session.user?.email ?: "Conta Google autenticada",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text =
+                        "Sua sessão nativa está ativa e protegida neste dispositivo. " +
+                            "As demais áreas ainda estão em migração e podem continuar usando a sessão web.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (signOutError.isNotBlank()) {
+                    Text(signOutError, color = MaterialTheme.colorScheme.error)
+                }
+                Button(
+                    onClick = {
+                        scope.launch {
+                            signOutError = ""
+                            try {
+                                auth.signOut()
+                            } catch (exception: CancellationException) {
+                                throw exception
+                            } catch (_: Exception) {
+                                signOutError = "Não foi possível sair da conta. Tente novamente."
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Sair da conta")
+                }
+                TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                    Text("Voltar ao aplicativo")
+                }
             } else {
                 Button(
                     onClick = {
@@ -228,7 +285,8 @@ internal fun NativeEmailPasswordAuthScreen(
                                 } else {
                                     auth.signIn(email, password)
                                     statusMessage =
-                                        "Login nativo concluído. As demais áreas ainda usam o acesso web durante a migração."
+                                        "Login nativo concluído. As demais áreas ainda usam o acesso web " +
+                                        "durante a migração."
                                 }
                             } catch (exception: CancellationException) {
                                 throw exception

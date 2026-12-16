@@ -1722,11 +1722,12 @@ class MainActivity : ComponentActivity() {
 
     private fun handleAuthIntent(source: Intent?): Boolean {
         val callbackIntent = source ?: return false
-        val nativeOAuthHandled =
-            runCatching { NativeSupabaseClientProvider.handleDeeplink(callbackIntent) }
-                .getOrDefault(false)
         val uri = callbackIntent.data ?: return false
         if (NativeSupabaseClientProvider.isNativeOAuthCallback(callbackIntent)) {
+            // Only pass a validated native callback to Supabase Auth-kt.
+            val nativeOAuthHandled =
+                runCatching { NativeSupabaseClientProvider.handleDeeplink(callbackIntent) }
+                    .getOrDefault(false)
             nativeGoogleOAuthStatus.value = ""
             nativeGoogleOAuthError.value = false
             if (

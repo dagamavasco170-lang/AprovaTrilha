@@ -8,8 +8,11 @@ import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
 import io.github.jan.supabase.auth.providers.Google
+import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.createSupabaseClient
 import io.ktor.client.engine.okhttp.OkHttp
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.net.URI
 
 /**
@@ -58,6 +61,8 @@ internal object NativeSupabaseClientProvider {
             }.also { cachedClient = it }
         }
     }
+
+    fun sessionStatus(): Flow<SessionStatus?> = cachedClient?.auth?.sessionStatus ?: flowOf(null)
 
     suspend fun signInWithGoogle() {
         val client = cachedClient ?: error("Cliente Supabase nativo indisponível.")
