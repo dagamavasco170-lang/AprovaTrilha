@@ -30,7 +30,7 @@ function fakeExec(outputs = {}) {
 }
 
 describe("Radar AI PDF text extractor", () => {
-  it("extracts normalized text into page-indexed records from a private snapshot", () => {
+  it("extracts text from a private snapshot", () => {
     const pdf = createPdfFile();
     try {
       const result = extractKnowledgePdf(pdf.path, {
