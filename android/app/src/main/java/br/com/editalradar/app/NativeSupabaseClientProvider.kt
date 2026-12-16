@@ -39,7 +39,10 @@ internal object NativeSupabaseClientProvider {
                 createSupabaseClient(url, anonKey) {
                     httpEngine = OkHttp.create()
                     install(Auth) {
-                        sessionManager = NativeSupabaseSessionManager(NativeSessionStorage(context.applicationContext))
+                        sessionManager =
+                            NativeSupabaseSessionManager(
+                                NativeSessionStorage(context.applicationContext),
+                            )
                         alwaysAutoRefresh = true
                         autoLoadFromStorage = true
                         autoSaveToStorage = true
