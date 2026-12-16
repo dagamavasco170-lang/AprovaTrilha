@@ -43,7 +43,7 @@ internal object NativeSupabaseClientProvider {
             cachedClient ?: createSupabaseClient(url, anonKey) {
                 httpEngine = OkHttp.create()
                 install(Auth) {
-                    host = "auth-callback"
+                    host = "native-auth-callback"
                     scheme = "editalradar"
                     flowType = FlowType.PKCE
                     sessionManager =
@@ -69,17 +69,16 @@ internal object NativeSupabaseClientProvider {
     fun isNativeOAuthCallback(intent: Intent): Boolean {
         val uri = intent.data ?: return false
         return uri.scheme.equals("editalradar", ignoreCase = true) &&
-            uri.host.equals("auth-callback", ignoreCase = true) &&
+            uri.host.equals("native-auth-callback", ignoreCase = true) &&
             uri.encodedUserInfo == null &&
             uri.port == -1 &&
             (uri.path.orEmpty().isEmpty() || uri.path == "/")
     }
 
     fun handleDeeplink(intent: Intent): Boolean {
+        if (!isNativeOAuthCallback(intent)) return false
         val client = cachedClient ?: return false
-        // Supabase inspects every Activity intent; the caller separately decides
-        // whether this URI belongs to the native OAuth flow.
         client.handleDeeplinks(intent)
-        return isNativeOAuthCallback(intent)
+        return true
     }
 }
