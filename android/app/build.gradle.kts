@@ -134,6 +134,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(platform(libs.supabase.bom))
     implementation(libs.supabase.core)
+    implementation(libs.supabase.auth)
     implementation(libs.ktor.client.okhttp)
 
     constraints {
