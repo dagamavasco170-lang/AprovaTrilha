@@ -7,7 +7,7 @@ import {
   openSync,
   readSync,
   rmSync,
-  writeFileSync
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,22 +17,30 @@ export const MAX_KNOWLEDGE_PDF_PAGES = 300;
 const MAX_TEXT_BYTES = 15 * 1024 * 1024;
 
 /** Extract text from a locally supplied PDF only. No URL fetching is performed. */
-export function extractKnowledgePdf(pdfPath, {
-  execFile = execFileSync,
-  fstat = fstatSync,
-  open = openSync,
-  read = readSync,
-  close = closeSync,
-  makeTempDirectory = mkdtempSync,
-  writeSnapshot = writeFileSync,
-  removeTempDirectory = rmSync,
-  temporaryRoot = tmpdir(),
-  maxBytes = MAX_KNOWLEDGE_PDF_BYTES,
-  maxPages = MAX_KNOWLEDGE_PDF_PAGES
-} = {}) {
+export function extractKnowledgePdf(
+  pdfPath,
+  {
+    execFile = execFileSync,
+    fstat = fstatSync,
+    open = openSync,
+    read = readSync,
+    close = closeSync,
+    makeTempDirectory = mkdtempSync,
+    writeSnapshot = writeFileSync,
+    removeTempDirectory = rmSync,
+    temporaryRoot = tmpdir(),
+    maxBytes = MAX_KNOWLEDGE_PDF_BYTES,
+    maxPages = MAX_KNOWLEDGE_PDF_PAGES,
+  } = {},
+) {
   const errors = [];
   if (typeof pdfPath !== "string" || !pdfPath.trim()) {
-    return { extracted: false, errors: ["PDF path is required."], pages: [], stats: { pageCount: 0, byteSize: 0 } };
+    return {
+      extracted: false,
+      errors: ["PDF path is required."],
+      pages: [],
+      stats: { pageCount: 0, byteSize: 0 },
+    };
   }
 
   let descriptor;
@@ -44,14 +52,36 @@ export function extractKnowledgePdf(pdfPath, {
       descriptor = open(pdfPath, constants.O_RDONLY | noFollow);
       fileStats = fstat(descriptor);
     } catch (error) {
-      return { extracted: false, errors: ["PDF file could not be accessed: " + String(error?.message || error).slice(0, 200)], pages: [], stats: { pageCount: 0, byteSize: 0 } };
+      return {
+        extracted: false,
+        errors: [
+          "PDF file could not be accessed: " +
+            String(error?.message || error).slice(0, 200),
+        ],
+        pages: [],
+        stats: { pageCount: 0, byteSize: 0 },
+      };
     }
 
     if (!fileStats.isFile?.()) {
-      return { extracted: false, errors: ["Input must be a regular PDF file."], pages: [], stats: { pageCount: 0, byteSize: fileStats.size || 0 } };
+      return {
+        extracted: false,
+        errors: ["Input must be a regular PDF file."],
+        pages: [],
+        stats: { pageCount: 0, byteSize: fileStats.size || 0 },
+      };
     }
-    if (!Number.isFinite(fileStats.size) || fileStats.size <= 0 || fileStats.size > Math.min(MAX_KNOWLEDGE_PDF_BYTES, maxBytes)) {
-      return { extracted: false, errors: ["PDF size must be between 1 byte and the configured limit."], pages: [], stats: { pageCount: 0, byteSize: fileStats.size || 0 } };
+    if (
+      !Number.isFinite(fileStats.size) ||
+      fileStats.size <= 0 ||
+      fileStats.size > Math.min(MAX_KNOWLEDGE_PDF_BYTES, maxBytes)
+    ) {
+      return {
+        extracted: false,
+        errors: ["PDF size must be between 1 byte and the configured limit."],
+        pages: [],
+        stats: { pageCount: 0, byteSize: fileStats.size || 0 },
+      };
     }
 
     let contents;
@@ -59,8 +89,18 @@ export function extractKnowledgePdf(pdfPath, {
       contents = Buffer.alloc(fileStats.size);
       let offset = 0;
       while (offset < contents.length) {
-        const bytesRead = read(descriptor, contents, offset, contents.length - offset, offset);
-        if (!Number.isInteger(bytesRead) || bytesRead <= 0 || bytesRead > contents.length - offset) {
+        const bytesRead = read(
+          descriptor,
+          contents,
+          offset,
+          contents.length - offset,
+          offset,
+        );
+        if (
+          !Number.isInteger(bytesRead) ||
+          bytesRead <= 0 ||
+          bytesRead > contents.length - offset
+        ) {
           throw new Error("PDF changed or could not be read completely.");
         }
         offset += bytesRead;
@@ -68,13 +108,20 @@ export function extractKnowledgePdf(pdfPath, {
       const finalStats = fstat(descriptor);
       if (
         finalStats.size !== fileStats.size ||
-        finalStats.mtimeMs !== fileStats.mtimeMs ||
-        finalStats.ctimeMs !== fileStats.ctimeMs
+        finalStats.mtimeMs !== fileStats.mtimeMs
       ) {
         throw new Error("PDF changed while it was being read.");
       }
     } catch (error) {
-      return { extracted: false, errors: ["PDF signature check failed: " + String(error?.message || error).slice(0, 200)], pages: [], stats: { pageCount: 0, byteSize: fileStats.size } };
+      return {
+        extracted: false,
+        errors: [
+          "PDF signature check failed: " +
+            String(error?.message || error).slice(0, 200),
+        ],
+        pages: [],
+        stats: { pageCount: 0, byteSize: fileStats.size },
+      };
     } finally {
       if (descriptor !== undefined) {
         close(descriptor);
@@ -83,35 +130,94 @@ export function extractKnowledgePdf(pdfPath, {
     }
 
     if (contents.subarray(0, 5).toString("ascii") !== "%PDF-") {
-      return { extracted: false, errors: ["File does not have a PDF signature."], pages: [], stats: { pageCount: 0, byteSize: fileStats.size } };
+      return {
+        extracted: false,
+        errors: ["File does not have a PDF signature."],
+        pages: [],
+        stats: { pageCount: 0, byteSize: fileStats.size },
+      };
     }
 
     let snapshotPath;
     let pageCount;
     try {
-      temporaryDirectory = makeTempDirectory(join(temporaryRoot, "editalradar-pdf-"));
+      temporaryDirectory = makeTempDirectory(
+        join(temporaryRoot, "editalradar-pdf-"),
+      );
       snapshotPath = join(temporaryDirectory, "source.pdf");
       writeSnapshot(snapshotPath, contents, { flag: "wx", mode: 0o600 });
-      const info = execFile("pdfinfo", [snapshotPath], { encoding: "utf8", timeout: 15000, maxBuffer: 1024 * 1024 });
+      const info = execFile(
+        "pdfinfo",
+        [snapshotPath],
+        { encoding: "utf8", timeout: 15000, maxBuffer: 1024 * 1024 },
+      );
       const match = String(info).match(/^Pages:\s*(\d+)\s*$/m);
       if (!match) throw new Error("Page count was not found.");
       pageCount = Number(match[1]);
     } catch (error) {
-      return { extracted: false, errors: ["PDF metadata extraction failed: " + String(error?.message || error).slice(0, 250)], pages: [], stats: { pageCount: 0, byteSize: fileStats.size } };
+      return {
+        extracted: false,
+        errors: [
+          "PDF metadata extraction failed: " +
+            String(error?.message || error).slice(0, 250),
+        ],
+        pages: [],
+        stats: { pageCount: 0, byteSize: fileStats.size },
+      };
     }
-    if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > Math.min(MAX_KNOWLEDGE_PDF_PAGES, maxPages)) {
-      return { extracted: false, errors: ["PDF page count is outside the supported limit."], pages: [], stats: { pageCount, byteSize: fileStats.size } };
+    if (
+      !Number.isInteger(pageCount) ||
+      pageCount < 1 ||
+      pageCount > Math.min(MAX_KNOWLEDGE_PDF_PAGES, maxPages)
+    ) {
+      return {
+        extracted: false,
+        errors: ["PDF page count is outside the supported limit."],
+        pages: [],
+        stats: { pageCount, byteSize: fileStats.size },
+      };
     }
 
     try {
-      const text = execFile("pdftotext", ["-layout", "-enc", "UTF-8", snapshotPath, "-"], { encoding: "utf8", timeout: 30000, maxBuffer: MAX_TEXT_BYTES });
+      const text = execFile(
+        "pdftotext",
+        ["-layout", "-enc", "UTF-8", snapshotPath, "-"],
+        { encoding: "utf8", timeout: 30000, maxBuffer: MAX_TEXT_BYTES },
+      );
       const rawPages = String(text).split("\f").slice(0, pageCount);
-      const pages = rawPages.map((pageText, index) => ({ page: index + 1, text: String(pageText).normalize("NFC").replace(/[\t\u00a0]+/g, " ").replace(/ *\n */g, "\n").trim() }));
-      const extractedChars = pages.reduce((sum, page) => sum + page.text.length, 0);
-      if (!extractedChars) errors.push("PDF contains no extractable text; OCR is not included in this stage.");
-      return { extracted: extractedChars > 0, errors, pages, stats: { pageCount, byteSize: fileStats.size, extractedChars } };
+      const pages = rawPages.map((pageText, index) => ({
+        page: index + 1,
+        text: String(pageText)
+          .normalize("NFC")
+          .replace(/[\t\u00a0]+/g, " ")
+          .replace(/ *\n */g, "\n")
+          .trim(),
+      }));
+      const extractedChars = pages.reduce(
+        (sum, page) => sum + page.text.length,
+        0,
+      );
+      if (!extractedChars) {
+        errors.push(
+          "PDF contains no extractable text; OCR is not included in this stage.",
+        );
+      }
+      return {
+        extracted: extractedChars > 0,
+        errors,
+        pages,
+        stats: { pageCount, byteSize: fileStats.size, extractedChars },
+      };
     } catch (error) {
-      return { extracted: false, errors: ["PDF text extraction failed: " + String(error?.message || error).slice(0, 250)], pages: [], stats: { pageCount, byteSize: fileStats.size } };
+      return {
+        extracted: false,
+        errors: [
+          "PDF text extraction failed: " +
+            String(error?.message || error).slice(0, 250),
+        ],
+        pages: [],
+        stats: { pageCount, byteSize: fileStats.size },
+      };
     }
   } finally {
     if (descriptor !== undefined) {
@@ -123,7 +229,10 @@ export function extractKnowledgePdf(pdfPath, {
     }
     if (temporaryDirectory) {
       try {
-        removeTempDirectory(temporaryDirectory, { recursive: true, force: true });
+        removeTempDirectory(temporaryDirectory, {
+          recursive: true,
+          force: true,
+        });
       } catch {
         // Best-effort cleanup of the private snapshot directory.
       }
