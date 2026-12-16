@@ -200,6 +200,45 @@ jobs:
           print(f"Versão Android calculada: {'.'.join(map(str, version))} ({code})")
           PY
 
+      - name: Configure native Supabase Android credentials
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Autenticação nativa indisponível: configure os segredos SUPABASE_URL e SUPABASE_ANON_KEY nas configurações do repositório."
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+
+          value = os.environ["SUPABASE_URL"].strip()
+          parsed = urlparse(value)
+          if (
+              parsed.scheme != "https"
+              or not parsed.hostname
+              or parsed.username
+              or parsed.password
+              or parsed.query
+              or parsed.fragment
+          ):
+              raise SystemExit("SUPABASE_URL precisa ser uma URL HTTPS válida, sem credenciais, query ou fragmento.")
+          key = os.environ["SUPABASE_ANON_KEY"].strip()
+          if len(key) < 20 or any(char.isspace() for char in key):
+              raise SystemExit("SUPABASE_ANON_KEY está vazia ou possui formato inválido.")
+          print("Configuração pública do Supabase validada para o cliente Android.")
+          PY
+
+          {
+            printf 'SUPABASE_URL=%s\\n' "$SUPABASE_URL"
+            printf 'SUPABASE_ANON_KEY=%s\\n' "$SUPABASE_ANON_KEY"
+          } >> "$GITHUB_ENV"
+
       - name: Validate Firebase Android configuration
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
