@@ -23,6 +23,11 @@ class MainActivityWebViewSecurityTest {
                 Uri.parse("editalradar://native-auth-callback?code=oauth-code&state=oauth-state"),
             )
         assertEquals(true, NativeSupabaseClientProvider.isNativeOAuthCallback(valid))
+        assertFalse(
+            NativeSupabaseClientProvider.isNativeOAuthCallback(
+                Intent(Intent.ACTION_SEND, Uri.parse("editalradar://native-auth-callback?code=oauth-code")),
+            ),
+        )
 
         val invalidUris =
             listOf(

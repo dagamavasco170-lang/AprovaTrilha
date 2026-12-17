@@ -73,7 +73,8 @@ internal object NativeSupabaseClientProvider {
 
     fun isNativeOAuthCallback(intent: Intent): Boolean {
         val uri = intent.data ?: return false
-        return uri.scheme.equals("editalradar", ignoreCase = true) &&
+        return intent.action == Intent.ACTION_VIEW &&
+            uri.scheme.equals("editalradar", ignoreCase = true) &&
             uri.host.equals("native-auth-callback", ignoreCase = true) &&
             uri.encodedUserInfo == null &&
             uri.port == -1 &&
