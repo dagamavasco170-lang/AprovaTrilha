@@ -77,7 +77,9 @@ describe("unified learner intelligence", () => {
         },
       });
 
-      expect(result.learningProfile.topics[0].mastery).toBe("insufficient-data");
+      expect(result.learningProfile.topics[0].mastery).toBe(
+        "insufficient-data",
+      );
       expect(result.learningProfile.topics[0].confidence).toBe("low");
       expect(
         result.studySessions.reduce(
