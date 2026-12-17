@@ -11,3 +11,34 @@ Se não houver fonte oficial acessível ou houver qualquer dúvida, manter em re
 Questões autorais devem continuar claramente separadas de questões oficiais e nunca ser apresentadas como transcrições. Respeitar licenças e direitos autorais.
 
 Toda mudança relacionada a questões deve adicionar/ajustar testes para impedir perda de espaços, caracteres, pontuação, alternativas, proveniência e controles de publicação.
+
+## Governança obrigatória de Pull Requests
+
+Toda Pull Request criada ou retomada neste repositório DEVE conter checklists explícitos em sua descrição. Esta regra é permanente e se aplica a todas as camadas, tipos de mudança, autores e automações; não depende de instruções repetidas em conversas.
+
+### Checklist mínimo obrigatório
+
+A descrição de cada PR deve incluir os itens abaixo, adaptados ao escopo real:
+
+- [ ] **Implementação:** escopo e alterações concluídos.
+- [ ] **Compatibilidade:** contratos, funcionalidades existentes e regras de negócio preservados.
+- [ ] **Testes:** testes automatizados relevantes executados; informar os comandos e resultados.
+- [ ] **Qualidade:** lint, formatação e análise estática aprovados, quando aplicáveis.
+- [ ] **Segurança:** verificações de segurança pertinentes concluídas.
+- [ ] **CI:** workflows e verificações obrigatórias aprovados.
+- [ ] **Revisão:** diff revisado e sem pendências conhecidas.
+- [ ] **Documentação:** changelog e documentação pertinente atualizados.
+- [ ] **Merge:** integração na branch de destino confirmada.
+
+### Regras de preenchimento
+
+1. Criar a PR já com o checklist completo em sua descrição; nunca deixar para adicioná-lo depois.
+2. Ao retomar uma PR existente para alterações relevantes, atualizar sua descrição e incluir o checklist mínimo e os itens específicos da mudança.
+3. Acrescentar itens específicos da camada e do risco: por exemplo, migrações e RLS no Supabase; lifecycle, permissões e testes instrumentados no Android; acessibilidade, offline e testes de interface no frontend; proveniência e fidelidade à fonte em questões; cobertura e determinismo em automações.
+4. Marcar um item como `[x]` somente quando houver evidência verificável. Itens não executados, bloqueados ou sem evidência permanecem `[ ]`; nunca declarar sucesso antecipadamente.
+5. O item **Merge** permanece `[ ]` até que a integração na branch de destino esteja confirmada. Após o merge, registrar o resultado real e o commit de integração na descrição.
+6. Não remover itens aplicáveis para fazer a PR parecer concluída. Explicar explicitamente itens não aplicáveis ou bloqueados.
+7. Antes de concluir ou integrar uma PR, conferir se a descrição reflete o estado final real de implementação, testes, CI, revisão e documentação.
+
+A ausência desses checklists é uma pendência de governança: corrigir a descrição antes de considerar a PR pronta para merge.
+
