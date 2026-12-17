@@ -12,7 +12,7 @@ function canCacheResponse(request, response) {
   if (!response.ok || response.type === "opaque") return false;
 
   const cacheControl = response.headers.get("cache-control") || "";
-  if (/(?:^|,)\\s*(?:private|no-store|no-cache)(?:\\s*(?:=|,|$))/i.test(cacheControl)) {
+  if (/(?:^|,)\s*(?:private|no-store|no-cache)(?:\s*(?:=|,|$))/i.test(cacheControl)) {
     return false;
   }
 
@@ -43,7 +43,7 @@ async function precacheAppShell() {
   const markup = await indexResponse.text();
   const assetPaths = [
     ...markup.matchAll(
-      /(?:src|href)\\s*=\\s*["']([^"']+\\.(?:m?js|css)(?:\\?[^"']*)?)["']/gi,
+      /(?:src|href)\s*=\s*["']([^"']+\.(?:m?js|css)(?:\?[^"']*)?)["']/gi,
     ),
   ]
     .map((match) => new URL(match[1], self.registration.scope))
