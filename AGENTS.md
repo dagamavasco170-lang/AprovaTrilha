@@ -33,12 +33,12 @@ A descrição de cada PR deve incluir os itens abaixo, adaptados ao escopo real:
 ### Regras de preenchimento
 
 1. Criar a PR já com o checklist completo em sua descrição; nunca deixar para adicioná-lo depois.
-2. Ao retomar uma PR existente para alterações relevantes, atualizar sua descrição e incluir o checklist mínimo e os itens específicos da mudança.
-3. Acrescentar itens específicos da camada e do risco: por exemplo, migrações e RLS no Supabase; lifecycle, permissões e testes instrumentados no Android; acessibilidade, offline e testes de interface no frontend; proveniência e fidelidade à fonte em questões; cobertura e determinismo em automações.
-4. Marcar um item como `[x]` somente quando houver evidência verificável. Itens não executados, bloqueados ou sem evidência permanecem `[ ]`; nunca declarar sucesso antecipadamente.
-5. O item **Merge** permanece `[ ]` até que a integração na branch de destino esteja confirmada. Após o merge, registrar o resultado real e o commit de integração na descrição.
-6. Não remover itens aplicáveis para fazer a PR parecer concluída. Explicar explicitamente itens não aplicáveis ou bloqueados.
-7. Antes de concluir ou integrar uma PR, conferir se a descrição reflete o estado final real de implementação, testes, CI, revisão e documentação.
+1. Ao retomar uma PR existente para alterações relevantes, atualizar sua descrição e incluir o checklist mínimo e os itens específicos da mudança.
+1. Acrescentar itens específicos da camada e do risco: por exemplo, migrações e RLS no Supabase; lifecycle, permissões e testes instrumentados no Android; acessibilidade, offline e testes de interface no frontend; proveniência e fidelidade à fonte em questões; cobertura e determinismo em automações.
+1. Marcar um item como `[x]` somente quando houver evidência verificável. Itens não executados, bloqueados ou sem evidência permanecem `[ ]`; nunca declarar sucesso antecipadamente.
+1. O item **Merge** permanece `[ ]` até que a integração na branch de destino esteja confirmada. Após o merge, registrar o resultado real e o commit de integração na descrição.
+1. Não remover itens aplicáveis para fazer a PR parecer concluída. Explicar explicitamente itens não aplicáveis ou bloqueados.
+1. Antes de concluir ou integrar uma PR, conferir se a descrição reflete o estado final real de implementação, testes, CI, revisão e documentação.
 
 A ausência desses checklists é uma pendência de governança: corrigir a descrição antes de considerar a PR pronta para merge.
 
