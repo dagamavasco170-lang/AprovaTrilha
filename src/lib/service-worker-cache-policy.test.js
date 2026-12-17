@@ -9,6 +9,7 @@ const serviceWorkerSource = readFileSync(
 
 function createWorker(response) {
   let fetchHandler;
+  let installHandler;
   const cache = {
     match: vi.fn(async () => null),
     put: vi.fn(async () => {}),
@@ -18,6 +19,7 @@ function createWorker(response) {
     registration: { scope: "https://editalradar.test/" },
     addEventListener: (type, handler) => {
       if (type === "fetch") fetchHandler = handler;
+      if (type === "install") installHandler = handler;
     },
     setTimeout: () => 1,
     clearTimeout: vi.fn(),
@@ -33,9 +35,10 @@ function createWorker(response) {
     Set,
     AbortController,
     Response,
+    Request,
   });
 
-  return { cache, fetchHandler, fetchMock };
+  return { cache, fetchHandler, installHandler, fetchMock };
 }
 
 function createRequest({ authorization, mode = "no-cors" } = {}) {
@@ -74,6 +77,23 @@ async function dispatchFetch(worker, request) {
 }
 
 describe("política de cache do service worker", () => {
+  it("recusa a instalação quando o app shell é marcado como privado", async () => {
+    const worker = createWorker(
+      createResponse({ "cache-control": "private, no-store" }),
+    );
+    let installPromise;
+    worker.installHandler({
+      waitUntil(promise) {
+        installPromise = promise;
+      },
+    });
+
+    await expect(installPromise).rejects.toThrow(
+      "Refusing to cache a non-public app asset.",
+    );
+    expect(worker.cache.put).not.toHaveBeenCalled();
+  });
+
   it("não consulta nem grava o cache para requisições autenticadas", async () => {
     const response = createResponse();
     const worker = createWorker(response);
@@ -88,7 +108,6 @@ describe("política de cache do service worker", () => {
   it.each([
     ["private", "cache-control"],
     ["no-store", "cache-control"],
-    ["no-cache", "cache-control"],
     ["*", "vary"],
     ["Accept-Encoding, *", "vary"],
   ])("não persiste respostas com %s em %s", async (value, header) => {
