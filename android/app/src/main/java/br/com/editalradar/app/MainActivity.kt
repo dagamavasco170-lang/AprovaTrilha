@@ -145,6 +145,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var updateInstallPermissionLauncher: ActivityResultLauncher<Intent>
     private var webPageReady = false
     private val pendingOAuthError = PendingOAuthError()
+    private var pendingOAuthCode: String? = null
+    private var nativeOAuthReplyProxy: JavaScriptReplyProxy? = null
     private var fcmTokenRequestInFlight = false
     private var pendingFcmTokenDelivery = false
     private var isDarkThemeEnabled = false
@@ -205,7 +207,10 @@ class MainActivity : ComponentActivity() {
             webView.restoreState(savedInstanceState) != null
         updateWebViewBackNavigation(webView.canGoBack())
 
-        if (!handleAuthIntent(intent)) {
+        val authIntentHandled = handleAuthIntent(intent)
+        dispatchPendingOAuthErrorIfReady()
+        dispatchPendingOAuthCodeIfReady()
+        if (!authIntentHandled) {
             val pushUrl = intent?.getStringExtra(EXTRA_PUSH_URL)
             if (!pushUrl.isNullOrBlank()) {
                 webView.loadUrl(resolvePushUrl(pushUrl))
@@ -708,6 +713,7 @@ class MainActivity : ComponentActivity() {
                 super.onPageStarted(view, url, favicon)
                 if (view === webView) {
                     webPageReady = false
+                    nativeOAuthReplyProxy = null
                     nativeHeaderState.pageLoadProgress = 0
                     nativeHeaderState.isPageLoading = true
                 }
@@ -742,6 +748,7 @@ class MainActivity : ComponentActivity() {
                 if (result == "true") {
                     webPageReady = true
                     dispatchPendingOAuthErrorIfReady()
+                    dispatchPendingOAuthCodeIfReady()
                     val online = isInternetAvailable()
                     nativeHeaderState.statusText = if (online) "EditalRadar • pronto" else "EditalRadar • disponível offline"
                     nativeHeaderState.statusTextColor =
@@ -1075,6 +1082,11 @@ class MainActivity : ComponentActivity() {
                             else -> MAX_NATIVE_MESSAGE_CHARS
                         }
                         if (payload.length > maxChars) return
+                        if (action == "oauth_ready") {
+                            nativeOAuthReplyProxy = replyProxy
+                            dispatchPendingOAuthCodeIfReady()
+                            return
+                        }
                         handleNativeBridgeMessage(payload)
                     }
                 }
@@ -1753,25 +1765,40 @@ class MainActivity : ComponentActivity() {
 
         val code = uri.getQueryParameter("code")
             ?.takeIf { it.isNotBlank() && it.length <= MAX_OAUTH_CODE_CHARS }
-        if (!code.isNullOrBlank()) {
-            val callbackUrl = Uri.parse(appHomeUrl())
-                .buildUpon()
-                .appendQueryParameter("code", code)
-                .build()
-            webView.loadUrl(callbackUrl.toString())
-        } else {
+        pendingOAuthCode = code
+
+        val currentUri = webView.url?.let(Uri::parse)
+        if (currentUri == null || !isInternalAppUrl(currentUri)) {
+            // Navega somente para a URL fixa do aplicativo; o código segue por evento.
+            loadTrustedInternalPage()
+        }
+
+        if (code.isNullOrBlank()) {
             pendingOAuthError.enqueue()
-            if (isTrustedWebPageReady()) {
-                dispatchPendingOAuthErrorIfReady()
-            } else {
-                val currentUri = webView.url?.let(Uri::parse)
-                if (currentUri == null || !isInternalAppUrl(currentUri)) {
-                    // Cold-start: load the app before delivering the queued error event.
-                    webView.loadUrl(appHomeUrl())
-                }
-            }
         }
         return true
+    }
+
+    private fun loadTrustedInternalPage() {
+        // O destino é fixo; nenhum URI recebido externamente controla a navegação.
+        webView.loadUrl(appHomeUrl())
+    }
+
+    private fun dispatchPendingOAuthCodeIfReady() {
+        if (!isTrustedWebPageReady()) return
+
+        val replyProxy = nativeOAuthReplyProxy ?: return
+        val payload = JSONObject()
+            .put("type", "oauth_code")
+            .put("code", pendingOAuthCode.orEmpty())
+            .toString()
+        try {
+            replyProxy.postMessage(payload)
+            pendingOAuthCode = null
+        } catch (_: Exception) {
+            nativeOAuthReplyProxy = null
+            pendingOAuthError.enqueue()
+        }
     }
 
     private fun dispatchPendingOAuthErrorIfReady() {
@@ -1790,7 +1817,10 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (!handleAuthIntent(intent)) {
+        val authIntentHandled = handleAuthIntent(intent)
+        dispatchPendingOAuthErrorIfReady()
+        dispatchPendingOAuthCodeIfReady()
+        if (!authIntentHandled) {
             val pushUrl = intent.getStringExtra(EXTRA_PUSH_URL)
             if (!pushUrl.isNullOrBlank() && ::webView.isInitialized) {
                 openPushDestination(pushUrl)
@@ -2102,6 +2132,8 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         // Invalida retornos assíncronos antes de liberar os recursos da Activity.
         webPageReady = false
+        pendingOAuthCode = null
+        nativeOAuthReplyProxy = null
         pendingFcmTokenDelivery = false
         fcmTokenRequestInFlight = false
         pendingNativeCatalogPageRequestId = null
