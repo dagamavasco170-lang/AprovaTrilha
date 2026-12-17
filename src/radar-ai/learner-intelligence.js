@@ -3,7 +3,11 @@
  * Existing feature-specific APIs remain available; this composes them without
  * persisting additional learner data or changing their input contracts.
  */
-import { buildAdaptiveTutorState, buildTutorNextStep, selectAdaptiveQuestion } from "./adaptive-tutor.js";
+import {
+  buildAdaptiveTutorState,
+  buildTutorNextStep,
+  selectAdaptiveQuestion,
+} from "./adaptive-tutor.js";
 import { buildUnifiedLearningEngine } from "./unified-learning-engine.js";
 import { buildAdaptiveStudySessions } from "../lib/adaptive-study-plan.js";
 
