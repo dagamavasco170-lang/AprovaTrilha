@@ -40,7 +40,9 @@ async function precacheAppShell() {
 
   // The document and app root are required for recovery; icons/manifest are
   // optional and must not prevent a safe service-worker update.
-  await Promise.all(requiredShellUrls.map((url) => cachePublicAsset(cache, url)));
+  await Promise.all(
+    requiredShellUrls.map((url) => cachePublicAsset(cache, url)),
+  );
   await Promise.allSettled(
     optionalShellUrls.map((url) => cachePublicAsset(cache, url)),
   );
