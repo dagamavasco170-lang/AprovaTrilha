@@ -100,7 +100,9 @@ describe("política de cache do service worker", () => {
   });
 
   it("continua armazenando respostas públicas de assets estáticos", async () => {
-    const worker = createWorker(createResponse({ "cache-control": "public, max-age=3600" }));
+    const worker = createWorker(
+      createResponse({ "cache-control": "public, max-age=3600" }),
+    );
 
     await dispatchFetch(worker, createRequest());
 
@@ -108,7 +110,9 @@ describe("política de cache do service worker", () => {
   });
 
   it("não persiste navegações marcadas como privadas", async () => {
-    const worker = createWorker(createResponse({ "cache-control": "private, no-store" }));
+    const worker = createWorker(
+      createResponse({ "cache-control": "private, no-store" }),
+    );
 
     await dispatchFetch(worker, createRequest({ mode: "navigate" }));
 
