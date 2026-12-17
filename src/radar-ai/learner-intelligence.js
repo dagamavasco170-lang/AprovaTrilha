@@ -41,14 +41,15 @@ export function buildLearnerIntelligence({
   const nextQuestion = selectAdaptiveQuestion(adaptiveState, {
     topicKey: nextStep?.topicKey ?? null,
   });
-  const studySessions = studyPlan && typeof studyPlan === "object"
-    ? buildAdaptiveStudySessions({
-      ...studyPlan,
-      questions: studyPlan.questions ?? questions,
-      attempts: studyPlan.attempts ?? attempts,
-      learningProfile,
-    })
-    : null;
+  const studySessions =
+    studyPlan && typeof studyPlan === "object"
+      ? buildAdaptiveStudySessions({
+          ...studyPlan,
+          questions: studyPlan.questions ?? questions,
+          attempts: studyPlan.attempts ?? attempts,
+          learningProfile,
+        })
+      : null;
 
   return {
     learningProfile,
