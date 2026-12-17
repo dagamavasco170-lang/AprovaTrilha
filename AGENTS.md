@@ -41,4 +41,3 @@ A descrição de cada PR deve incluir os itens abaixo, adaptados ao escopo real:
 1. Antes de concluir ou integrar uma PR, conferir se a descrição reflete o estado final real de implementação, testes, CI, revisão e documentação.
 
 A ausência desses checklists é uma pendência de governança: corrigir a descrição antes de considerar a PR pronta para merge.
-
