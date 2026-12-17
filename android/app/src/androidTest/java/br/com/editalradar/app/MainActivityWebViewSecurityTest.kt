@@ -69,12 +69,20 @@ class MainActivityWebViewSecurityTest {
             // Do not observe the Activity's initial app load as if it came from the
             // malicious callback. Wait until that navigation has fully settled first.
             var idleSamples = 0
+            var lastStableUrl: String? = null
             val navigationDeadline = SystemClock.elapsedRealtime() + 30_000L
             while (idleSamples < 3 && SystemClock.elapsedRealtime() < navigationDeadline) {
                 scenario.onActivity {
-                    if (!webView.isLoading && webView.progress == 100) {
-                        idleSamples += 1
+                    val currentUrl = webView.url
+                    if (webView.progress == 100 && !currentUrl.isNullOrBlank()) {
+                        if (currentUrl == lastStableUrl) {
+                            idleSamples += 1
+                        } else {
+                            lastStableUrl = currentUrl
+                            idleSamples = 1
+                        }
                     } else {
+                        lastStableUrl = null
                         idleSamples = 0
                     }
                 }
