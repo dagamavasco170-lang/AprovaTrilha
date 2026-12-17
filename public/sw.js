@@ -1,4 +1,4 @@
-const CACHE_NAME = "editalradar-app-v7";
+const CACHE_NAME = "editalradar-app-v9";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,6 +6,29 @@ const APP_SHELL = [
   "./favicon.svg",
   "./pwa-icon.svg",
 ];
+
+function canCacheResponse(request, response) {
+  if (request.headers.has("authorization")) return false;
+  if (!response.ok || response.type === "opaque") return false;
+
+  const cacheControl = response.headers.get("cache-control") || "";
+  if (/(?:^|,)\s*(?:private|no-store)(?:\s*(?:=|,|$))/i.test(cacheControl)) {
+    return false;
+  }
+
+  const vary = response.headers.get("vary") || "";
+  if (vary.split(",").some((value) => value.trim() === "*")) return false;
+  return true;
+}
+
+async function cachePublicAsset(cache, url) {
+  const request = new Request(url);
+  const response = await fetch(request);
+  if (!canCacheResponse(request, response)) {
+    throw new Error("Refusing to cache a non-public app asset.");
+  }
+  await cache.put(request, response.clone());
+}
 
 async function precacheAppShell() {
   const cache = await caches.open(CACHE_NAME);
@@ -17,8 +40,12 @@ async function precacheAppShell() {
 
   // The document and app root are required for recovery; icons/manifest are
   // optional and must not prevent a safe service-worker update.
-  await Promise.all(requiredShellUrls.map((url) => cache.add(url)));
-  await Promise.allSettled(optionalShellUrls.map((url) => cache.add(url)));
+  await Promise.all(
+    requiredShellUrls.map((url) => cachePublicAsset(cache, url)),
+  );
+  await Promise.allSettled(
+    optionalShellUrls.map((url) => cachePublicAsset(cache, url)),
+  );
 
   // Include Vite's fingerprinted JS/CSS bundles so the app can boot offline
   // immediately after its first successful online visit.
@@ -39,7 +66,9 @@ async function precacheAppShell() {
   if (assetPaths.length > 0) {
     // The entry bundles are required to boot offline. Keep the current worker
     // active if any required JavaScript or CSS asset cannot be cached yet.
-    await cache.addAll([...new Set(assetPaths)]);
+    await Promise.all(
+      [...new Set(assetPaths)].map((url) => cachePublicAsset(cache, url)),
+    );
   }
 }
 
@@ -71,6 +100,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Authenticated requests must never read from or write to the shared
+  // origin cache, even when the response URL matches a previously cached asset.
+  if (request.headers.has("authorization")) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
   if (request.mode === "navigate") {
     event.respondWith(
       (async () => {
@@ -80,7 +116,7 @@ self.addEventListener("fetch", (event) => {
           // Em redes instáveis, não deixa a navegação presa indefinidamente antes do cache.
           const response = await fetch(request, { signal: controller.signal });
           const cache = await caches.open(CACHE_NAME);
-          if (response.ok) {
+          if (canCacheResponse(request, response)) {
             await cache.put(request, response.clone()).catch(() => {});
             return response;
           }
@@ -127,7 +163,7 @@ self.addEventListener("fetch", (event) => {
       const cached = await cache.match(request, { ignoreVary: true });
       if (cached) return cached;
       const response = await fetch(request);
-      if (response.ok) {
+      if (canCacheResponse(request, response)) {
         await cache.put(request, response.clone()).catch(() => {});
       }
       return response;

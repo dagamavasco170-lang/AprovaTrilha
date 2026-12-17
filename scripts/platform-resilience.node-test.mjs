@@ -1008,7 +1008,7 @@ test("Android tenta novamente automaticamente quando a conectividade validada re
 });
 
 test("PWA limita a espera de navegação e volta ao cache em redes instáveis", () => {
-  assert.match(serviceWorker, /editalradar-app-v7/);
+  assert.match(serviceWorker, /editalradar-app-v9/);
   assert.match(serviceWorker, /new AbortController\(\)/);
   assert.match(serviceWorker, /controller\.abort\(\), 4500/);
   assert.match(serviceWorker, /self\.clearTimeout\(timeoutId\)/);
@@ -1021,9 +1021,13 @@ test("PWA limita a espera de navegação e volta ao cache em redes instáveis", 
 test("falha de um recurso opcional não impede a atualização do service worker", () => {
   assert.ok(serviceWorker.includes("requiredShellUrls"));
   assert.ok(serviceWorker.includes("optionalShellUrls"));
-  assert.ok(serviceWorker.includes("Promise.allSettled(optionalShellUrls.map"));
-  assert.ok(
-    serviceWorker.includes("await cache.addAll([...new Set(assetPaths)])"),
+  assert.match(
+    serviceWorker,
+    /Promise\.allSettled\([\s\S]*?optionalShellUrls\.map\(\(url\) => cachePublicAsset\(cache, url\)\)/,
+  );
+  assert.match(
+    serviceWorker,
+    /\[\.\.\.new Set\(assetPaths\)\]\.map\(\(url\) => cachePublicAsset\(cache, url\)\)/,
   );
   assert.ok(serviceWorker.includes("Keep the current worker"));
 });
@@ -1050,7 +1054,7 @@ test("recursos estáticos pré-armazenados funcionam com cabeçalhos Origin dife
   assert.ok(
     serviceWorker.includes("cache.match(request, { ignoreVary: true })"),
   );
-  assert.ok(serviceWorker.includes('CACHE_NAME = "editalradar-app-v7"'));
+  assert.ok(serviceWorker.includes('CACHE_NAME = "editalradar-app-v9"'));
 });
 
 test("Android apresenta mensagens claras sem expor detalhes internos", () => {
