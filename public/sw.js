@@ -1,4 +1,4 @@
-const CACHE_NAME = "editalradar-app-v7";
+const CACHE_NAME = "editalradar-app-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,6 +6,20 @@ const APP_SHELL = [
   "./favicon.svg",
   "./pwa-icon.svg",
 ];
+
+function canCacheResponse(request, response) {
+  if (request.headers.has("authorization")) return false;
+  if (!response.ok || response.type === "opaque") return false;
+
+  const cacheControl = response.headers.get("cache-control") || "";
+  if (/(?:^|,)\\s*(?:private|no-store|no-cache)(?:\\s*(?:=|,|$))/i.test(cacheControl)) {
+    return false;
+  }
+
+  const vary = response.headers.get("vary") || "";
+  if (vary.split(",").some((value) => value.trim() === "*")) return false;
+  return true;
+}
 
 async function precacheAppShell() {
   const cache = await caches.open(CACHE_NAME);
@@ -29,7 +43,7 @@ async function precacheAppShell() {
   const markup = await indexResponse.text();
   const assetPaths = [
     ...markup.matchAll(
-      /(?:src|href)\s*=\s*["']([^"']+\.(?:m?js|css)(?:\?[^"']*)?)["']/gi,
+      /(?:src|href)\\s*=\\s*["']([^"']+\\.(?:m?js|css)(?:\\?[^"']*)?)["']/gi,
     ),
   ]
     .map((match) => new URL(match[1], self.registration.scope))
@@ -71,6 +85,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Authenticated requests must never read from or write to the shared
+  // origin cache, even when the response URL matches a previously cached asset.
+  if (request.headers.has("authorization")) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
   if (request.mode === "navigate") {
     event.respondWith(
       (async () => {
@@ -80,7 +101,7 @@ self.addEventListener("fetch", (event) => {
           // Em redes instáveis, não deixa a navegação presa indefinidamente antes do cache.
           const response = await fetch(request, { signal: controller.signal });
           const cache = await caches.open(CACHE_NAME);
-          if (response.ok) {
+          if (canCacheResponse(request, response)) {
             await cache.put(request, response.clone()).catch(() => {});
             return response;
           }
@@ -127,7 +148,7 @@ self.addEventListener("fetch", (event) => {
       const cached = await cache.match(request, { ignoreVary: true });
       if (cached) return cached;
       const response = await fetch(request);
-      if (response.ok) {
+      if (canCacheResponse(request, response)) {
         await cache.put(request, response.clone()).catch(() => {});
       }
       return response;
