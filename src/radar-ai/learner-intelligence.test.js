@@ -49,4 +49,37 @@ describe("unified learner intelligence", () => {
     expect(result.nextQuestion).toBeNull();
     expect(result.studySessions).toBeNull();
   });
+  it("includes catalog topics without attempts as diagnostic opportunities", () => {
+    const result = buildLearnerIntelligence({
+      questions: [
+        {
+          id: "q-cold-start",
+          subject: "Direito Constitucional",
+          topicKey: "controle-de-constitucionalidade",
+          options: ["A", "B"],
+          answerIndex: 0,
+        },
+      ],
+      attempts: [],
+      now: new Date("2026-11-10T00:00:00Z"),
+    });
+
+    expect(result.learningProfile.topics[0]).toMatchObject({
+      topicKey: "controle-de-constitucionalidade",
+      totalAttempts: 0,
+      weightedAccuracy: null,
+      mastery: "insufficient-data",
+      confidence: "low",
+      availableQuestions: 1,
+    });
+    expect(result.recommendations[0]).toMatchObject({
+      action: "diagnostic-practice",
+      coldStart: true,
+      actionable: true,
+      availableQuestions: 1,
+    });
+    expect(result.nextStep.topicKey).toBe("controle-de-constitucionalidade");
+    expect(result.nextQuestion.id).toBe("q-cold-start");
+  });
+
 });
