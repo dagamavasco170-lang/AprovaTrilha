@@ -136,6 +136,23 @@ class NativeSessionStorageTest {
             assertFalse(sessionKeyStore().containsAlias(KEY_ALIAS))
         }
 
+    @Test
+    fun supabaseSessionManagerRestoresSessionAfterStorageManagerRecreation() =
+        runBlocking {
+            val session =
+                UserSession(
+                    accessToken = "restored-access-token",
+                    refreshToken = "restored-refresh-token",
+                    expiresIn = 3600L,
+                    tokenType = "Bearer",
+                )
+            NativeSupabaseSessionManager(storage).saveSession(session)
+
+            val recreatedManager = NativeSupabaseSessionManager(NativeSessionStorage(context))
+
+            assertEquals(session, recreatedManager.loadSession())
+        }
+
     private fun sessionPreferences() = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
     private fun sessionKeyStore() = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
