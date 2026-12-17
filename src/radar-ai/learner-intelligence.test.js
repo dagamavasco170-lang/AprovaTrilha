@@ -30,58 +30,63 @@ describe("unified learner intelligence", () => {
   it(
     "uses one canonical mastery profile for adaptive selection and next steps",
     () => {
-    const result = buildLearnerIntelligence({
-      questions,
-      attempts: [
-        ...attempts(
-          "legalidade",
-          [false, false, false, false, false, false],
-          "Direito Administrativo",
-        ),
-        ...attempts(
-          "crase",
-          [true, true, true, true, true, true],
-          "Português",
-        ),
-      ],
-      now: new Date("2026-11-10T00:00:00Z"),
-    });
+      const result = buildLearnerIntelligence({
+        questions,
+        attempts: [
+          ...attempts(
+            "legalidade",
+            [false, false, false, false, false, false],
+            "Direito Administrativo",
+          ),
+          ...attempts(
+            "crase",
+            [true, true, true, true, true, true],
+            "Português",
+          ),
+        ],
+        now: new Date("2026-11-10T00:00:00Z"),
+      });
 
-    const weak = result.learningProfile.topics.find(
-      (topic) => topic.topicKey === "legalidade",
-    );
-    const adaptive = result.adaptiveState.topicMap.legalidade;
-    expect(weak.mastery).toBe("needs-review");
-    expect(adaptive.mastery).toBe(weak.mastery);
-    expect(adaptive.accuracy).toBe(weak.weightedAccuracy);
-    expect(result.nextStep.topicKey).toBe("legalidade");
-    expect(result.nextQuestion.id).toBe("q-weak");
-  });
+      const weak = result.learningProfile.topics.find(
+        (topic) => topic.topicKey === "legalidade",
+      );
+      const adaptive = result.adaptiveState.topicMap.legalidade;
+      expect(weak.mastery).toBe("needs-review");
+      expect(adaptive.mastery).toBe(weak.mastery);
+      expect(adaptive.accuracy).toBe(weak.weightedAccuracy);
+      expect(result.nextStep.topicKey).toBe("legalidade");
+      expect(result.nextQuestion.id).toBe("q-weak");
+    },
+  );
 
   it(
     "keeps sparse evidence uncertain and produces an optional study plan",
     () => {
-    const result = buildLearnerIntelligence({
-      questions,
-      attempts: attempts(
-        "legalidade",
-        [true, false],
-        "Direito Administrativo",
-      ),
-      now: new Date("2026-11-10T00:00:00Z"),
-      studyPlan: {
-        subjects: ["Direito Administrativo", "Português"],
-        hours: 2,
-        days: ["Seg"],
-      },
-    });
+      const result = buildLearnerIntelligence({
+        questions,
+        attempts: attempts(
+          "legalidade",
+          [true, false],
+          "Direito Administrativo",
+        ),
+        now: new Date("2026-11-10T00:00:00Z"),
+        studyPlan: {
+          subjects: ["Direito Administrativo", "Português"],
+          hours: 2,
+          days: ["Seg"],
+        },
+      });
 
-    expect(result.learningProfile.topics[0].mastery).toBe("insufficient-data");
-    expect(result.learningProfile.topics[0].confidence).toBe("low");
-    expect(
-      result.studySessions.reduce((sum, session) => sum + session.minutes, 0),
-    ).toBe(120);
-  });
+      expect(result.learningProfile.topics[0].mastery).toBe("insufficient-data");
+      expect(result.learningProfile.topics[0].confidence).toBe("low");
+      expect(
+        result.studySessions.reduce(
+          (sum, session) => sum + session.minutes,
+          0,
+        ),
+      ).toBe(120);
+    },
+  );
 
   it("returns no recommendation when the question bank has no topics", () => {
     const result = buildLearnerIntelligence();
@@ -93,35 +98,36 @@ describe("unified learner intelligence", () => {
   it(
     "includes catalog topics without attempts as diagnostic opportunities",
     () => {
-    const result = buildLearnerIntelligence({
-      questions: [
-        {
-          id: "q-cold-start",
-          subject: "Direito Constitucional",
-          topicKey: "controle-de-constitucionalidade",
-          options: ["A", "B"],
-          answerIndex: 0,
-        },
-      ],
-      attempts: [],
-      now: new Date("2026-11-10T00:00:00Z"),
-    });
+      const result = buildLearnerIntelligence({
+        questions: [
+          {
+            id: "q-cold-start",
+            subject: "Direito Constitucional",
+            topicKey: "controle-de-constitucionalidade",
+            options: ["A", "B"],
+            answerIndex: 0,
+          },
+        ],
+        attempts: [],
+        now: new Date("2026-11-10T00:00:00Z"),
+      });
 
-    expect(result.learningProfile.topics[0]).toMatchObject({
-      topicKey: "controle-de-constitucionalidade",
-      totalAttempts: 0,
-      weightedAccuracy: null,
-      mastery: "insufficient-data",
-      confidence: "low",
-      availableQuestions: 1,
-    });
-    expect(result.recommendations[0]).toMatchObject({
-      action: "diagnostic-practice",
-      coldStart: true,
-      actionable: true,
-      availableQuestions: 1,
-    });
-    expect(result.nextStep.topicKey).toBe("controle-de-constitucionalidade");
-    expect(result.nextQuestion.id).toBe("q-cold-start");
-  });
+      expect(result.learningProfile.topics[0]).toMatchObject({
+        topicKey: "controle-de-constitucionalidade",
+        totalAttempts: 0,
+        weightedAccuracy: null,
+        mastery: "insufficient-data",
+        confidence: "low",
+        availableQuestions: 1,
+      });
+      expect(result.recommendations[0]).toMatchObject({
+        action: "diagnostic-practice",
+        coldStart: true,
+        actionable: true,
+        availableQuestions: 1,
+      });
+      expect(result.nextStep.topicKey).toBe("controle-de-constitucionalidade");
+      expect(result.nextQuestion.id).toBe("q-cold-start");
+    },
+  );
 });
