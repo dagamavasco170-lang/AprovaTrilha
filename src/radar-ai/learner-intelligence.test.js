@@ -27,7 +27,9 @@ const attempts = (topicKey, correct, subject) =>
   }));
 
 describe("unified learner intelligence", () => {
-  it("uses one canonical mastery profile for adaptive selection and next steps", () => {
+  it(
+    "uses one canonical mastery profile for adaptive selection and next steps",
+    () => {
     const result = buildLearnerIntelligence({
       questions,
       attempts: [
@@ -56,7 +58,9 @@ describe("unified learner intelligence", () => {
     expect(result.nextQuestion.id).toBe("q-weak");
   });
 
-  it("keeps sparse evidence uncertain and produces an optional study plan", () => {
+  it(
+    "keeps sparse evidence uncertain and produces an optional study plan",
+    () => {
     const result = buildLearnerIntelligence({
       questions,
       attempts: attempts(
@@ -86,7 +90,9 @@ describe("unified learner intelligence", () => {
     expect(result.studySessions).toBeNull();
   });
 
-  it("includes catalog topics without attempts as diagnostic opportunities", () => {
+  it(
+    "includes catalog topics without attempts as diagnostic opportunities",
+    () => {
     const result = buildLearnerIntelligence({
       questions: [
         {
