@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import vm from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 
 const serviceWorkerSource = readFileSync(
-  new URL("../../public/sw.js", import.meta.url),
+  resolve(process.cwd(), "public/sw.js"),
   "utf8",
 );
 
