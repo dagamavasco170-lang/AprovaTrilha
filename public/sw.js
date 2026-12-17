@@ -1,4 +1,4 @@
-const CACHE_NAME = "editalradar-app-v8";
+const CACHE_NAME = "editalradar-app-v9";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -12,13 +12,22 @@ function canCacheResponse(request, response) {
   if (!response.ok || response.type === "opaque") return false;
 
   const cacheControl = response.headers.get("cache-control") || "";
-  if (/(?:^|,)\s*(?:private|no-store|no-cache)(?:\s*(?:=|,|$))/i.test(cacheControl)) {
+  if (/(?:^|,)\s*(?:private|no-store)(?:\s*(?:=|,|$))/i.test(cacheControl)) {
     return false;
   }
 
   const vary = response.headers.get("vary") || "";
   if (vary.split(",").some((value) => value.trim() === "*")) return false;
   return true;
+}
+
+async function cachePublicAsset(cache, url) {
+  const request = new Request(url);
+  const response = await fetch(request);
+  if (!canCacheResponse(request, response)) {
+    throw new Error("Refusing to cache a non-public app asset.");
+  }
+  await cache.put(request, response.clone());
 }
 
 async function precacheAppShell() {
@@ -31,8 +40,10 @@ async function precacheAppShell() {
 
   // The document and app root are required for recovery; icons/manifest are
   // optional and must not prevent a safe service-worker update.
-  await Promise.all(requiredShellUrls.map((url) => cache.add(url)));
-  await Promise.allSettled(optionalShellUrls.map((url) => cache.add(url)));
+  await Promise.all(requiredShellUrls.map((url) => cachePublicAsset(cache, url)));
+  await Promise.allSettled(
+    optionalShellUrls.map((url) => cachePublicAsset(cache, url)),
+  );
 
   // Include Vite's fingerprinted JS/CSS bundles so the app can boot offline
   // immediately after its first successful online visit.
@@ -53,7 +64,9 @@ async function precacheAppShell() {
   if (assetPaths.length > 0) {
     // The entry bundles are required to boot offline. Keep the current worker
     // active if any required JavaScript or CSS asset cannot be cached yet.
-    await cache.addAll([...new Set(assetPaths)]);
+    await Promise.all(
+      [...new Set(assetPaths)].map((url) => cachePublicAsset(cache, url)),
+    );
   }
 }
 
