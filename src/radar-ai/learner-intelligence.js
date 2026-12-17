@@ -3,7 +3,12 @@
  * Existing feature-specific APIs remain available; this composes them without
  * persisting additional learner data or changing their input contracts.
  */
-import { buildAdaptiveTutorState, buildTutorNextStep, selectAdaptiveQuestion } from "./adaptive-tutor.js";
+import {
+  buildAdaptiveTutorState,
+  buildTutorNextStep,
+  selectAdaptiveQuestion,
+} from "./adaptive-tutor.js";
+import { buildUnifiedLearningEngine } from "./unified-learning-engine.js";
 import { buildAdaptiveStudySessions } from "../lib/adaptive-study-plan.js";
 
 export function buildLearnerIntelligence({
@@ -13,20 +18,38 @@ export function buildLearnerIntelligence({
   topicWeights = {},
   studyPlan = null,
 } = {}) {
-  const adaptiveState = buildAdaptiveTutorState({ questions, attempts, now, topicWeights });
-  const learningProfile = adaptiveState.learningProfile;
+  const unified = buildUnifiedLearningEngine({
+    questions,
+    attempts,
+    now,
+    topicImportance: topicWeights,
+  });
+  const learningProfile = {
+    topics: unified.topics,
+    recommendations: unified.recommendations,
+    rejectedAttempts: unified.rejectedAttempts,
+    limitations: unified.limitations,
+  };
+  const adaptiveState = buildAdaptiveTutorState({
+    questions,
+    attempts,
+    now,
+    topicWeights,
+    learningProfile,
+  });
   const nextStep = buildTutorNextStep(adaptiveState);
   const nextQuestion = selectAdaptiveQuestion(adaptiveState, {
     topicKey: nextStep?.topicKey ?? null,
   });
-  const studySessions = studyPlan && typeof studyPlan === "object"
-    ? buildAdaptiveStudySessions({
-      ...studyPlan,
-      questions: studyPlan.questions ?? questions,
-      attempts: studyPlan.attempts ?? attempts,
-      learningProfile,
-    })
-    : null;
+  const studySessions =
+    studyPlan && typeof studyPlan === "object"
+      ? buildAdaptiveStudySessions({
+          ...studyPlan,
+          questions: studyPlan.questions ?? questions,
+          attempts: studyPlan.attempts ?? attempts,
+          learningProfile,
+        })
+      : null;
 
   return {
     learningProfile,
