@@ -1,3 +1,4 @@
+- [2026-12-17] [Governança/qualidade] AGENTS.md - normaliza a lista ordenada do checklist para o formato Markdown exigido pelo Prettier após reprovação do CI.
 - [2026-12-17] [Governança/PRs] AGENTS.md - torna obrigatórios checklists verificáveis nas descrições de todas as PRs novas e retomadas, com itens gerais, específicos por camada e critérios de conclusão baseados em evidências.
 - [2026-12-17] [Android/testes de sessão] android/app/src/androidTest/java/br/com/editalradar/app/NativeSessionStorageTest.kt - comprova restauração Auth-kt após recriar o SessionManager e NativeSessionStorage, simulando a reabertura do processo sem depender de credenciais ou rede.
 - [2026-12-17] [Radar AI/aprendizagem] src/radar-ai/learner-intelligence.js, src/radar-ai/learner-intelligence.test.js - conecta o ponto de entrada do aluno ao motor unificado e inclui assuntos sem histórico como oportunidades diagnósticas, sem inventar acurácia ou domínio.
