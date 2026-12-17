@@ -49,6 +49,7 @@ describe("unified learner intelligence", () => {
     expect(result.nextQuestion).toBeNull();
     expect(result.studySessions).toBeNull();
   });
+
   it("includes catalog topics without attempts as diagnostic opportunities", () => {
     const result = buildLearnerIntelligence({
       questions: [
@@ -81,5 +82,4 @@ describe("unified learner intelligence", () => {
     expect(result.nextStep.topicKey).toBe("controle-de-constitucionalidade");
     expect(result.nextQuestion.id).toBe("q-cold-start");
   });
-
 });
