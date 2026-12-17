@@ -2,12 +2,14 @@ package br.com.editalradar.app
 
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -57,12 +59,36 @@ class MainActivityWebViewSecurityTest {
     fun oauthCallbackWithUserInfoIsRejectedWithoutStartingWebViewNavigation() {
         val navigationStarted = java.util.concurrent.CountDownLatch(1)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var webView: WebView
             scenario.onActivity { activity ->
                 val webViewField = MainActivity::class.java.getDeclaredField("webView")
                 webViewField.isAccessible = true
-                val webView = webViewField.get(activity) as WebView
+                webView = webViewField.get(activity) as WebView
+            }
+
+            // Do not observe the Activity's initial app load as if it came from the
+            // malicious callback. Wait until that navigation has fully settled first.
+            var idleSamples = 0
+            val navigationDeadline = SystemClock.elapsedRealtime() + 30_000L
+            while (idleSamples < 3 && SystemClock.elapsedRealtime() < navigationDeadline) {
+                scenario.onActivity {
+                    if (!webView.isLoading && webView.progress == 100) {
+                        idleSamples += 1
+                    } else {
+                        idleSamples = 0
+                    }
+                }
+                if (idleSamples < 3) {
+                    SystemClock.sleep(100)
+                }
+            }
+            assertTrue(
+                "The initial WebView navigation must finish before observing the callback",
+                idleSamples >= 3,
+            )
+
+            scenario.onActivity { activity ->
                 val initialUrl = webView.url
-                webView.stopLoading()
                 webView.webViewClient =
                     object : WebViewClient() {
                         override fun onPageStarted(
@@ -95,7 +121,7 @@ class MainActivityWebViewSecurityTest {
 
             assertFalse(
                 "An untrusted callback must not start WebView navigation",
-                navigationStarted.await(500, java.util.concurrent.TimeUnit.MILLISECONDS),
+                navigationStarted.await(1, java.util.concurrent.TimeUnit.SECONDS),
             )
         }
     }
