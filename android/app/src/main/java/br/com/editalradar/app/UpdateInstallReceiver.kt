@@ -5,8 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
-import android.util.Log
 import android.widget.Toast
+
+import br.com.editalradar.app.SafeLogger
 
 class UpdateInstallReceiver : BroadcastReceiver() {
     companion object {
@@ -99,7 +100,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                     .putString(PENDING_FAILURE_OTHER_PACKAGE_KEY, otherPackage)
                     .apply()
 
-                Log.w(
+                SafeLogger.w(
                     "EditalRadarInstaller",
                     "Install failed: status=$installStatus; statusMessage=$statusMessage; otherPackage=$otherPackage"
                 )
