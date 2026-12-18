@@ -18,6 +18,7 @@ class MainActivityRouteRestorationTest {
                     MainActivity::class.java.getDeclaredField("nativeSelectedRoute").apply {
                         isAccessible = true
                     }
+
                 @Suppress("UNCHECKED_CAST")
                 val selectedRoute = routeField.get(activity) as MutableState<String>
                 selectedRoute.value = NativeAppDestination.ACCOUNT.route
@@ -45,13 +46,15 @@ class MainActivityRouteRestorationTest {
                 assertEquals(NativeAppDestination.ACCOUNT.route, selectedRoute.value)
                 assertEquals(View.VISIBLE, accountView.visibility)
 
-                MainActivity::class.java.getDeclaredMethod(
+                val handleBridgeMessage = MainActivity::class.java.getDeclaredMethod(
                     "handleNativeBridgeMessage",
                     String::class.java,
-                ).apply {
-                    isAccessible = true
-                    invoke(activity, """{"action":"navigation_state","page":"concursos"}""")
-                }
+                )
+                handleBridgeMessage.isAccessible = true
+                handleBridgeMessage.invoke(
+                    activity,
+                    """{"action":"navigation_state","page":"concursos"}""",
+                )
 
                 assertEquals(NativeAppDestination.ACCOUNT.route, selectedRoute.value)
                 assertEquals(View.VISIBLE, accountView.visibility)
