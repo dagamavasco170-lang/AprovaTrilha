@@ -16,6 +16,7 @@ const [
   androidWorkflow,
   appUpdate,
   updateReceiver,
+  nativeYouTubePlayerActivity,
   androidManifest,
   nativeBridge,
   app,
@@ -32,6 +33,9 @@ const [
   ),
   readProjectFile(
     "../android/app/src/main/java/br/com/editalradar/app/UpdateInstallReceiver.kt",
+  ),
+  readProjectFile(
+    "../android/app/src/main/java/br/com/editalradar/app/study/NativeYouTubePlayerActivity.kt",
   ),
   readProjectFile("../android/app/src/main/AndroidManifest.xml"),
   readProjectFile("../src/lib/android-bridge.js"),
@@ -1293,6 +1297,8 @@ test("atualizador valida pacote e versão antes de delegar assinatura ao Android
   assert.ok(updateReceiver.includes("userMessageForStatus"));
   assert.ok(updateReceiver.includes("SafeLogger.w("));
   assert.ok(!updateReceiver.includes("Log."));
+  assert.ok(nativeYouTubePlayerActivity.includes("SafeLogger."));
+  assert.ok(!nativeYouTubePlayerActivity.includes("Log."));
   assert.ok(android.includes("showPendingInstallFailureIfAny"));
   assert.ok(android.includes("Copiar detalhes"));
   assert.ok(android.includes("Mensagem do Android"));
