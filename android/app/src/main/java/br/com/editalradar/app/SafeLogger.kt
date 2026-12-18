@@ -19,6 +19,13 @@ internal object SafeLogger {
             "(?i)([?&](?:access_token|refresh_token|id_token|token|code|state|api_key|key|password)=)[^&#\\s]+",
         )
 
+    fun i(
+        tag: String,
+        message: String,
+    ) {
+        Log.i(tag.take(23), sanitize(message))
+    }
+
     fun w(
         tag: String,
         message: String,
