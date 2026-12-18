@@ -46,10 +46,11 @@ class MainActivityRouteRestorationTest {
                 assertEquals(NativeAppDestination.ACCOUNT.route, selectedRoute.value)
                 assertEquals(View.VISIBLE, accountView.visibility)
 
-                val handleBridgeMessage = MainActivity::class.java.getDeclaredMethod(
-                    "handleNativeBridgeMessage",
-                    String::class.java,
-                )
+                val handleBridgeMessage =
+                    MainActivity::class.java.getDeclaredMethod(
+                        "handleNativeBridgeMessage",
+                        String::class.java,
+                    )
                 handleBridgeMessage.isAccessible = true
                 handleBridgeMessage.invoke(
                     activity,
