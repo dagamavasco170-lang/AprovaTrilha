@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -111,6 +112,7 @@ internal fun NativeEmailPasswordAuthScreen(
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var isSignUp by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
@@ -261,7 +263,16 @@ internal fun NativeEmailPasswordAuthScreen(
                     enabled = !isLoading && !googleLoading,
                     label = { Text("Senha") },
                     singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                    trailingIcon = {
+                        TextButton(
+                            onClick = { passwordVisible = !passwordVisible },
+                            enabled = !isLoading && !googleLoading,
+                        ) {
+                            Text(if (passwordVisible) "Ocultar" else "Mostrar")
+                        }
+                    },
+                    visualTransformation =
+                        if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
                 if (errorMessage.isNotBlank()) {
