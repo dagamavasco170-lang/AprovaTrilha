@@ -39,6 +39,7 @@ class NativeHeaderAccessibilityTest {
 
         assertEquals(1, retryCount)
     }
+
     @Test
     fun passwordVisibilityToggleCanBeShownAndHidden() {
         val authClient = createSupabaseClient("https://example.supabase.co", "test-anon-key") {}
@@ -55,5 +56,4 @@ class NativeHeaderAccessibilityTest {
         composeRule.onNodeWithText("Ocultar").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Mostrar").assertIsDisplayed()
     }
-
 }
