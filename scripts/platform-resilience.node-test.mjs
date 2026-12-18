@@ -437,7 +437,8 @@ test("Android registra falhas da WebView com detalhes sanitizados apenas em buil
   assert.ok(android.includes("[redacted-token]"));
   assert.ok(android.includes('"JavaScript error"'));
   assert.ok(android.includes("Resource load error"));
-  assert.ok(android.includes('Log.w("EditalRadarWebView", "HTTP'));
+  assert.ok(android.includes('SafeLogger.w("EditalRadarWebView", "HTTP'));
+  assert.ok(!android.includes('Log.w("EditalRadarWebView", "HTTP'));
   assert.ok(androidSmokeScript.includes("EditalRadarWebView:W"));
 });
 
