@@ -9,28 +9,32 @@ on:
       - .github/workflows/temporary-format-compose-roadmap.yml
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   format:
     if: github.event.pull_request.head.ref == 'docs/android-compose-complete-roadmap' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout PR head
+      - name: Checkout PR branch
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: true
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
           node-version: 22
       - name: Format roadmap with the CI-pinned Prettier version
         run: npx --yes prettier@3.5.3 --write ANDROID_COMPOSE_MIGRATION.md
-      - name: Upload formatted roadmap
-        uses: actions/upload-artifact@v4
-        with:
-          name: formatted-compose-roadmap
-          path: ANDROID_COMPOSE_MIGRATION.md
-          if-no-files-found: error
-          retention-days: 1
+      - name: Commit formatted roadmap to the same PR branch
+        run: |
+          if git diff --quiet -- ANDROID_COMPOSE_MIGRATION.md; then
+            echo "Roadmap already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ANDROID_COMPOSE_MIGRATION.md
+          git commit -m "style(docs): format Compose migration roadmap"
+          git push origin "HEAD:refs/heads/${{ github.event.pull_request.head.ref }}"
