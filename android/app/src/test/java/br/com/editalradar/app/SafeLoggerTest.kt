@@ -9,7 +9,7 @@ class SafeLoggerTest {
     @Test
     fun redactsBearerTokensAndJwtValues() {
         val message =
-            "Authorization: Bearer abc.def.ghi " +
+            "Bearer abc.def.ghi " +
                 "session=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturevalue"
 
         val sanitized = SafeLogger.sanitize(message)
