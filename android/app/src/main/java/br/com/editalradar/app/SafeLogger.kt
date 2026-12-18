@@ -46,14 +46,13 @@ internal object SafeLogger {
     }
 
     internal fun sanitize(message: String): String =
-        message.replace(bearerToken, "Bearer [REDACTED]")
+        message
+            .replace(bearerToken, "Bearer [REDACTED]")
             .replace(jwt, "[REDACTED_JWT]")
             .replace(email, "[REDACTED_EMAIL]")
             .replace(sensitiveAssignment) { match ->
                 "${match.groupValues[1]}=[REDACTED]"
-            }
-            .replace(sensitiveQuery) { match ->
+            }.replace(sensitiveQuery) { match ->
                 "${match.groupValues[1]}[REDACTED]"
-            }
-            .take(500)
+            }.take(500)
 }
