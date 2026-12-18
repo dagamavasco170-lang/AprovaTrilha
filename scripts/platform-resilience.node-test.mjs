@@ -1291,7 +1291,8 @@ test("atualizador valida pacote e versão antes de delegar assinatura ao Android
   assert.ok(updateReceiver.includes("EXTRA_STATUS_MESSAGE"));
   assert.ok(updateReceiver.includes("PENDING_FAILURE_STATUS_KEY"));
   assert.ok(updateReceiver.includes("userMessageForStatus"));
-  assert.ok(updateReceiver.includes("Log.w("));
+  assert.ok(updateReceiver.includes("SafeLogger.w("));
+  assert.doesNotMatch(updateReceiver, /\\bLog\\.[iwe]\\(/);
   assert.ok(android.includes("showPendingInstallFailureIfAny"));
   assert.ok(android.includes("Copiar detalhes"));
   assert.ok(android.includes("Mensagem do Android"));
