@@ -27,22 +27,20 @@ A migração não autoriza:
 
 Inventário inicial baseado nas funcionalidades documentadas no README e nos módulos encontrados em src/, public/ e android/. Reavaliar sempre que o PWA ganhar uma funcionalidade de usuário final.
 
-| Domínio             | Funcionalidades a cobrir                                                                    | Destino                        |
-| ------------------- | ------------------------------------------------------------------------------------------- | ------------------------------ |
-| Radar/catálogo      | catálogo, busca, filtros, ordenação, status, paginação, atualização e estados vazios        | Compose                        |
-| Detalhes            | órgão, banca, cargos, vagas, remuneração, inscrições, cronograma, situação, fontes e anexos | Compose                        |
-| Fontes oficiais     | HTTPS/domínio, proveniência, integridade/hash, atribuição/licença e abertura de PDF/página  | Compose + Custom Tabs/PDF      |
-| Comparador          | selecionar até três oportunidades e comparar campos equivalentes                            | Compose                        |
-| Favoritos           | adicionar/remover, listar, sincronizar por conta e operar offline com estado explícito      | Compose                        |
-| Notificações        | central, histórico, não lidas, leitura, limpeza, preferências, permissões e deep links      | Compose + FCM                  |
-| Conta               | cadastro, login, OAuth Google, sessão, logout, recuperação se suportada e sincronização     | Compose                        |
-| Planejamento        | plano semanal, carga horária, dias, sessões, conclusão e foco no concurso                   | Compose                        |
-| Questões/simulados  | banco autoral, disciplinas, seleção, resolução, correção, explicações, progresso e retomada | Compose                        |
-| Tutor/Radar AI      | contexto de estudo, explicações, recomendações adaptativas e recuperação de aprendizagem    | Compose + contratos existentes |
-| Videoaulas          | catálogo, reprodução, retomada, acessibilidade e indisponibilidade                          | Compose + player               |
-| Perfil/preferências | tema, notificações, conta, cache e sincronização suportados                                 | Compose                        |
-| Atualização         | verificação, download, progresso, falha, instalação e assinatura                            | APIs Android + Compose         |
-| Administração       | importação oficial, revisão, gestão, relatórios e operações privilegiadas                   | PWA por padrão                 |
+- **Radar/catálogo — Compose:** catálogo, busca, filtros, ordenação, status, paginação, atualização e estados vazios.
+- **Detalhes — Compose:** órgão, banca, cargos, vagas, remuneração, inscrições, cronograma, situação, fontes e anexos.
+- **Fontes oficiais — Compose + Custom Tabs/PDF:** HTTPS/domínio, proveniência, integridade/hash, atribuição/licença e abertura de PDF/página.
+- **Comparador — Compose:** selecionar até três oportunidades e comparar campos equivalentes.
+- **Favoritos — Compose:** adicionar/remover, listar, sincronizar por conta e operar offline com estado explícito.
+- **Notificações — Compose + FCM:** central, histórico, não lidas, leitura, limpeza, preferências, permissões e deep links.
+- **Conta — Compose:** cadastro, login, OAuth Google, sessão, logout, recuperação se suportada e sincronização.
+- **Planejamento — Compose:** plano semanal, carga horária, dias, sessões, conclusão e foco no concurso.
+- **Questões/simulados — Compose:** banco autoral, disciplinas, seleção, resolução, correção, explicações, progresso e retomada.
+- **Tutor/Radar AI — Compose + contratos existentes:** contexto de estudo, explicações, recomendações adaptativas e recuperação de aprendizagem.
+- **Videoaulas — Compose + player:** catálogo, reprodução, retomada, acessibilidade e indisponibilidade.
+- **Perfil/preferências — Compose:** tema, notificações, conta, cache e sincronização suportados.
+- **Atualização — APIs Android + Compose:** verificação, download, progresso, falha, instalação e assinatura.
+- **Administração — PWA por padrão:** importação oficial, revisão, gestão, relatórios e operações privilegiadas.
 
 Não inferir disponibilidade de recuperação de senha, edição de perfil, exportações ou ações sem contrato funcional no produto/backend. Não criar botões que simulem sucesso.
 
