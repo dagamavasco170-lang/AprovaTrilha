@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import br.com.editalradar.app.SafeLogger
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -27,6 +26,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import br.com.editalradar.app.SafeLogger
 import br.com.editalradar.app.YouTubeEmbedNavigationPolicy
 
 private const val PLAYER_LOG_TAG = "EditalRadarYouTube"
