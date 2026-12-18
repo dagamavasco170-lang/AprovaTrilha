@@ -8,7 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.util.Log
+import br.com.editalradar.app.SafeLogger
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -89,7 +89,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                 .filter(String::isNotBlank)
                 .joinToString(" • ")
         if (youtubeEmbedUrl(videoId) == null) {
-            Log.w(PLAYER_LOG_TAG, "Rejected invalid YouTube video identifier")
+            SafeLogger.w(PLAYER_LOG_TAG, "Rejected invalid YouTube video identifier")
             finish()
             return
         }
@@ -282,7 +282,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                     url: String,
                 ) {
                     super.onPageFinished(view, url)
-                    Log.i(PLAYER_LOG_TAG, "YouTube embed page finished: video=$videoId")
+                    SafeLogger.i(PLAYER_LOG_TAG, "YouTube embed page finished: video=$videoId")
                     view.evaluateJavascript(
                         "(function(){var t=(document.body&&document.body.innerText||'').toLowerCase();" +
                             "return t.includes('sign in to confirm')&&t.includes('not a bot');})()",
@@ -315,7 +315,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                 ) {
                     super.onReceivedError(view, request, error)
                     if (request.isForMainFrame && playerWebView === view) {
-                        Log.w(
+                        SafeLogger.w(
                             PLAYER_LOG_TAG,
                             "YouTube main-frame load failed: code=${error.errorCode}",
                         )
@@ -356,7 +356,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                     if (controller.show(view, callback)) {
                         fullscreenController = controller
                         isFullscreen = true
-                        Log.i(PLAYER_LOG_TAG, "YouTube entered native fullscreen")
+                        SafeLogger.i(PLAYER_LOG_TAG, "YouTube entered native fullscreen")
                     }
                 }
 
@@ -364,11 +364,11 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                     fullscreenController?.hide()
                     fullscreenController = null
                     isFullscreen = false
-                    Log.i(PLAYER_LOG_TAG, "YouTube exited native fullscreen")
+                    SafeLogger.i(PLAYER_LOG_TAG, "YouTube exited native fullscreen")
                 }
 
                 override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
-                    Log.w(
+                    SafeLogger.w(
                         PLAYER_LOG_TAG,
                         "YouTube console message: level=${consoleMessage.messageLevel()} line=${consoleMessage.lineNumber()}",
                     )
@@ -423,7 +423,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
                 normalizedHost.endsWith(".googlevideo.com")
         if ((!isMainFrame && !isPlayerHost) || playerWebView !== view) return
 
-        Log.w(
+        SafeLogger.w(
             PLAYER_LOG_TAG,
             "YouTube resource HTTP failure: host=$normalizedHost status=$statusCode",
         )
@@ -440,7 +440,7 @@ class NativeYouTubePlayerActivity : ComponentActivity() {
     internal fun handleRendererGone(view: WebView) {
         if (playerWebView !== view) return
 
-        Log.e(PLAYER_LOG_TAG, "YouTube WebView renderer process terminated")
+        SafeLogger.e(PLAYER_LOG_TAG, "YouTube WebView renderer process terminated")
         mainHandler.removeCallbacksAndMessages(null)
         fullscreenController?.dispose()
         fullscreenController = null
