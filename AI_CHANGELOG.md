@@ -1,3 +1,4 @@
+- [2026-12-17] [Android/segurança de logs] android/app/src/main/java/br/com/editalradar/app/SafeLogger.kt, android/app/src/main/java/br/com/editalradar/app/MainActivity.kt - centraliza e sanitiza logs da Activity, removendo JWTs, tokens Bearer, e-mails e parâmetros sensíveis; omite stack traces em release.
 - [2026-12-17] [Governança/qualidade] AGENTS.md - normaliza a lista ordenada do checklist para o formato Markdown exigido pelo Prettier após reprovação do CI.
 - [2026-12-17] [Governança/PRs] AGENTS.md - torna obrigatórios checklists verificáveis nas descrições de todas as PRs novas e retomadas, com itens gerais, específicos por camada e critérios de conclusão baseados em evidências.
 - [2026-12-17] [Android/testes de sessão] android/app/src/androidTest/java/br/com/editalradar/app/NativeSessionStorageTest.kt - comprova restauração Auth-kt após recriar o SessionManager e NativeSessionStorage, simulando a reabertura do processo sem depender de credenciais ou rede.
