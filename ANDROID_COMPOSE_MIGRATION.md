@@ -131,6 +131,7 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
   - Bloquear qualquer URL que não utilize esquema `https://`.
   - Validar domínios oficiais antes de abrir editais ou anexos externos.
 - [ ] Implementar `SafeLogger` para garantir **zero vazamento** de tokens JWT, tokens FCM, e-mails ou dados sensíveis no Logcat em builds `release`.
+  - Parcial: os logs da `MainActivity` já passam pelo sanitizador; a conclusão deste item depende de auditar e migrar os demais pontos de log Android e adicionar testes automatizados específicos.
 
 ### Fase 3: Núcleo do Radar de Editais (Telas Principais)
 
