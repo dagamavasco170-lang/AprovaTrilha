@@ -5,10 +5,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import io.github.jan.supabase.createSupabaseClient
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import io.github.jan.supabase.createSupabaseClient
 
 class NativeHeaderAccessibilityTest {
     @get:Rule
@@ -40,7 +40,7 @@ class NativeHeaderAccessibilityTest {
         assertEquals(1, retryCount)
     }
     @Test
-    fun passwordVisibilityCanBeToggledWithoutChangingThePasswordValue() {
+    fun passwordVisibilityToggleCanBeShownAndHidden() {
         val authClient = createSupabaseClient("https://example.supabase.co", "test-anon-key") {}
         composeRule.setContent {
             NativeEmailPasswordAuthScreen(
