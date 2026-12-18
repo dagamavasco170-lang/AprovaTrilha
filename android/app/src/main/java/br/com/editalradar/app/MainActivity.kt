@@ -1839,6 +1839,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openPushDestination(pushUrl: String) {
         nativeDashboardComposeView.visibility = View.GONE
+        nativeAccountComposeView.visibility = View.GONE
         nativeCatalogComposeView.visibility = View.GONE
         nativeStudyQuestionId.value = null
         nativeStudyVideoLessonsVisible.value = false
