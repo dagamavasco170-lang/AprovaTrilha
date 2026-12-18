@@ -3,7 +3,6 @@ package br.com.editalradar.app.study
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
-import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.WebViewMediaIntegrityApiStatusConfig
+import br.com.editalradar.app.SafeLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -661,7 +661,7 @@ internal fun configureYouTubeWebViewSettings(webView: WebView) {
  */
 internal fun configureYouTubeMediaIntegrity(webView: WebView): Boolean {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEBVIEW_MEDIA_INTEGRITY_API_STATUS)) {
-        Log.w(
+        SafeLogger.w(
             YOUTUBE_WEBVIEW_LOG_TAG,
             "WebView Media Integrity API status feature is not supported by this WebView",
         )
@@ -679,13 +679,13 @@ internal fun configureYouTubeMediaIntegrity(webView: WebView): Boolean {
         val enabledWithIdentity =
             effectiveConfig.defaultStatus ==
                 WebViewMediaIntegrityApiStatusConfig.WEBVIEW_MEDIA_INTEGRITY_API_ENABLED
-        Log.i(
+        SafeLogger.i(
             YOUTUBE_WEBVIEW_LOG_TAG,
             "WebView Media Integrity API configured: enabledWithAppIdentity=$enabledWithIdentity",
         )
         enabledWithIdentity
     }.getOrElse { error ->
-        Log.w(YOUTUBE_WEBVIEW_LOG_TAG, "Unable to configure WebView Media Integrity API", error)
+        SafeLogger.w(YOUTUBE_WEBVIEW_LOG_TAG, "Unable to configure WebView Media Integrity API", error)
         false
     }
 }
