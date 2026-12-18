@@ -18,6 +18,14 @@ class NativeAppDestinationTest {
     }
 
     @Test
+    fun restoresKnownNativeRouteAndFallsBackForInvalidState() {
+        assertEquals("conta", restoredNativeRoute("conta"))
+        assertEquals("concursos", restoredNativeRoute("concursos"))
+        assertEquals("inicio", restoredNativeRoute("admin"))
+        assertEquals("inicio", restoredNativeRoute(null))
+    }
+
+    @Test
     fun nativeNavigationRoutesAreUnique() {
         val routes = NativeAppDestination.entries.map { it.route }
         assertEquals(routes.size, routes.toSet().size)

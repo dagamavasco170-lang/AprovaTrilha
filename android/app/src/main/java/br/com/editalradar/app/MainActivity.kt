@@ -85,6 +85,10 @@ import java.io.FileInputStream
 import java.util.UUID
 import org.json.JSONObject
 
+internal fun restoredNativeRoute(savedRoute: String?): String =
+    NativeAppDestination.entries.firstOrNull { it.route == savedRoute }?.route
+        ?: NativeAppDestination.HOME.route
+
 class MainActivity : ComponentActivity() {
     companion object {
         private const val HOME_URL = "https://dagamavasco170-lang.github.io/editalradar/"
@@ -103,6 +107,7 @@ class MainActivity : ComponentActivity() {
         private const val PENDING_UPDATE_APK_KEY = "pending_update_apk"
         private const val NATIVE_UI_PREFERENCES = "editalradar_ui"
         private const val DARK_THEME_KEY = "dark_mode"
+        private const val STATE_NATIVE_ROUTE = "native_selected_route"
         const val EXTRA_PUSH_URL = "br.com.editalradar.app.EXTRA_PUSH_URL"
     }
 
@@ -192,7 +197,10 @@ class MainActivity : ComponentActivity() {
             resumePendingUpdateAfterPermission()
         }
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        nativeSelectedRoute.value =
+            restoredNativeRoute(savedInstanceState?.getString(STATE_NATIVE_ROUTE))
         buildScreen()
+        if (nativeSelectedRoute.value == NativeAppDestination.ACCOUNT.route) showNativeAccount()
         applyNativeTheme(isDarkThemeEnabled)
         configureBackNavigation()
         appUpdateManager = AppUpdateManager(this)
@@ -1158,16 +1166,18 @@ class MainActivity : ComponentActivity() {
             "navigation_state" -> {
                 val page = message.optString("page")
                 if (page.isNotBlank()) {
-                    nativeSelectedRoute.value = NativeAppDestination.fromPage(page)?.route.orEmpty()
                     nativeDashboardSummary.value = parseNativeDashboardSummary(message.optJSONObject("dashboard"))
-                    val nativeStudyVisible = nativeStudyQuestionId.value != null || nativeStudyVideoLessonsVisible.value
-                    if (!nativeStudyVisible) {
-                        when (page) {
-                            "inicio" -> showNativeDashboard()
-                            "concursos", "favoritos" -> showNativeCatalog()
-                            else -> {
-                                hideNativeDashboard()
-                                hideNativeCatalog()
+                    if (nativeAccountComposeView.visibility != View.VISIBLE) {
+                        nativeSelectedRoute.value = NativeAppDestination.fromPage(page)?.route.orEmpty()
+                        val nativeStudyVisible = nativeStudyQuestionId.value != null || nativeStudyVideoLessonsVisible.value
+                        if (!nativeStudyVisible) {
+                            when (page) {
+                                "inicio" -> showNativeDashboard()
+                                "concursos", "favoritos" -> showNativeCatalog()
+                                else -> {
+                                    hideNativeDashboard()
+                                    hideNativeCatalog()
+                                }
                             }
                         }
                     }
@@ -2084,6 +2094,7 @@ class MainActivity : ComponentActivity() {
         (value * resources.displayMetrics.density).toInt()
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_NATIVE_ROUTE, nativeSelectedRoute.value)
         if (::webView.isInitialized) webView.saveState(outState)
         super.onSaveInstanceState(outState)
     }
