@@ -62,12 +62,13 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                     try {
                         context.startActivity(confirmationIntent)
                     } catch (_: Exception) {
-                        Toast.makeText(
-                            context,
-                            "Abra o EditalRadar para concluir a atualização.",
-                            Toast.LENGTH_LONG,
-                        )
-                            .show()
+                        val notification =
+                            Toast.makeText(
+                                context,
+                                "Abra o EditalRadar para concluir a atualização.",
+                                Toast.LENGTH_LONG,
+                            )
+                        notification.show()
                     }
                 }
             }
@@ -80,12 +81,13 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                     .remove(PENDING_FAILURE_MESSAGE_KEY)
                     .remove(PENDING_FAILURE_OTHER_PACKAGE_KEY)
                     .apply()
-                Toast.makeText(
-                    context,
-                    "EditalRadar atualizado com sucesso.",
-                    Toast.LENGTH_LONG,
-                )
-                    .show()
+                val notification =
+                    Toast.makeText(
+                        context,
+                        "EditalRadar atualizado com sucesso.",
+                        Toast.LENGTH_LONG,
+                    )
+                notification.show()
             }
 
             else -> {
@@ -114,12 +116,13 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                     "EditalRadarInstaller",
                     "Install failed: status=$installStatus; statusMessage=$statusMessage; otherPackage=$otherPackage",
                 )
-                Toast.makeText(
-                    context,
-                    userMessageForStatus(installStatus),
-                    Toast.LENGTH_LONG,
-                )
-                    .show()
+                val notification =
+                    Toast.makeText(
+                        context,
+                        userMessageForStatus(installStatus),
+                        Toast.LENGTH_LONG,
+                    )
+                notification.show()
             }
         }
     }
