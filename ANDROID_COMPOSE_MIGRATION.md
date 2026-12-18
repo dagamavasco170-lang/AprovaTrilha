@@ -130,8 +130,8 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
 - [ ] Criar `UrlSecurityValidator`:
   - Bloquear qualquer URL que não utilize esquema `https://`.
   - Validar domínios oficiais antes de abrir editais ou anexos externos.
-- [x] Implementar `SafeLogger` para garantir **zero vazamento** de tokens JWT, tokens FCM, e-mails ou dados sensíveis no Logcat em builds `release`.
-  - Concluído: pontos de log diretos da camada Android auditados e migrados para `SafeLogger`; os testes `SafeLoggerTest` cobrem Bearer/JWT, credenciais, tokens FCM, e-mails, parâmetros OAuth e limite de tamanho. `SafeLogger` omite `Throwable`/stack trace em builds `release`.
+- [ ] Implementar `SafeLogger` para garantir **zero vazamento** de tokens JWT, tokens FCM, e-mails ou dados sensíveis no Logcat em builds `release`.
+  - Parcial: `MainActivity`, telas de estudo e `UpdateInstallReceiver` já usam o sanitizador; falta migrar os registros restantes de `NativeYouTubePlayerActivity.kt` antes de concluir a auditoria global. Os testes `SafeLoggerTest` cobrem Bearer/JWT, credenciais, tokens FCM, e-mails, parâmetros OAuth e limite de tamanho.
 
 ### Fase 3: Núcleo do Radar de Editais (Telas Principais)
 
