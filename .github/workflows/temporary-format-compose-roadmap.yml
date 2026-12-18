@@ -1,0 +1,36 @@
+name: Temporary Compose roadmap formatter
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ANDROID_COMPOSE_MIGRATION.md
+      - .github/workflows/temporary-format-compose-roadmap.yml
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    if: github.event.pull_request.head.ref == 'docs/android-compose-complete-roadmap' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Format roadmap with the CI-pinned Prettier version
+        run: npx --yes prettier@3.5.3 --write ANDROID_COMPOSE_MIGRATION.md
+      - name: Upload formatted roadmap
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatted-compose-roadmap
+          path: ANDROID_COMPOSE_MIGRATION.md
+          if-no-files-found: error
+          retention-days: 1
