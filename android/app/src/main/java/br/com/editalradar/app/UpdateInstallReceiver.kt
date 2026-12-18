@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.widget.Toast
-import br.com.editalradar.app.SafeLogger
 
 class UpdateInstallReceiver : BroadcastReceiver() {
     companion object {
