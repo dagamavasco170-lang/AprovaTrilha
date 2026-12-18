@@ -22,6 +22,32 @@ class NativeOfficialSourcePolicyTest {
     }
 
     @Test
+    fun acceptsSubdomainsOfApprovedExamBoards() {
+        assertEquals(
+            "https://inscricoes.cebraspe.org.br/edital",
+            NativeOfficialSourcePolicy.trustedHttpsUrl("https://inscricoes.cebraspe.org.br/edital"),
+        )
+        assertEquals(
+            "https://concursos.fgv.br/edital",
+            NativeOfficialSourcePolicy.trustedHttpsUrl("https://concursos.fgv.br/edital"),
+        )
+    }
+
+    @Test
+    fun rejectsLookalikeHostsThatOnlyContainAnApprovedDomainAsText() {
+        listOf(
+            "https://evilcebraspe.org.br/edital",
+            "https://cebraspe.org.br.attacker.example/edital",
+            "https://cebraspe.org.br@attacker.example/edital",
+            "https://evil.fgv.br.attacker.example/edital",
+            "https://vunesp.com.br.attacker.example/edital",
+            "https://concursosfcc.com.br.attacker.example/edital",
+        ).forEach { url ->
+            assertNull("Lookalike host must be rejected: $url", NativeOfficialSourcePolicy.trustedHttpsUrl(url))
+        }
+    }
+
+    @Test
     fun rejectsUntrustedSchemesHostsPortsAndUserInfo() {
         assertNull(NativeOfficialSourcePolicy.trustedHttpsUrl("http://www.gov.br/concursos"))
         assertNull(NativeOfficialSourcePolicy.trustedHttpsUrl("javascript:alert(1)"))
