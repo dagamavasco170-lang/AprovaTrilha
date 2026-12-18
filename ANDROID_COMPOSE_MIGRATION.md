@@ -1,223 +1,393 @@
-# Plano de Migração: EditalRadar Android Nativo (Kotlin + Jetpack Compose)
+# Migração completa do EditalRadar Android para Kotlin + Jetpack Compose
 
-> **Repositório:** `dagamavasco170-lang/editalradar` (`main`)  
-> **Escopo:** Transição completa da camada `android/` (atualmente baseada em `WebView` + bridges `@JavascriptInterface` + FCM) para uma arquitetura **100% nativa em Kotlin + Jetpack Compose**, mantendo paridade total de funcionalidades, segurança, regras de negócio do EditalRadar e integração com **Supabase** e **Firebase Cloud Messaging (FCM)**.
+> Objetivo: substituir progressivamente a experiência Android baseada no PWA/WebView por uma aplicação nativa Kotlin + Jetpack Compose, com paridade funcional verificável e sem regressões.
+>
+> Este é o inventário mestre. Um checkbox só pode ser concluído com evidência em código, testes e CI. Implementações parciais permanecem abertas.
 
----
+## 1. Resultado esperado e limites
 
-## 1. Visão Geral e Objetivos da Transição
+O aplicativo Android deverá cobrir as jornadas de usuário final: descobrir concursos, pesquisar e filtrar, consultar detalhes e fontes, comparar oportunidades, acompanhar favoritos e notificações, organizar estudos, resolver questões, utilizar tutor/IA de aprendizagem, assistir aulas, gerenciar conta e preferências e operar com resiliência offline.
 
-Atualmente, o cliente Android do **EditalRadar** atua como um wrapper híbrido em torno do PWA (`src/`, `public/`, `index.html`), utilizando `WebView` e pontes `@JavascriptInterface` para autenticação, notificações push (FCM) e abertura de editais. Embora funcional para entrega inicial, essa abordagem impõe limitações de fluidez, consumo de memória, navegação nativa e ciclo de vida.
+A migração não autoriza:
 
-### Objetivos Principais
+- Alterar regras de negócio ou contratos PWA/Supabase apenas para facilitar o Android.
+- Enfraquecer validação de fontes oficiais, HTTPS, hashes, nota mínima 90/100, CC BY-SA ou a Política de Transcrição Fiel do PDF Oficial.
+- Alterar migrations existentes, RLS, payloads de Edge Functions ou contratos públicos sem mudança separada e justificada.
+- Introduzir dependências ou elevar versões de build sem auditoria de compatibilidade.
+- Remover WebView antes da paridade comprovada.
+- Portar o painel administrativo integralmente para Android sem decisão explícita de produto. Administração permanece no PWA por padrão.
 
-1. **Experiência 100% Nativa:** Substituir a `WebView` principal por interfaces declarativas em **Jetpack Compose (Material 3)** com suporte completo a _Edge-to-Edge_, _Predictive Back_ e temas claro/escuro.
-2. **Paridade Funcional e Regras de Negócio:** Preservar integralmente as regras do EditalRadar:
-   - Validação estrita de origem oficial (domínios `.gov.br`, diários oficiais, bancas examinadoras) e links **HTTPS** obrigatórios.
-   - Respeito à **Política de Transcrição Fiel do PDF Oficial**, hashes de integridade, nota mínima de qualidade (`90/100`) e licenciamento `CC BY-SA`.
-   - Consumo direto das tabelas, views, RPCs e Edge Functions existentes em `supabase/` sem quebrar schemas ou políticas **RLS** (`Row Level Security`).
-3. **Resiliência Offline-First:** Persistência local via **Room** + **DataStore** para consulta rápida de editais salvos, filtros e simulados/questões já baixados.
-4. **Zero Regressão em Push e Assinatura:** Manter o fluxo de tokens FCM (`FirebaseMessagingService`), permissão `POST_NOTIFICATIONS` (Android 13+ / API 33+) e compatibilidade com as configurações de assinatura em `ANDROID_SIGNING.md`.
+### Definição de 100% Compose
 
----
+- Toda tela e fluxo interno incluído no escopo é renderizado e navegado por Compose.
+- Nenhuma operação depende de WebView, JavascriptInterface, eventos JavaScript ou repositório que delegue para WebView.
+- Componentes especializados de plataforma (Custom Tabs, seletor de arquivos, player nativo e notificações) podem usar APIs Android. Conteúdo externo oficial ou vídeos podem abrir em navegador/player apropriado, sob política de segurança.
+- O app permanece compilável, assinável, atualizável e compatível com a versão mínima suportada durante todas as etapas.
 
-## 2. Arquitetura Alvo (Clean Architecture + MVVM / UDF)
+## 2. Inventário funcional e decisão de escopo
 
-A nova estrutura dentro de `android/app/src/main/java/...` seguirá fluxo unidirecional de dados (**UDF - Unidirectional Data Flow**) dividido em quatro camadas desacopladas:
+Inventário inicial baseado nas funcionalidades documentadas no README e nos módulos encontrados em src/, public/ e android/. Reavaliar sempre que o PWA ganhar uma funcionalidade de usuário final.
 
-```text
-android/
-├── gradle/
-│   └── libs.versions.toml          # Catálogo centralizado de versões (Kotlin 2.x, Compose BOM, Supabase-kt)
-├── app/
-│   ├── build.gradle.kts            # Configuração Kotlin DSL + Compose Compiler Plugin
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml
-│       │   └── java/com/editalradar/app/
-│       │       ├── EditalRadarApp.kt           # Application class (Hilt / Inicialização)
-│       │       ├── MainActivity.kt             # Single-Activity (enableEdgeToEdge + NavHost)
-│       │       ├── core/
-│       │       │   ├── network/                # Cliente Supabase-kt, interceptors, validação HTTPS
-│       │       │   ├── database/               # Room Database, DAOs, Entities (cache offline)
-│       │       │   ├── datastore/              # Preferências do usuário e estado de sessão
-│       │       │   ├── security/               # Sanitização de logs, validação de domínios oficiais
-│       │       │   └── notifications/          # FirebaseMessagingService + NotificationChannels
-│       │       ├── domain/
-│       │       │   ├── model/                  # Modelos puros (Edital, Concurso, Cargo, Questao, Filtro)
-│       │       │   ├── repository/             # Interfaces de repositório
-│       │       │   └── usecase/                # Regras de negócio (ValidarLinkOficialUseCase, etc.)
-│       │       ├── data/
-│       │       │   ├── remote/                 # DTOs e DataSources (Postgrest, Auth, Edge Functions)
-│       │       │   ├── local/                  # LocalDataSources (Room)
-│       │       │   └── repository/             # Implementações offline-first (NetworkBoundResource)
-│       │       └── ui/
-│       │           ├── theme/                  # Color.kt, Type.kt, Theme.kt (Material 3)
-│       │           ├── navigation/             # Rotas tipadas (Navigation Compose + Type-Safe Routes)
-│       │           ├── components/             # Cards de edital, badges de status, estados vazios/erro
-│       │           └── features/
-│       │               ├── auth/               # Login, cadastro, OAuth / Magic Link Supabase
-│       │               ├── radar/              # Feed principal de editais, busca e filtros avançados
-│       │               ├── detalhes/           # Detalhes do edital, cronograma, cargos e PDF oficial
-│       │               ├── favoritos/          # Editais monitorados e alertas personalizados
-│       │               └── perfil/             # Configurações de notificações, cache e sobre
-│       └── test/ & androidTest/                # Testes unitários (JUnit5/Turbine) e Compose UI Tests
-```
+- **Radar/catálogo — Compose:** catálogo, busca, filtros, ordenação, status, paginação, atualização e estados vazios.
+- **Detalhes — Compose:** órgão, banca, cargos, vagas, remuneração, inscrições, cronograma, situação, fontes e anexos.
+- **Fontes oficiais — Compose + Custom Tabs/PDF:** HTTPS/domínio, proveniência, integridade/hash, atribuição/licença e abertura de PDF/página.
+- **Comparador — Compose:** selecionar até três oportunidades e comparar campos equivalentes.
+- **Favoritos — Compose:** adicionar/remover, listar, sincronizar por conta e operar offline com estado explícito.
+- **Notificações — Compose + FCM:** central, histórico, não lidas, leitura, limpeza, preferências, permissões e deep links.
+- **Conta — Compose:** cadastro, login, OAuth Google, sessão, logout, recuperação se suportada e sincronização.
+- **Planejamento — Compose:** plano semanal, carga horária, dias, sessões, conclusão e foco no concurso.
+- **Questões/simulados — Compose:** banco autoral, disciplinas, seleção, resolução, correção, explicações, progresso e retomada.
+- **Tutor/Radar AI — Compose + contratos existentes:** contexto de estudo, explicações, recomendações adaptativas e recuperação de aprendizagem.
+- **Videoaulas — Compose + player:** catálogo, reprodução, retomada, acessibilidade e indisponibilidade.
+- **Perfil/preferências — Compose:** tema, notificações, conta, cache e sincronização suportados.
+- **Atualização — APIs Android + Compose:** verificação, download, progresso, falha, instalação e assinatura.
+- **Administração — PWA por padrão:** importação oficial, revisão, gestão, relatórios e operações privilegiadas.
 
----
+Não inferir disponibilidade de recuperação de senha, edição de perfil, exportações ou ações sem contrato funcional no produto/backend. Não criar botões que simulem sucesso.
 
-## 3. Stack Tecnológica Recomendada
+## 3. Arquitetura e contratos
 
-| Camada                     | Tecnologia / Biblioteca                                         | Justificativa                                                                                  |
-| :------------------------- | :-------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| **Linguagem & Build**      | Kotlin 2.1+ / Gradle Kotlin DSL (`.kts`) + `libs.versions.toml` | Suporte nativo ao plugin `org.jetbrains.kotlin.plugin.compose` e builds determinísticos.       |
-| **UI & Design System**     | Jetpack Compose + Material 3 (`androidx.compose.material3`)     | Construção declarativa, alta performance e suporte nativo a acessibilidade (`semantics`).      |
-| **Navegação**              | Navigation Compose (`androidx.navigation:navigation-compose`)   | Navegação type-safe com `@Serializable` e suporte nativo ao botão Voltar do sistema.           |
-| **Injeção de Dependência** | Hilt (`com.google.dagger:hilt-android`)                         | Ciclo de vida seguro para `ViewModel`, `Repository` e `WorkManager`.                           |
-| **Backend & Auth**         | Supabase Kotlin SDK (`io.github.jan-tennert.supabase`)          | Integração nativa com `Postgrest`, `Auth` (GoTrue), `Realtime` e `Functions` (Edge Functions). |
-| **Rede & Serialização**    | Ktor Client (OkHttp engine) + `kotlinx.serialization`           | Parsing seguro de JSON sem reflection pesada e timeouts configuráveis.                         |
-| **Persistência Local**     | Room + Jetpack DataStore (Preferences)                          | Cache estruturado para leitura offline de editais e armazenamento seguro de preferências.      |
-| **Tarefas em Background**  | WorkManager (`androidx.work:work-runtime-ktx`)                  | Sincronização periódica de tokens FCM e limpeza de cache expirado.                             |
-| **Visualização de PDFs**   | Custom Tabs (`androidx.browser`) / `PdfRenderer` nativo         | Abertura segura de editais PDF oficiais sem expor `WebView` irrestrita.                        |
-| **Push Notifications**     | Firebase Cloud Messaging (`firebase-messaging-ktx`)             | Recebimento de alertas de novos editais e retificações em tempo real.                          |
-| **Testes**                 | JUnit 4/5, MockK, Turbine (Flows), Compose UI Test              | Cobertura de ViewModels, UseCases, repositórios e fluxos críticos de interface.                |
+### 3.1 Organização
 
----
+Organizar por feature e responsabilidade, respeitando a estrutura real e evitando migração cosmética:
 
-## 4. Roadmap de Migração em 6 Fases (Sem Quebrar `main`)
+- app/core: inicialização, navegação, tema, componentes compartilhados, segurança, rede e plataforma.
+- domain: modelos puros, regras, interfaces de repositório e casos de uso.
+- data: DTOs, fontes remotas/locais, mapeadores e repositórios.
+- feature: auth, radar, detalhes, comparador, favoritos, notificações, estudos, questões, tutor, vídeo e perfil.
+- testing: fixtures, fakes, testes unitários, instrumentados e Compose UI.
 
-A migração deve ser executada de forma incremental para que o app permaneça compilável e publicável em todas as etapas.
+Usar MVVM/UDF: estado imutável, eventos explícitos, ViewModels com escopo correto e regras fora dos composables. Não introduzir Hilt, Room, Navigation type-safe, WorkManager ou outras bibliotecas apenas por constarem em propostas arquiteturais: conferir primeiro o catálogo Gradle e a stack aprovada.
 
-### Estado verificado da implementação (base: `main`)
+### 3.2 Contratos de dados
 
-Este quadro descreve o que existe no código atualmente; não representa conclusão das fases. Um checkbox só deve ser marcado quando **todo o escopo daquele item** estiver implementado e validado. Implementações parciais permanecem desmarcadas.
+- Consumir os mesmos schemas, views, RPCs e Edge Functions do PWA.
+- Respeitar RLS e identidade autenticada; nunca embutir service-role ou segredo privilegiado.
+- Mapear DTOs para domínio; tratar campos opcionais, registros preliminares e dados incompletos sem inventar valores.
+- Diferenciar erro de rede, não autenticado, sem permissão, não encontrado, limite/indisponibilidade e resposta vazia.
+- Preservar semântica de filtros e paginação; evitar listas ilimitadas.
+- Escritas só exibem sucesso após confirmação. Offline deve indicar estado pendente e política de sincronização.
+- Não alterar migrations existentes. Necessidade de novo contrato exige mudança isolada com RLS/testes.
 
-| Área                    | Situação observada                                                                                                                   | Consequência para o roadmap                                                                                 |
-| :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| Build e Compose         | AGP `8.13.2`, Kotlin `2.4.21`, `compileSdk 36`, Java 17; Compose habilitado.                                                         | A Fase 1 cobre a fundação do build, não a migração funcional completa.                                      |
-| Activity e interface    | `MainActivity` chama `enableEdgeToEdge()` e hospeda superfícies Compose, mas ainda mantém a WebView como parte central da aplicação. | Não remover a WebView até a conclusão e validação da paridade funcional.                                    |
-| Funcionalidades nativas | Há superfícies nativas para dashboard, catálogo e estudo; alguns repositórios de estudo ainda delegam operações à ponte da WebView.  | Tratar cada fluxo como migração parcial até deixar de depender da ponte e passar pelos critérios de aceite. |
-| Notificações            | Serviço FCM e permissão `POST_NOTIFICATIONS` já existem.                                                                             | A Fase 4 deve migrar o registro/sincronização e a navegação de push, não recriar o recebimento básico.      |
-| Segurança de transporte | O Manifest declara `usesCleartextTraffic="false"`.                                                                                   | Manter a regra e acrescentar validação por destino em cada fluxo que abrir URLs externas.                   |
-| Autenticação            | Callbacks separados: `auth-callback` (WebView) e `native-auth-callback` (Auth-kt); sessões isoladas.                                 | Preservar os contratos e manter cliente, Manifest e allowlist alinhados.                                    |
-| Supabase nativo         | Cliente Supabase-kt configurado com URL e chave anon via `BuildConfig`; autenticação e sessão ainda permanecem na WebView.           | A fundação de transporte está concluída; não confundir cliente configurado com autenticação nativa migrada. |
+### 3.3 Segurança e privacidade
 
-**Baseline de build:** `minSdk 24`, `targetSdk 36`, `compileSdk 36`, Kotlin `2.4.21`, AGP `8.13.2` e JVM 17. Qualquer biblioteca nova deve ser compatível com esse baseline; não elevar AGP/SDK incidentalmente para satisfazer uma dependência transitiva.
+- HTTPS obrigatório; validar esquema, host, porta, userinfo e destino em cada fluxo externo. Reutilizar a política oficial existente e evitar validador duplicado ou mais permissivo.
+- Preservar usesCleartextTraffic=false e validação de certificados.
+- OAuth com PKCE, callback nativo separado do legado e validação de action/esquema/host/caminho/estado.
+- Sessão protegida pelo Android Keystore, renovação/logout corretos e isolamento por usuário.
+- SafeLogger em logs; nunca registrar tokens, e-mails, credenciais, PII, URLs com parâmetros sensíveis ou payloads privados.
+- Não persistir segredos em DataStore/Room/logs; minimizar dados locais e definir retenção.
+- Intents, deep links, PendingIntents e notificações validam IDs/destinos e não confiam em extras externos.
+- Enquanto existir, WebView permanece restrita: sem cleartext, acesso desnecessário a arquivos/conteúdo, navegação externa não validada ou bridge sem validação de origem.
 
-**Importante:** a tabela de stack abaixo descreve a arquitetura-alvo, não uma lista de dependências já instaladas. Antes de adicionar biblioteca, confira `android/gradle/libs.versions.toml`, `android/app/build.gradle.kts`, compatibilidade com o baseline e a necessidade real do componente.
+## 4. Baseline e estado conhecido
 
-### Fase 1: Preparação do Build e Fundação Compose
+Baseline registrada: minSdk 24, targetSdk 36, compileSdk 36, Kotlin 2.4.21, AGP 8.13.2 e JVM 17. Reconfirmar no Gradle antes de qualquer mudança; este documento não autoriza atualizar versões.
 
-- [x] Migrar arquivos Gradle de Groovy (`.gradle`) para Kotlin DSL (`.gradle.kts`) e centralizar dependências em `gradle/libs.versions.toml`.
-- [x] Habilitar o plugin `org.jetbrains.kotlin.plugin.compose` e configurar `buildFeatures { compose = true }`.
-- [x] Configurar `MainActivity.kt` com `enableEdgeToEdge()` e tema Material 3 (`ui/theme/`), mantendo inicialmente a `WebView` encapsulada em um composable `LegacyWebViewScreen` apenas como fallback temporário durante a transição.
-- [x] Preservar configurações de assinatura (`signingConfigs`) documentadas em `ANDROID_SIGNING.md` e segredos via variáveis de ambiente / `local.properties`.
+Estado observado:
 
-### Fase 2: Camada de Dados, Autenticação e Segurança
+- Compose, Material 3, tema e Edge-to-Edge habilitados.
+- MainActivity ainda mantém WebView como parte central/fallback.
+- Existem superfícies Compose de dashboard, catálogo, conta/autenticação, questões e videoaulas.
+- Parte dos repositórios de estudo ainda usa adaptadores WebView.
+- Supabase-kt e armazenamento/restauração de sessão criptografada implementados.
+- Login/cadastro por e-mail e OAuth Google PKCE possuem código nativo, mas a jornada completa contra backend, callback e restauração ainda requer validação integrada.
+- SafeLogger implementado e auditoria global de logs Kotlin registrada.
+- Serviço FCM e permissão Android 13+ já existem; registro nativo, preferências e roteamento completos ainda precisam ser verificados.
+- Política de fonte oficial e HTTPS já existe; não criar allowlist divergente.
 
-- [x] Configurar o cliente **Supabase-kt** apontando para a mesma instância utilizada pelo PWA (`SUPABASE_URL` e `SUPABASE_ANON_KEY` injetados via `BuildConfig`).
-  - Aceite: configuração ausente/inválida falha de forma explícita sem expor valores; URL HTTPS obrigatória; chave exclusivamente anon/publicável (nunca service role); cliente reutilizável e sem criar instâncias por tela.
-  - Esta etapa entrega somente a infraestrutura de acesso; não marca autenticação nativa como concluída nem altera a sessão WebView.
-- [ ] Implementar autenticação nativa (E-mail/Senha e OAuth/Deep Link `editalradar://native-auth-callback` no `AndroidManifest.xml`), mantendo `editalradar://auth-callback` exclusivo do fluxo legado até validar a migração e substituir o compartilhamento de sessão via `@JavascriptInterface`.
-  - [x] Criar armazenamento isolado de sessão com AES-256-GCM e chave não exportável do Android Keystore, com recuperação segura de dados corrompidos.
-  - [x] Integrar o armazenamento ao ciclo de vida de sessão do Supabase Auth-kt, incluindo carregamento/restauração, persistência automática, renovação automática e encerramento de sessão via `SessionManager`.
-  - Evidência: `NativeSupabaseSessionManager` conectado ao cliente em `NativeSupabaseClientProvider`; testes instrumentados cobrem salvar, restaurar e excluir sessão. A CI Android 15 anterior confirmou 58/58 testes.
-  - [ ] Implementar login por E-mail/Senha e OAuth PKCE com validação do deep link nativo.
-  - [x] Criar gateway nativo de cadastro, login e logout por E-mail/Senha via Auth-kt, com validação local de e-mail/senha (`NativeEmailPasswordAuth.kt`).
-  - [ ] Conectar o gateway às telas/estados de autenticação Compose e validar o fluxo real contra Supabase. A tela Conta com login/cadastro já está conectada; falta validar a jornada real e a restauração de sessão no backend.
-  - [ ] Implementar OAuth PKCE e validar o callback nativo `editalradar://native-auth-callback` (incluindo estado, origem e restauração após retorno), sem interceptar o callback legado da WebView.
-  - [ ] Remover o compartilhamento de sessão por `@JavascriptInterface` após validar paridade e restauração de sessão.
-- [ ] Criar `UrlSecurityValidator`:
-  - Bloquear qualquer URL que não utilize esquema `https://`.
-  - Validar domínios oficiais antes de abrir editais ou anexos externos.
-- [ ] Implementar `SafeLogger` para garantir **zero vazamento** de tokens JWT, tokens FCM, e-mails ou dados sensíveis no Logcat em builds `release`.
-  - Parcial: `MainActivity`, telas de estudo, `UpdateInstallReceiver` e `NativeYouTubePlayerActivity` usam o sanitizador. A regressão estática exige `SafeLogger` e rejeita chamadas diretas a `Log` nesses dois componentes; a auditoria global dos demais pontos Android ainda precisa ser concluída. Os testes `SafeLoggerTest` cobrem Bearer/JWT, credenciais, tokens FCM, e-mails, parâmetros OAuth e limite de tamanho.
+## 5. Roadmap por módulos
 
-### Fase 3: Núcleo do Radar de Editais (Telas Principais)
+### Módulo 0 — Fundação, navegação e design system
 
-- [ ] Implementar `RadarScreen` (lista paginada com `LazyColumn`, `PullToRefreshBox`, barra de busca com debounce e chips de filtro por estado/esfera/escolaridade/situação).
-- [ ] Implementar `EditalDetailScreen`:
-  - Exibição estruturada de órgão, banca, vagas, remuneração, período de inscrição e cronograma.
-  - Exibição fiel dos trechos transcritos do PDF oficial, hash de verificação e atribuição `CC BY-SA` quando aplicável.
-  - Botão de ação para abrir o PDF/página oficial via **Chrome Custom Tabs** (mantendo o usuário no contexto seguro do navegador sem `WebView` vulnerável).
-- [ ] Configurar `Room` para salvar editais consultados e permitir leitura offline instantânea.
+- [x] Gradle Kotlin DSL, catálogo de versões e plugin Compose configurados.
+- [x] Compose habilitado no build.
+- [x] MainActivity com Edge-to-Edge e tema Material 3, mantendo fallback legado durante a transição.
+- [x] Configurações de assinatura preservadas conforme ANDROID_SIGNING.md.
+- [ ] Definir navegação Compose central, rotas estáveis, argumentos validados e deep links.
+- [ ] Definir estado global mínimo para sessão, conectividade e preferências.
+- [ ] Consolidar scaffold, navegação, toolbar, cards, chips, campos, diálogos, snackbars e indicadores.
+- [ ] Definir tokens de cor, tipografia, espaçamento, formas e elevação para claro/escuro.
+- [ ] Implementar estados compartilhados de loading, conteúdo, vazio, erro, offline e retry.
+- [ ] Validar edge-to-edge, barras do sistema, teclado/IME, recortes, gestos e orientação.
+- [ ] Validar Back/Predictive Back em rotas, diálogos, player e retorno de intents.
+- [ ] Restaurar rota/estado após rotação e recriação da Activity.
 
-### Fase 4: Favoritos, Alertas Personalizados e FCM Nativo
+### Módulo 1 — Identidade, autenticação e sessão
 
-- [ ] Migrar `FirebaseMessagingService` para Kotlin idiomático:
-  - Criar canais de notificação (`NotificationChannel`) categorizados: _Novos Editais_, _Retificações e Resultados_ e _Lembretes de Prazo_.
-  - Registrar/atualizar o token FCM diretamente na tabela/RPC do Supabase associado ao `user_id` autenticado (eliminando a ponte `AndroidBridge.saveFcmToken`).
-  - Tratar `PendingIntent` com deep link direto para a rota `EditalDetailRoute(editalId)` no Navigation Compose.
-- [ ] Solicitar permissão `Manifest.permission.POST_NOTIFICATIONS` de forma contextual no Android 13+ (API 33+) via `rememberLauncherForActivityResult`.
-- [ ] Implementar `FavoritosScreen` sincronizada com o banco Supabase para gerenciar concursos monitorados.
+- [x] Cliente Supabase-kt configurado com URL HTTPS e chave anon via BuildConfig.
+- [x] Armazenamento isolado de sessão AES-256-GCM com chave não exportável no Android Keystore.
+- [x] Integração com SessionManager para carregar, restaurar, persistir, renovar e encerrar sessão.
+- [x] Gateway Auth-kt de cadastro/login/logout por e-mail e senha com validação local.
+- [ ] Conectar e validar ações nas telas Compose com estados de envio, sucesso, erro e bloqueio de submissão duplicada.
+- [ ] Validar cadastro real, confirmação de e-mail quando habilitada e transição de sessão.
+- [ ] Validar login real, credenciais inválidas, conta inexistente, rede indisponível e rate limiting.
+- [ ] Validar OAuth Google PKCE ponta a ponta: início, navegador, callback, estado/nonce, troca de código e retorno à rota correta.
+- [ ] Validar restauração de sessão após encerramento do processo e reinicialização.
+- [ ] Implementar recuperação/redefinição de senha somente conforme fluxo já suportado.
+- [ ] Implementar logout, limpeza de estado privado e comportamento em falha de revogação remota.
+- [ ] Isolar cache, favoritos, estudos e notificações entre contas.
+- [ ] Preservar callback legado auth-callback até a migração completa; remover bridge de sessão só após paridade.
+- [ ] Documentar estados: inicializando, anônimo, autenticado, expirado, renovando e erro.
 
-### Fase 5: Remoção Completa da `WebView` e Limpeza de Código Legado
+### Módulo 2 — Radar e catálogo
 
-- [ ] Verificar paridade de 100% das jornadas críticas entre o PWA e o app Compose.
-- [ ] Remover `WebView`, `WebViewClient`, `WebChromeClient` e todas as classes com `@JavascriptInterface`.
-- [ ] Remover dependências obsoletas de assets web empacotados em `android/app/src/main/assets/` (caso existam) e limpar regras não utilizadas do `proguard-rules.pro`.
-- [ ] Validar `AndroidManifest.xml`: garantir `android:usesCleartextTraffic="false"` e remover permissões desnecessárias.
+- [ ] Mapear campos, filtros, ordenação, paginação e regras de status do PWA/Supabase.
+- [ ] Criar modelos, DTOs, mapeadores, repositório e casos de uso sem dependência WebView.
+- [ ] Criar ViewModel com estado imutável e eventos de busca, filtros, refresh e paginação.
+- [ ] Implementar lista Compose eficiente com chaves estáveis e carregamento incremental.
+- [ ] Implementar busca por cargo, órgão, ato e escolaridade conforme suporte existente.
+- [ ] Implementar filtros combináveis por localidade/estado, esfera, escolaridade e situação conforme filtros reais.
+- [ ] Implementar ordenação equivalente ao PWA e indicação dos filtros ativos.
+- [ ] Implementar debounce/cancelamento e impedir respostas antigas de sobrescrever consultas recentes.
+- [ ] Implementar refresh, paginação, retry e proteção contra chamadas concorrentes.
+- [ ] Identificar registros preliminares; não somar vagas não confirmadas nem apresentar estimativas como fatos.
+- [ ] Implementar estados loading, atualização, vazio, nenhum resultado, erro, offline e fim da lista.
+- [ ] Implementar acessibilidade e restauração dos filtros após navegação.
+- [ ] Testar filtros combinados, ordenação, paginação, debounce, cancelamento, erro e vazio.
+- [ ] Remover chamadas de catálogo via bridge/WebView ao concluir o módulo.
 
-### Fase 6: Testes Automatizados, CI/CD e Rollout
+### Módulo 3 — Detalhes, fontes oficiais e documentos
 
-- [ ] Adicionar suíte de testes unitários para `UseCases`, `Repositories` e `ViewModels` (testando estados `Loading`, `Success`, `Empty` e `Error`).
-- [ ] Adicionar testes de UI em Compose (`createComposeRule()`) cobrindo:
-  - Renderização da lista de editais e aplicação de filtros.
-  - Bloqueio de links HTTP inseguros na tela de detalhes.
-  - Navegação e estado offline.
-- [ ] Atualizar workflow em `.github/workflows/` para executar `./gradlew testDebugUnitTest lintDebug assembleDebug` em cada Pull Request que tocar `android/`.
+- [ ] Mapear campos e contratos disponíveis; não inventar dados ausentes.
+- [ ] Implementar rota de detalhe por ID validado e estado not-found.
+- [ ] Exibir órgão, banca, cargos, vagas imediatas/cadastro reserva, remuneração, escolaridade, inscrições e cronograma quando disponíveis.
+- [ ] Exibir status, datas, fonte e atualização; sinalizar informação preliminar ou a confirmar.
+- [ ] Exibir proveniência/histórico disponível sem promover fonte secundária a oficial.
+- [ ] Exibir transcrições fiéis, hash e atribuição CC BY-SA quando aplicável.
+- [ ] Preservar a Política de Transcrição Fiel do PDF Oficial.
+- [ ] Abrir página/PDF por Custom Tabs ou visualizador aprovado após validar HTTPS e domínio.
+- [ ] Tratar ausência de app para PDF, download interrompido, arquivo inválido e falha de rede.
+- [ ] Compartilhar somente URLs oficiais validadas, sem dados privados.
+- [ ] Testar mapeamento, campos ausentes, origem não confiável, HTTP, hash/proveniência e deep link.
+- [ ] Remover dependência WebView para obter/apresentar detalhes.
 
----
+### Módulo 4 — Comparador
 
-## 5. Critérios de conclusão por item e ordem de execução
+- [ ] Mapear regras e campos do comparador PWA.
+- [ ] Permitir selecionar até três concursos com limite e feedback.
+- [ ] Comparar órgão, banca, vagas, remuneração, escolaridade, inscrições, situação e cronograma quando disponíveis.
+- [ ] Distinguir não informado, zero, preliminar e não aplicável.
+- [ ] Permitir remover/substituir itens e voltar ao Radar preservando filtros.
+- [ ] Garantir uso em telas pequenas e acessibilidade da comparação.
+- [ ] Restaurar comparação sem misturar dados de contas.
+- [ ] Testar limite, campos ausentes, duplicidade, rotação e acessibilidade.
+- [ ] Remover dependência de comparação via PWA/WebView.
 
-Para evitar checkboxes prematuros e regressões, cada item do roadmap deve seguir este ciclo:
+### Módulo 5 — Favoritos e filtros salvos
 
-1. **Inspecionar o estado real:** conferir os arquivos existentes, contratos usados pelo PWA/Supabase, dependências e últimos commits antes de planejar a alteração.
-2. **Implementar uma unidade pequena:** manter o aplicativo compilável; preservar a implementação legada até a substituição equivalente estar disponível.
-3. **Comprovar paridade e segurança:** adicionar testes para o fluxo alterado, incluindo estados de erro, ausência de rede, restauração de estado e entradas não confiáveis quando aplicável.
-4. **Validar em CI e dispositivos:** exigir build/lint/testes relevantes; validar pelo menos a versão mínima suportada e a versão Android atual nos fluxos que dependem de comportamento do sistema.
-5. **Marcar como concluído:** trocar `[ ]` por `[x]` somente após todos os critérios do item passarem. Uma tela parcialmente nativa, um cliente configurado ou um teste apenas de inicialização não comprovam paridade funcional.
+- [ ] Mapear contratos de favoritos/filtros sincronizados e respeitar RLS.
+- [ ] Criar repositório e casos de uso para adicionar/remover/listar favoritos.
+- [ ] Implementar estado de favorito nos cards e detalhes com feedback de falha.
+- [ ] Implementar tela de favoritos com loading, vazio, erro e retry.
+- [ ] Sincronizar usuário autenticado e preservar comportamento de visitante conforme contrato.
+- [ ] Isolar dados por usuário e reconciliar estado ao trocar de conta.
+- [ ] Definir comportamento offline e conflitos local/remoto.
+- [ ] Implementar filtros salvos somente se houver contrato correspondente.
+- [ ] Testar identidade/RLS, deduplicação, falha de sincronização e troca de conta.
+- [ ] Eliminar bridge de favoritos/filtros após paridade.
 
-### Dependências entre fases
+### Módulo 6 — Notificações e FCM
 
-- A Fase 2 fornece rede, segurança e identidade para as telas; não migrar operações autenticadas para o cliente nativo antes de existir um contrato de sessão seguro e testado.
-- A Fase 3 pode avançar em superfícies isoladas, mas cada fluxo só é considerado migrado quando não depende de callbacks/bridges da WebView para carregar ou alterar seus dados.
-- A Fase 4 depende da identidade nativa para associar tokens FCM ao usuário correto; nunca registrar token em nome de usuário não autenticado.
-- A Fase 5 é bloqueada enquanto qualquer jornada crítica, notificação, autenticação, atualização ou fluxo de estudo depender da WebView ou de `@JavascriptInterface`/mensagens equivalentes.
-- A Fase 6 é contínua: testes devem ser adicionados junto de cada migração, e a etapa final consolida cobertura, CI e rollout gradual.
+- [ ] Inventariar eventos, payloads e contratos atuais; preservar compatibilidade do backend.
+- [ ] Desacoplar FirebaseMessagingService em serviços/repositórios Kotlin.
+- [ ] Criar/validar canais de novos editais, retificações/resultados e lembretes.
+- [ ] Registrar/atualizar/remover token FCM pelo usuário autenticado e contrato existente.
+- [ ] Tratar rotação de token e reinstalação sem duplicidade.
+- [ ] Solicitar POST_NOTIFICATIONS em Android 13+ no contexto apropriado.
+- [ ] Tratar permissão negada/revogada sem bloquear o app.
+- [ ] Implementar central Compose com histórico, não lidas, leitura, marcar todas e limpar conforme contratos.
+- [ ] Implementar deep link validado para detalhe e fallback para edital inexistente.
+- [ ] Validar PendingIntent e extras recebidos.
+- [ ] Tratar foreground/background/terminated e duplicidade de entrega.
+- [ ] Testar permissão, token refresh, usuário anônimo/autenticado, deep link e payload inválido.
+- [ ] Remover AndroidBridge.saveFcmToken e bridges de notificação após paridade.
 
-### Evidências mínimas para remover a WebView
+### Módulo 7 — Planejador e rotina de estudos
 
-- Inventário de todas as chamadas JavaScript/bridges e respectivos consumidores com substitutos nativos comprovados.
-- Testes de autenticação, catálogo, detalhes, busca/filtros, favoritos, estudo, PDFs, notificações, atualização do app e deep links sem inicializar a WebView.
-- Confirmação de que nenhuma tela Compose usa repositório/adaptador que encaminha operações para a WebView.
-- Testes de rotação, recriação/morte do processo, retorno do background, perda de rede e restauração de navegação.
-- Build de release assinado e smoke tests em API mínima e atual, sem regressões de permissões ou ciclo de vida.
+- [ ] Inventariar regras de plano semanal, carga horária, dias, concurso em foco e sessões.
+- [ ] Mapear persistência local e sincronização por conta.
+- [ ] Implementar criação/edição do plano com validação.
+- [ ] Exibir agenda semanal e sessões por dia em Compose.
+- [ ] Permitir marcar/desmarcar sessões e refletir progresso sem duplicidade.
+- [ ] Permitir selecionar/trocar concurso em foco conforme regras atuais.
+- [ ] Separar planos por conta/dispositivo e evitar vazamento no logout.
+- [ ] Implementar recuperação de falha e reconciliação offline.
+- [ ] Tratar fuso horário, mudança de dia e sessões vencidas.
+- [ ] Testar distribuição, persistência, concorrência, troca de conta e restauração.
+- [ ] Remover bridges WebView do planejamento.
 
----
+### Módulo 8 — Questões, simulador e desempenho
 
-## 6. Checklist de Qualidade, Segurança e Acessibilidade
+- [ ] Inventariar banco autoral, disciplinas, estilos de banca, filtros, seleção e métricas.
+- [ ] Preservar distinção visual e de dados entre questões autorais e oficiais.
+- [ ] Consumir questões oficiais somente por contratos autorizados e preservar proveniência/direitos.
+- [ ] Implementar catálogo de disciplinas/questões e filtros equivalentes.
+- [ ] Implementar resolução com enunciado, alternativas, seleção, navegação e confirmação.
+- [ ] Implementar correção/explicação sem revelar resposta antecipadamente.
+- [ ] Persistir respostas, progresso e retomada sem submissões duplicadas.
+- [ ] Implementar simulados, se suportados, com tempo, navegação, finalização e resultado equivalentes.
+- [ ] Exibir métricas e progresso com estados vazios/dados insuficientes.
+- [ ] Implementar reporte de problema somente se o fluxo público existir.
+- [ ] Tratar conteúdo visual e acessibilidade sem perda de informação.
+- [ ] Testar seleção, correção, pontuação, retomada, offline e integridade.
+- [ ] Remover WebViewStudyQuestionRepository e delegações WebView após substituição.
 
-Antes de encerrar a migração e remover o código legado, todos os itens abaixo devem estar validados:
+### Módulo 9 — Tutor e inteligência de aprendizagem
 
-- [ ] **Contratos Backend:** Nenhuma alteração destrutiva em `supabase/migrations/`, Edge Functions ou políticas RLS foi necessária.
-- [ ] **Segurança de Rede:** `usesCleartextTraffic="false"` ativo no `AndroidManifest.xml` e validação estrita de HTTPS em todos os links externos.
-- [ ] **Privacidade em Logs:** Nenhum token FCM, token de sessão Supabase ou PII aparece no `Logcat` em builds de produção (`isMinifyEnabled = true`).
-- [ ] **Ciclo de Vida e Estado:** Rotação de tela, modo multi-janela e morte de processo (`SavedStateHandle`) não causam perda de filtros ou crashes.
-- [ ] **Acessibilidade (TalkBack):** Todos os ícones interativos possuem `contentDescription` descritivo, contraste mínimo WCAG AA e áreas de toque de pelo menos `48.dp`.
-- [ ] **Build & Assinatura:** APK/AAB de release gera e assina corretamente seguindo `ANDROID_SIGNING.md`.
+- [ ] Mapear TutorPanel e Radar AI disponíveis ao usuário; separar ferramentas administrativas/benchmark.
+- [ ] Identificar contratos backend/Edge Functions, autenticação, limites e modelo aprovado.
+- [ ] Implementar entrada do tutor e contexto explícito de questão/disciplina/concurso/tópico.
+- [ ] Apresentar respostas com loading, cancelamento, erro, timeout e retry seguro.
+- [ ] Exibir recomendações adaptativas somente com dados suficientes.
+- [ ] Integrar recuperação de aprendizagem, domínio de tópicos e recomendações conforme contratos.
+- [ ] Preservar contexto sem armazenar tokens ou dados sensíveis no histórico.
+- [ ] Evitar chamadas duplicadas, contexto privado indevido e alegações de fontes não consultadas.
+- [ ] Preservar gemini-3.1-flash-lite e restrições de custo; sem fallback pago.
+- [ ] Testar timeout, indisponibilidade, resposta vazia, contexto insuficiente e autenticação.
+- [ ] Remover dependência de TutorPanel/WebView para fluxos migrados.
 
----
+### Módulo 10 — Videoaulas e player
 
-## 7. Convenção de Commits para a Migração
+- [ ] Mapear catálogo, fontes remotas, filtros, metadados e contratos.
+- [ ] Implementar listagem e estados loading/vazio/erro.
+- [ ] Implementar reprodução usando player e política de navegação aprovados.
+- [ ] Preservar validação de host e política de embed YouTube.
+- [ ] Tratar orientação, fullscreen, áudio, pausa, retorno, interrupções e lifecycle.
+- [ ] Preservar posição/progresso somente quando fonte e contrato permitirem.
+- [ ] Implementar controles acessíveis e legendas quando disponíveis.
+- [ ] Testar lifecycle, Back, rotação, links maliciosos e indisponibilidade.
+- [ ] Eliminar repositórios de videoaulas que delegam à WebView.
 
-Durante a execução deste plano no branch `main` (ou via PRs direcionados ao `main`), utilize **Conventional Commits** com escopo `android`:
+### Módulo 11 — Perfil, preferências e aparência
 
-- `build(android): migra gradle para kotlin dsl e habilita jetpack compose`
-- `feat(android): implementa autenticacao nativa com supabase-kt`
-- `feat(android): cria tela principal do radar de editais em compose`
-- `feat(android): integra fcm nativo com deep link para detalhes do edital`
-- `sec(android): adiciona validacao https e sanitizacao de logs`
-- `refactor(android): remove webview legada e pontes javascriptinterface`
-- `test(android): adiciona testes unitarios e de ui para fluxo de editais`
+- [ ] Inventariar campos e operações de perfil realmente suportados.
+- [ ] Exibir conta/sessão sem expor identificadores ou tokens.
+- [ ] Implementar tema claro/escuro/sistema conforme produto.
+- [ ] Persistir preferências não sensíveis por dispositivo/conta conforme semântica atual.
+- [ ] Integrar preferências de notificação e permissões do sistema sem confundi-las.
+- [ ] Implementar limpeza de cache/dados locais com confirmação e escopo explícito.
+- [ ] Implementar sobre/versão/licenças e links legais.
+- [ ] Testar troca de conta, restauração, tema e preferências ausentes.
+- [ ] Não simular operações de perfil não suportadas pelo backend.
+
+### Módulo 12 — Offline, cache e sincronização
+
+- [ ] Inventariar dados armazenáveis e classificação de privacidade.
+- [ ] Definir fonte de verdade e expiração por tipo de dado.
+- [ ] Adotar Room somente após validar dependências/schema; evitar cache indiscriminado de dados privados.
+- [ ] Usar DataStore para preferências simples e não sensíveis.
+- [ ] Implementar cache de catálogo/detalhes públicos com timestamp e indicação de desatualização.
+- [ ] Cachear questões/conteúdo somente quando direitos, tamanho e política permitirem.
+- [ ] Implementar outbox para operações offline sincronizáveis com segurança.
+- [ ] Implementar idempotência, retry com backoff e resolução de conflitos.
+- [ ] Isolar cache/outbox por usuário e limpar/bloquear dados privados em troca/logout.
+- [ ] Definir limites, limpeza de cache expirado e pouco espaço.
+- [ ] Exibir status offline, última sincronização e ações indisponíveis.
+- [ ] Testar perda/retorno de rede, processo encerrado, duplicidade e conflito.
+- [ ] Não apresentar escrita local como confirmação remota.
+
+### Módulo 13 — Atualização e distribuição
+
+- [ ] Inventariar fluxo atual, origem de artefatos, assinatura e permissões.
+- [ ] Implementar UI Compose para verificar versão, disponibilidade, progresso e erro.
+- [ ] Preservar HTTPS, origem e integridade antes da instalação.
+- [ ] Tratar permissões de instalação conforme Android.
+- [ ] Tratar download interrompido, pouco espaço, arquivo inválido e assinatura incompatível.
+- [ ] Validar receiver/PendingIntent, lifecycle e notificação de conclusão.
+- [ ] Preservar ANDROID_SIGNING.md, segredos e workflows de release.
+- [ ] Testar atualização sem perda de sessão/favoritos/dados.
+- [ ] Remover permissões do Manifest somente após comprovar que não são usadas.
+
+### Módulo 14 — Qualidade transversal, acessibilidade e observabilidade
+
+- [ ] Cobrir ViewModels/casos de uso/repositórios com Loading, Success, Empty, Error, timeout e cancelamento.
+- [ ] Cobrir jornadas com Compose UI tests e semântica estável.
+- [ ] Cobrir navegação, deep links, Back/Predictive Back e restauração.
+- [ ] Cobrir rotação, recriação, morte de processo e retorno do background.
+- [ ] Cobrir offline, rede lenta, respostas vazias e falhas backend.
+- [ ] Cobrir URL, OAuth, sessão, intents, notificações e logs.
+- [ ] Garantir TalkBack, foco, rótulos, estados selecionados, erros anunciados e alvos de toque >=48dp.
+- [ ] Garantir contraste WCAG AA, escala de fonte e telas pequenas/grandes.
+- [ ] Garantir loading não bloqueante e erros recuperáveis.
+- [ ] Medir startup, jank/scroll, recomposições, memória e tamanho APK/AAB.
+- [ ] Evitar IO/rede na Main thread e cancelar jobs/listeners no lifecycle.
+- [x] SafeLogger implementado e auditoria de logs Kotlin registrada; manter regressão contra logs diretos.
+- [ ] Revisar eventos analíticos para minimização e ausência de PII.
+- [ ] Executar lint, testes unitários/instrumentados disponíveis e builds debug/release no CI.
+
+### Módulo 15 — Paridade, remoção da WebView e rollout
+
+- [ ] Manter matriz de paridade PWA x Compose por jornada, com evidência e teste.
+- [ ] Confirmar todas as funcionalidades de usuário final do inventário concluídas ou justificadas.
+- [ ] Confirmar que telas internas são Compose e nenhuma operação depende de bridge/WebView.
+- [ ] Auditar addJavascriptInterface, evaluateJavascript, mensagens JS, WebView repositories e URLs internas.
+- [ ] Migrar deep links, OAuth, notificações e atualização para rotas/serviços nativos.
+- [ ] Remover WebView, WebViewClient, WebChromeClient, bridges e adaptadores somente após gates.
+- [ ] Remover assets/dependências web apenas se nenhum fluxo os utilizar.
+- [ ] Remover permissões/regras ProGuard somente após análise e testes.
+- [ ] Validar Manifest final: cleartext desabilitado, exported explícito e permissões mínimas.
+- [ ] Executar smoke tests em API mínima e versão atual via CI/emulador.
+- [ ] Gerar e validar AAB/APK release assinado; publicação exige autorização.
+- [ ] Fazer rollout gradual, monitorar crashes/ANRs e manter rollback.
+- [ ] Atualizar README, documentação Android e changelog com progresso real.
+
+## 6. Gates obrigatórios para concluir módulos
+
+Cada módulo só pode ser concluído quando houver evidência de todos os gates aplicáveis:
+
+1. Paridade de comportamento e regras com PWA ou diferença formalmente justificada.
+2. Independência de WebView/bridge.
+3. Contratos, mapeamento, RLS, campos ausentes e erros tratados.
+4. Loading, vazio, erro, offline, retry, acessibilidade e feedback honesto.
+5. Rotação, recriação, Back, background e cancelamento tratados.
+6. Segurança de entradas, URLs, sessão, logs e privacidade revisadas.
+7. Testes unitários e UI/instrumentados pertinentes executados.
+8. Lint, build e workflows relevantes aprovados.
+9. Changelog e documentação atualizados com evidência.
+
+Não marcar módulo inteiro se subfluxos relevantes estiverem pendentes. CI verde não prova jornada real de backend/OAuth se o teste não a exercita.
+
+## 7. Gates globais para remoção da WebView
+
+- [ ] Inventário de bridges e consumidores atualizado, sem chamadas não mapeadas.
+- [ ] Auth/OAuth, catálogo, busca/filtros, detalhes, comparador, favoritos, estudos, questões, tutor, vídeo, notificações, PDFs, atualização e deep links funcionam sem WebView.
+- [ ] Nenhuma tela Compose usa repositório/adaptador que encaminha operações à WebView.
+- [ ] Nenhum fluxo depende de sessão compartilhada por JavaScript.
+- [ ] Testes cobrem rotação, morte de processo, background, perda de rede e restauração.
+- [ ] Testes de segurança cobrem URLs, intents, OAuth, notificações e logs.
+- [ ] CI debug/release, lint e testes instrumentados aprovados.
+- [ ] Artefato release assinado validado e rollback documentado.
+- [ ] Permissões, exported, receivers, providers e regras de rede revisados.
+
+## 8. Governança da execução
+
+- Executar um item atômico por rodada, priorizando o primeiro bloqueador pendente de uma jornada Compose.
+- Antes de cada mudança, ler arquivos Android envolvidos, este roadmap, AI_CHANGELOG.md, README.md, AGENTS.md e os 15 commits mais recentes.
+- Não repetir trabalho recente; consultar diffs e CI antes de abrir PR.
+- Preservar WebView como fallback até o gate de remoção.
+- Toda PR deve conter checklist geral e específico conforme AGENTS.md.
+- Marcar checkbox somente com evidência real. Não declarar teste físico quando só houver CI/emulador.
+- Não editar migrations existentes, package.json, requirements.txt ou training/radar-ai/. Preservar regras de custo e segurança.
+- Ao descobrir funcionalidade nova no PWA, adicioná-la ao inventário antes da remoção da WebView.
+
+## 9. Próxima ordem recomendada
+
+1. Completar e comprovar autenticação nativa (login/cadastro/OAuth/callback/restauração).
+2. Migrar Radar/catálogo para repositório nativo independente da WebView.
+3. Migrar detalhes/fontes oficiais e comparador.
+4. Migrar favoritos e notificações.
+5. Migrar estudos, questões, tutor e videoaulas.
+6. Completar offline, perfil e atualização.
+7. Executar gates globais, remover WebView e validar release.
+
+A ordem só muda diante de dependência técnica comprovada; registrar justificativa no changelog/PR.
+
+## 10. Convenção de commits
+
+- feat(android): implementa jornada nativa de feature em Compose
+- fix(android): corrige fluxo nativo
+- test(android): cobre paridade de feature
+- sec(android): reforça controle de segurança
+- refactor(android): remove dependência WebView de feature
+- docs(android): atualiza roadmap de migração Compose
