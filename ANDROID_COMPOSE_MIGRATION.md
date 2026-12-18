@@ -9,6 +9,7 @@
 O aplicativo Android deverá cobrir as jornadas de usuário final: descobrir concursos, pesquisar e filtrar, consultar detalhes e fontes, comparar oportunidades, acompanhar favoritos e notificações, organizar estudos, resolver questões, utilizar tutor/IA de aprendizagem, assistir aulas, gerenciar conta e preferências e operar com resiliência offline.
 
 A migração não autoriza:
+
 - Alterar regras de negócio ou contratos PWA/Supabase apenas para facilitar o Android.
 - Enfraquecer validação de fontes oficiais, HTTPS, hashes, nota mínima 90/100, CC BY-SA ou a Política de Transcrição Fiel do PDF Oficial.
 - Alterar migrations existentes, RLS, payloads de Edge Functions ou contratos públicos sem mudança separada e justificada.
@@ -49,6 +50,7 @@ Não inferir disponibilidade de recuperação de senha, edição de perfil, expo
 ### 3.1 Organização
 
 Organizar por feature e responsabilidade, respeitando a estrutura real e evitando migração cosmética:
+
 - app/core: inicialização, navegação, tema, componentes compartilhados, segurança, rede e plataforma.
 - domain: modelos puros, regras, interfaces de repositório e casos de uso.
 - data: DTOs, fontes remotas/locais, mapeadores e repositórios.
@@ -83,6 +85,7 @@ Usar MVVM/UDF: estado imutável, eventos explícitos, ViewModels com escopo corr
 Baseline registrada: minSdk 24, targetSdk 36, compileSdk 36, Kotlin 2.4.21, AGP 8.13.2 e JVM 17. Reconfirmar no Gradle antes de qualquer mudança; este documento não autoriza atualizar versões.
 
 Estado observado:
+
 - Compose, Material 3, tema e Edge-to-Edge habilitados.
 - MainActivity ainda mantém WebView como parte central/fallback.
 - Existem superfícies Compose de dashboard, catálogo, conta/autenticação, questões e videoaulas.
