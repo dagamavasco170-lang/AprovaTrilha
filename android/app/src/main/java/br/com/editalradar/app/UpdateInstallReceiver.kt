@@ -118,7 +118,8 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                     context,
                     userMessageForStatus(installStatus),
                     Toast.LENGTH_LONG,
-                ).show()
+                )
+                    .show()
             }
         }
     }
