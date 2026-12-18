@@ -130,7 +130,8 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
 - [ ] Criar `UrlSecurityValidator`:
   - Bloquear qualquer URL que não utilize esquema `https://`.
   - Validar domínios oficiais antes de abrir editais ou anexos externos.
-- [ ] Implementar `SafeLogger` para garantir **zero vazamento** de tokens JWT, tokens FCM, e-mails ou dados sensíveis no Logcat em builds `release`.
+- [x] Implementar `SafeLogger` para garantir **zero vazamento** de tokens JWT, tokens FCM, e-mails ou dados sensíveis no Logcat em builds `release`.
+  - Evidência: todos os logs da `MainActivity` passam pelo sanitizador; mensagens redigem JWTs, tokens Bearer, e-mails, parâmetros sensíveis e valores de campos de credenciais; exceções completas são omitidas em builds `release`.
 
 ### Fase 3: Núcleo do Radar de Editais (Telas Principais)
 
