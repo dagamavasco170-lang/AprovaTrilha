@@ -28,7 +28,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
@@ -694,7 +693,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         "JavaScript error"
                     }
-                    Log.w(
+                    SafeLogger.w(
                         "EditalRadarWebView",
                         "$safeDetails in $source:${consoleMessage.lineNumber()}"
                     )
@@ -768,7 +767,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     webPageReady = false
                     setStatusWarning("O aplicativo não conseguiu iniciar. Toque aqui para tentar novamente.")
-                    Log.w("EditalRadarWebView", "React app shell was not mounted after 10 checks")
+                    SafeLogger.w("EditalRadarWebView", "React app shell was not mounted after 10 checks")
                 }
             }
         }
@@ -832,7 +831,7 @@ class MainActivity : ComponentActivity() {
                 super.onReceivedError(view, request, error)
                 if (request?.url?.host == HOME_HOST) {
                     val failedPath = request.url.path?.take(120).orEmpty()
-                    Log.w(
+                    SafeLogger.w(
                         "EditalRadarWebView",
                         "Resource load error ${error?.errorCode} at $failedPath; mainFrame=${request.isForMainFrame}"
                     )
@@ -862,7 +861,7 @@ class MainActivity : ComponentActivity() {
                     errorResponse.statusCode >= 400
                 ) {
                     val failedPath = request.url.path?.take(120).orEmpty()
-                    Log.w("EditalRadarWebView", "HTTP ${errorResponse.statusCode} at $failedPath")
+                    SafeLogger.w("EditalRadarWebView", "HTTP ${errorResponse.statusCode} at $failedPath")
                     dispatchWebDiagnostic("warn", "android_webview_http_error", "HTTP ${errorResponse.statusCode} on trusted page")
                 }
                 if (request?.isForMainFrame == true &&
@@ -922,7 +921,7 @@ class MainActivity : ComponentActivity() {
         runCatching { goneView.destroy() }
 
         if (goneView !== webView || isFinishing || isDestroyed || container == null) {
-            Log.w("EditalRadarWebView", "Discarded terminated WebView; crashed=$didCrash")
+            SafeLogger.w("EditalRadarWebView", "Discarded terminated WebView; crashed=$didCrash")
             return true
         }
 
@@ -937,7 +936,7 @@ class MainActivity : ComponentActivity() {
                 )
                 recreatedWebView
             } catch (error: Throwable) {
-                Log.e("EditalRadarWebView", "Unable to configure replacement WebView", error)
+                SafeLogger.e("EditalRadarWebView", "Unable to configure replacement WebView", error)
                 null
             }
 
@@ -945,7 +944,7 @@ class MainActivity : ComponentActivity() {
             nativeHeaderState.pageLoadProgress = 100
             nativeHeaderState.isPageLoading = false
             setStatusWarning("A página foi reiniciada, mas não pôde ser reaberta agora. Feche e abra o aplicativo novamente.")
-            Log.w("EditalRadarWebView", "Could not recreate WebView after renderer termination")
+            SafeLogger.w("EditalRadarWebView", "Could not recreate WebView after renderer termination")
             return true
         }
 
@@ -967,13 +966,13 @@ class MainActivity : ComponentActivity() {
         return try {
             configureWebView()
             replacement.loadUrl(appHomeUrl())
-            Log.w("EditalRadarWebView", "Recreated WebView renderer; crashed=$didCrash")
+            SafeLogger.w("EditalRadarWebView", "Recreated WebView renderer; crashed=$didCrash")
             true
         } catch (error: Exception) {
             nativeHeaderState.pageLoadProgress = 100
             nativeHeaderState.isPageLoading = false
             nativeHeaderState.statusText = "Não foi possível reabrir o EditalRadar agora. Feche e abra o aplicativo novamente."
-            Log.w("EditalRadarWebView", "WebView recovery initialization failed", error)
+            SafeLogger.w("EditalRadarWebView", "WebView recovery initialization failed", error)
             true
         }
     }
