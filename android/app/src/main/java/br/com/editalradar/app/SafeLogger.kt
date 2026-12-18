@@ -49,10 +49,10 @@ internal object SafeLogger {
             .replace(jwt, "[REDACTED_JWT]")
             .replace(email, "[REDACTED_EMAIL]")
             .replace(sensitiveAssignment) { match ->
-                "\${match.groupValues[1]}=[REDACTED]"
+                "${match.groupValues[1]}=[REDACTED]"
             }
             .replace(sensitiveQuery) { match ->
-                "\${match.groupValues[1]}[REDACTED]"
+                "${match.groupValues[1]}[REDACTED]"
             }
             .take(500)
 }
