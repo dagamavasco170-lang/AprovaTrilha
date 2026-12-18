@@ -131,7 +131,7 @@ Este quadro descreve o que existe no código atualmente; não representa conclus
   - Bloquear qualquer URL que não utilize esquema `https://`.
   - Validar domínios oficiais antes de abrir editais ou anexos externos.
 - [ ] Implementar `SafeLogger` para garantir **zero vazamento** de tokens JWT, tokens FCM, e-mails ou dados sensíveis no Logcat em builds `release`.
-  - Parcial: `MainActivity`, telas de estudo e `UpdateInstallReceiver` já usam o sanitizador; falta migrar os registros restantes de `NativeYouTubePlayerActivity.kt` antes de concluir a auditoria global. Os testes `SafeLoggerTest` cobrem Bearer/JWT, credenciais, tokens FCM, e-mails, parâmetros OAuth e limite de tamanho.
+  - Parcial: `MainActivity`, telas de estudo, `UpdateInstallReceiver` e `NativeYouTubePlayerActivity` usam o sanitizador. A regressão estática exige `SafeLogger` e rejeita chamadas diretas a `Log` nesses dois componentes; a auditoria global dos demais pontos Android ainda precisa ser concluída. Os testes `SafeLoggerTest` cobrem Bearer/JWT, credenciais, tokens FCM, e-mails, parâmetros OAuth e limite de tamanho.
 
 ### Fase 3: Núcleo do Radar de Editais (Telas Principais)
 
