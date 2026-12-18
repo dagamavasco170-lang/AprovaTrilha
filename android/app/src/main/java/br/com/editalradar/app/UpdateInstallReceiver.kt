@@ -66,7 +66,8 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                             context,
                             "Abra o EditalRadar para concluir a atualização.",
                             Toast.LENGTH_LONG,
-                        ).show()
+                        )
+                            .show()
                     }
                 }
             }
@@ -83,7 +84,8 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                     context,
                     "EditalRadar atualizado com sucesso.",
                     Toast.LENGTH_LONG,
-                ).show()
+                )
+                    .show()
             }
 
             else -> {
