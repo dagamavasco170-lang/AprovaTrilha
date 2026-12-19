@@ -26,6 +26,17 @@ class NativeAppDestinationTest {
     }
 
     @Test
+    fun unknownWebPagesPreserveTheCurrentNativeRoute() {
+        assertEquals("favoritos", nativeRouteAfterWebNavigation("avisos", "favoritos"))
+        assertEquals("comparar", nativeRouteAfterWebNavigation("admin", "comparar"))
+    }
+
+    @Test
+    fun unknownWebPagesRecoverToHomeWhenCurrentRouteIsInvalid() {
+        assertEquals("inicio", nativeRouteAfterWebNavigation("avisos", "not-a-route"))
+    }
+
+    @Test
     fun nativeNavigationRoutesAreUnique() {
         val routes = NativeAppDestination.entries.map { it.route }
         assertEquals(routes.size, routes.toSet().size)
