@@ -113,6 +113,28 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertIn("invalid_section_record", {issue["type"] for issue in result["issues"]})
 
+    def test_fractional_and_boolean_mapping_identities_fail_closed(self):
+        for field, invalid_value in (
+            ("questionNumber", 1.5),
+            ("questionNumber", True),
+            ("page", 1.5),
+            ("page", False),
+        ):
+            with self.subTest(field=field, value=invalid_value):
+                temp, pdf, report = self.fixture()
+                self.addCleanup(temp.cleanup)
+                data = json.loads(report.read_text())
+                data["engines"]["camelot"]["sections"][0]["mappings"][0][field] = invalid_value
+                report.write_text(json.dumps(data), encoding="utf-8")
+
+                result = VERIFIER.verify(pdf, report, "camelot", 5, 1)
+
+                self.assertEqual(result["status"], "failed")
+                self.assertIn(
+                    "invalid_mapping_identity",
+                    {issue["type"] for issue in result["issues"]},
+                )
+
     def test_malformed_top_level_report_shapes_fail_closed_without_exception(self):
         malformed_reports = [
             [],
