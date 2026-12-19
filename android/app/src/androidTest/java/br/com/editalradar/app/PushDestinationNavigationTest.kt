@@ -26,11 +26,11 @@ class PushDestinationNavigationTest {
                 val webView = webViewField.get(activity) as WebView
                 accountView.visibility = View.VISIBLE
 
-                MainActivity::class.java.getDeclaredMethod(
-                    "openPushDestination",
-                    String::class.java,
-                )
-                    .apply {
+                MainActivity::class.java
+                    .getDeclaredMethod(
+                        "openPushDestination",
+                        String::class.java,
+                    ).apply {
                         isAccessible = true
                         invoke(activity, "/concursos")
                     }
