@@ -154,6 +154,33 @@ describe("Notificações do catálogo", () => {
     expect(result.notifications).toEqual([]);
   });
 
+  it("ignora campos sem linha de base em snapshots legados", () => {
+    const previousSnapshot = buildCatalogSnapshot([contest()]).map(item => {
+      const legacy = { ...item };
+      for (const field of ["atoOficial", "cargo", "orgao", "nivel", "localidade", "estado", "sourceUrl"]) {
+        delete legacy[field];
+      }
+      return legacy;
+    });
+    const updated = contest({
+      cargo: "Auditor",
+      orgao: "Outro órgão",
+      atoOficial: "Edital 02/2026",
+      nivel: "Médio",
+      localidade: "Arapiraca",
+      estado: "Pernambuco",
+      sourceUrl: "https://example.gov.br/novo"
+    });
+
+    const result = detectCatalogNotifications({
+      catalog: [updated],
+      previousSnapshot,
+      favoriteIds: [10]
+    });
+
+    expect(result.notifications).toEqual([]);
+  });
+
   it("não gera aviso de retificação quando o concurso não é favorito", () => {
     const previousSnapshot = buildCatalogSnapshot([contest()]);
     const result = detectCatalogNotifications({
