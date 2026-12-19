@@ -136,7 +136,17 @@ describe("Professor IA panel", () => {
       resolveRequest = resolve;
     });
     const invoke = vi.fn().mockReturnValue(request);
-    submitQuestion(invoke);
+    render(
+      <TutorPanel
+        question={question}
+        authClient={{ functions: { invoke } }}
+        userId="user-1"
+        hasAttempt
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Sua dúvida"), {
+      target: { value: "Explique o fundamento." },
+    });
 
     const form = screen
       .getByRole("button", { name: /Perguntar ao professor/ })
