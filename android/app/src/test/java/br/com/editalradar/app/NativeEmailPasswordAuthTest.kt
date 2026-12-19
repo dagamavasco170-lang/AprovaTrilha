@@ -15,21 +15,23 @@ class NativeEmailPasswordAuthTest {
 
         gate.release()
 
-        assertEquals(true, gate.tryAcquire())
+        assertTrue(gate.tryAcquire())
     }
 
     @Test
     fun submissionGateCanBeReleasedAfterAnOperationFails() {
         val gate = NativeAuthSubmissionGate()
 
-        assertEquals(true, gate.tryAcquire())
+        assertTrue(gate.tryAcquire())
         try {
             throw IllegalStateException("simulated auth failure")
         } catch (_: IllegalStateException) {
+            // The production coroutine releases the gate from its finally block.
+        } finally {
             gate.release()
         }
 
-        assertEquals(true, gate.tryAcquire())
+        assertTrue(gate.tryAcquire())
     }
 
     @Test
