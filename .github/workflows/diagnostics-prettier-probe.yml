@@ -1,0 +1,19 @@
+name: Diagnostics Prettier probe
+
+on:
+  push:
+    branches:
+      - integration/supabase-diagnostics-unexpected-errors
+
+permissions:
+  contents: read
+
+jobs:
+  format-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the exact CI formatter and print its diff
+        run: |
+          npx --yes prettier@3.5.3 --write supabase/functions/diagnostics-ingest/index.ts
+          git diff -- supabase/functions/diagnostics-ingest/index.ts
