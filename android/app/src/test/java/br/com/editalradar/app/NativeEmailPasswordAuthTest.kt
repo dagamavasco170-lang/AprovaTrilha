@@ -5,6 +5,32 @@ import org.junit.Test
 
 class NativeEmailPasswordAuthTest {
     @Test
+    fun submissionGateRejectsDuplicateOperationsUntilReleased() {
+        val gate = NativeAuthSubmissionGate()
+
+        assertEquals(true, gate.tryAcquire())
+        assertEquals(false, gate.tryAcquire())
+
+        gate.release()
+
+        assertEquals(true, gate.tryAcquire())
+    }
+
+    @Test
+    fun submissionGateCanBeReleasedAfterAnOperationFails() {
+        val gate = NativeAuthSubmissionGate()
+
+        assertEquals(true, gate.tryAcquire())
+        try {
+            throw IllegalStateException("simulated auth failure")
+        } catch (_: IllegalStateException) {
+            gate.release()
+        }
+
+        assertEquals(true, gate.tryAcquire())
+    }
+
+    @Test
     fun trimsEmailWithoutChangingPassword() {
         val credentials = validateEmailPassword("  pessoa@example.com  ", " senha com espaços ")
 
