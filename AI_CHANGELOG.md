@@ -1,3 +1,4 @@
+- [2026-12-19] [Python/qualidade] scripts/test_verify_answer_key_geometry.py - aplica as duas quebras exatas exigidas pelo Ruff 0.11.8 após o teste de robustez.
 - [2026-12-19] [Python/robustez] scripts/verify_answer_key_geometry.py, scripts/test_verify_answer_key_geometry.py - valida envelopes JSON malformados e rejeita identidades fracionárias/booleanas sem exceções nem coerção silenciosa.
 - [2026-12-19] [Python/qualidade] scripts/verify_answer_key_geometry.py, scripts/test_verify_answer_key_geometry.py - aplica formatação Ruff 0.11.8 exata validada em runner após falha do gate de formatação.
 - [2026-12-19] [Python/testes] scripts/test_verify_answer_key_geometry.py - remove import não utilizado e instruções múltiplas por linha apontados pelo Ruff na CI.
