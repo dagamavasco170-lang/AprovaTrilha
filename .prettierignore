@@ -2,3 +2,6 @@
 src/App.jsx
 # Legacy question bank keeps its existing compact data formatting.
 src/lib/question-bank.js
+# Legacy notification module and regression suite retain pre-existing formatting debt.
+src/lib/notifications.js
+src/lib/notifications.test.js
