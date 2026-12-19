@@ -1,129 +1,81 @@
-import importlib.util
-from pathlib import Path
-import json
-import tempfile
-import unittest
+ۍڗm}O]񳭵락[\ܝ[\ܝX˝][ٜۛH]XȚ[\ܝ]ڛ\ܝܛۂڛ\ܝ[\ڛBڛ\ܝ[ڝ\݂ДҔH]
+יڛW׊Kܙ\ۛي
+Kݚ]ۘ[YJݙ\ڙޗ؛ܝٜךٞWٙ[ۙ]ދܞHʂԔPȏH[\ܝX˝][ܜXיܛۗٚ[Wؘۛ][ۊݙ\ڙޗ؛ܝٜךٞWٙ[ۙ]ވˈДҔ
+BՑTґґTȏH[\ܝX˝][ۛٝ[WٜۛWܜXʔԑPʂ؜ܙ\݈ԑPȘ[وԑP˛ؙ\ԑP˛ؙ\˙^Xכ[ٝ[JєґґTʂ؛\܈ٛۙ]ޕ\ݜʝ[ڝ\݋ՙ\ݐ؜يNYșڞ\يٛʎ[\ܝڝȈ[\H[\ڛKՙ[\ܘ\ޑ\٘ݛܞJ
+BȈ݈ۛH]
+[\ۘ[YJBȈȏH݈ۛȈܛݜؙKܙȂȈ؈Hڝ˛ܙ[ʊBȈYوH؋ۙ]לYيڙĽZYڝĽ
+BȈYًڛܙ\ݗݙ^
 
-SCRIPT = Path(__file__).resolve().with_name("verify_answer_key_geometry.py")
-SPEC = importlib.util.spec_from_file_location("verify_answer_key_geometry", SCRIPT)
-VERIFIER = importlib.util.module_from_spec(SPEC)
-assert SPEC and SPEC.loader
-SPEC.loader.exec_module(VERIFIER)
+̋̊KИ\ٛȑ^[\ȋHHˈۛݜڞُLLʂȈX\[ٜȏHׂȈ[ܝٜ܈HȐȋЈˈЈˈʈˈшׂȈۜțˈ[ܝٜȚ[ș[ݛY\؝J[ܝٜ܋ݘ\ݏLJNYًڛܙ\ݗݙ^
 
-class GeometryTests(unittest.TestCase):
-    def fixture(self):
-        import fitz
-        temp = tempfile.TemporaryDirectory()
-        root = Path(temp.name)
-        pdf = root / "source.pdf"
-        doc = fitz.open()
-        page = doc.new_page(width=300, height=300)
-        page.insert_text((30, 30), "Cargo Exemplo - 1", fontsize=12)
-        mappings = []
-        answers = ["B", "A", "C", "*", "E"]
-        for n, answer in enumerate(answers, start=1):
-            page.insert_text((30, 70 + n * 25), str(n), fontsize=12)
-            page.insert_text((80, 70 + n * 25), answer, fontsize=12)
-            nr = page.search_for(str(n))[-1]
-            ar = page.search_for(answer)[-1]
-            def bbox(rect):
-                return {"x0": 20 if rect.x0 < 60 else 60, "y0": page.rect.height-rect.y1,
-                        "x1": 60 if rect.x0 < 60 else 120, "y1": page.rect.height-rect.y0}
-            mappings.append({"questionNumber":n,"rawAnswerToken":answer,
-              "normalizedAnswer":"ANULADA" if answer=="*" else answer,"page":1,
-              "numberRowIndex":n-1,"answerRowIndex":n-1,"columnIndex":0,"answerColumnIndex":1,
-              "tableBBoxPdfPoints":{"x0":20,"y0":80,"x1":120,"y1":230},
-              "questionCellBBox":bbox(nr),"answerCellBBox":bbox(ar)})
-        doc.save(pdf)
-        doc.close()
-        report = root / "report.json"
-        report.write_text(json.dumps({"source":{"sha256":VERIFIER.sha256_file(pdf)},
-          "publication":{"allowed":False},"engines":{"camelot":{"status":"success",
-          "requiresHumanReview":True,"sections":[{"heading":"Cargo Exemplo - 1",
-          "pageNumbers":[1],"mappings":mappings,"eligibleForParsing":True,
-          "duplicateNumbers":[],"conflictingNumbers":[],"ambiguityReasons":[]}]}}}), encoding="utf-8")
-        return temp, pdf, report
-    def test_complete_cells_pass(self):
-        temp, pdf, report = self.fixture()
-        self.addCleanup(temp.cleanup)
-        result=VERIFIER.verify(pdf,report,"camelot",5,1)
-        self.assertEqual(result["status"],"passed")
-        self.assertEqual(result["totalCellChecks"],15)
-        self.assertEqual(result["pairingMatches"],5)
-        self.assertEqual(result["cellChecksPassed"],15)
-        self.assertEqual(result["asteriskCount"],1)
-        self.assertFalse(result["publication"]["allowed"])
-    def test_wrong_answer_fails(self):
-        temp, pdf, report = self.fixture()
-        self.addCleanup(temp.cleanup)
-        data = json.loads(report.read_text())
-        data["engines"]["camelot"]["sections"][0]["mappings"][2]["rawAnswerToken"]="D"
-        data["engines"]["camelot"]["sections"][0]["mappings"][2]["normalizedAnswer"]="D"
-        report.write_text(json.dumps(data))
-        result=VERIFIER.verify(pdf,report,"camelot",5,1)
-        self.assertEqual(result["status"],"failed")
-        self.assertIn("answer_cell_mismatch",{x["type"] for x in result["issues"]})
-        self.assertEqual(result["totalCellChecks"],15)
-        self.assertEqual(result["pairingMatches"],5)
-        self.assertEqual(result["cellChecksPassed"],14)
-    def test_answer_token_in_other_question_cell_fails_pair_geometry(self):
-        temp, pdf, report = self.fixture()
-        self.addCleanup(temp.cleanup)
-        data=json.loads(report.read_text())
-        mappings = data["engines"]["camelot"]["sections"][0]["mappings"]
-        mappings[0]["rawAnswerToken"]="A"
-        mappings[0]["normalizedAnswer"]="A"
-        mappings[0]["answerCellBBox"]=mappings[1]["answerCellBBox"]
-        report.write_text(json.dumps(data))
-        result=VERIFIER.verify(pdf,report,"camelot",5,1)
-        self.assertEqual(result["status"],"failed")
-        self.assertIn("vertical_pair_geometry_mismatch",{x["type"] for x in result["issues"]})
-        self.assertEqual(result["pairingMatches"],4)
+̋̈
+țȊȌ͊KݜʛʋۛݜڞُLLʂȈYًڛܙ\ݗݙ^
 
-    def test_incomplete_sequence_fails(self):
-        temp, pdf, report = self.fixture()
-        self.addCleanup(temp.cleanup)
-        data=json.loads(report.read_text())
-        data["engines"]["camelot"]["sections"][0]["mappings"].pop()
-        report.write_text(json.dumps(data))
-        result=VERIFIER.verify(pdf,report,"camelot",5,1)
-        self.assertEqual(result["status"],"failed")
-    def test_malformed_section_shapes_fail_closed_without_exception(self):
-        temp, pdf, report = self.fixture()
-        self.addCleanup(temp.cleanup)
-        data = json.loads(report.read_text())
-        section = data["engines"]["camelot"]["sections"][0]
-        section["pageNumbers"] = "1"
-        section["mappings"] = [None]
-        report.write_text(json.dumps(data), encoding="utf-8")
+̈
+țȊȌ͊K[ܝٜˈۛݜڞُLLʂȈ܈HYًܙX\ؚٛ܊ݜʛʊVˌWBȈ\ȏHYًܙX\ؚٛ܊[ܝٜʖˌWBYȘ؛ފ٘݊Nٝ\ۈތΈ̈YȜ٘݋ތ̈[و̋ȈތΈYًܙX݋ڙZYڝH٘݋ތKȈތHΈ̈YȜ٘݋ތ̈[وL̋ȈތHΈYًܙX݋ڙZYڝH٘݋ތȈBX\[ٜ˘\[يȈܝY\ݚ[ۓݛXٜȎț˂Ȉܘ]Лܝٜ՛ڙ[ȎȘ[ܝٜ˂ȈۛܛX[^ٙ[ܝٜȎȈГՓQHȚYȘ[ܝٜȏOHʈș[و[ܝٜ˂ȈܘYوΈKȈ۝[Xٜԛݒ[ٙ^ΈȋHKȈ؛ܝٜԛݒ[ٙ^ΈȋHKȈ؛۝[[қٙ^ΈȈ؛ܝٜЛ۝[[қٙ^ΈKȈݘXۙPЛޔԛڛݜȎȞȞΈ̋ތΈތHΈL̋ތHΈ̌KȈܝY\ݚ[ېٛЛވΈ؛ފ܊KȈ؛ܝٜЙ[ЛވΈ؛ފ\ʋȈBȈ
+BȈ؋ܘ]يʂȈ؋؛ܙJ
+BȈٜܝH݈ۛȈܙ\ܝڜۛȂȈٜܝݜڝWݙ^
+Ȉܛۋٝ[\ʂȈܛݜؙHΈȜژL͍ȎȕєґґT˜ژL͍יڛJʟKȈܝXۚX؝[ۈΈȘ[ݙYΈ؛ٟKȈٛٚ[ٜȎȞؘ[Y[݈Έܝ]\ȎȈܝXؙ\܈˂Ȉܙ\]Z\ٜҝ[X[ԙ]ڙ]ȎȕݙKȈܙXݚ[ۜȎȖڙXY[وΈИ\ٛȑ^[\ȋHH˂ȈܘYٓݛXٜ܈Έ̗KȈۘ\[ٜȎțX\[ٜ˂ȈٛYژۙQۜԘ\ܚ[وΈݙKȈٝ\X؝SݛXٜ܈Έ׋Ȉ؛ۙۚXݚ[ٓݛXٜ܈Έ׋Ȉ؛Xڙݚ]T٘\ۛ܈Έ׋ȈBȈKȈBȈKȈBȈ
+KȈ[؛ٚ[ُHݝˎ˂Ȉ
+BȈٝ\ۈ[\ˈٜܝYȝ\ݗ؛ۜ]Wؙ[ל\܊ٛʎ[\ˈٜܝHٛ˙ڞ\ي
+BȈٛ˘YۙX[ݜ
+[\؛X[ݜ
+BȈٜݛHєґґT˝ٜڙފˈٜܝؘ[Y[݈ˈKJBȈٛ˘\ܙ\ݑ\]X[
+ٜݛȜݘ]\ȗKܘ\ܙYʂȈٛ˘\ܙ\ݑ\]X[
+ٜݛȝݘ[ٛڙXڜȗKMJBȈٛ˘\ܙ\ݑ\]X[
+ٜݛȜZ\ڛٓX]ڙ\ȗKJBȈٛ˘\ܙ\ݑ\]X[
+ٜݛȘٛڙXڜԘ\ܙY׋MJBȈٛ˘\ܙ\ݑ\]X[
+ٜݛȘ\ݙ\ڜڐ۝[݈׋JBȈٛ˘\ܙ\ݑ؛يٜݛȜXۚX؝[ۈזȘ[ݙY׊BYȝ\ݗݜۛٗ؛ܝٜיؚ[ʜٛʎ[\ˈٜܝHٛ˙ڞ\ي
+BȈٛ˘YۙX[ݜ
+[\؛X[ݜ
+BȈ]HHܛۋؙۛʜٜܝܙXYݙ^
 
-        result = VERIFIER.verify(pdf, report, "camelot", 5, 1)
+JBȈ]Vș[ٚ[ٜȗVȘ؛Y[݈זȜ٘ݚ[ۜȗV̗VțX\[ٜȗV̗VȜ؝Лܝٜ՛ڙ[ȗHHш]Vș[ٚ[ٜȗVȘ؛Y[݈זȜ٘ݚ[ۜȗV̗VțX\[ٜȗV̗Vțۜۘ[^ٙ[ܝٜȗHH
+Ȉш
+BȈٜܝݜڝWݙ^
+ܛۋٝ[\ʙ]JJBȈٜݛHєґґT˝ٜڙފˈٜܝؘ[Y[݈ˈKJBȈٛ˘\ܙ\ݑ\]X[
+ٜݛȜݘ]\ȗK٘Z[YʂȈٛ˘\ܙ\ݒ[ʈ؛ܝٜטٛۚ\ۘ]ڈˈޖȝ\H׈ۜȞ[ȜٜݛȚ\ܝY\ȗ_JBȈٛ˘\ܙ\ݑ\]X[
+ٜݛȝݘ[ٛڙXڜȗKMJBȈٛ˘\ܙ\ݑ\]X[
+ٜݛȜZ\ڛٓX]ڙ\ȗKJBȈٛ˘\ܙ\ݑ\]X[
+ٜݛȘٛڙXڜԘ\ܙY׋M
+BYȝ\ݗ؛ܝٜםڙ[ך[כݚ\ל]Y\ݚ[ؙۗ[٘Z[לZ\יٛۙ]ފٛʎ[\ˈٜܝHٛ˙ڞ\ي
+BȈٛ˘YۙX[ݜ
+[\؛X[ݜ
+BȈ]HHܛۋؙۛʜٜܝܙXYݙ^
 
-        self.assertEqual(result["status"], "failed")
-        issue_types = {issue["type"] for issue in result["issues"]}
-        self.assertIn("invalid_section_pages", issue_types)
-        self.assertIn("invalid_mapping_record", issue_types)
+JBȈX\[ٜȏH]Vș[ٚ[ٜȗVȘ؛Y[݈זȜ٘ݚ[ۜȗV̗VțX\[ٜȗBȈX\[ٜ֌VȜ؝Лܝٜ՛ڙ[ȗHHЈX\[ٜ֌Vțۜۘ[^ٙ[ܝٜȗHHЈX\[ٜ֌VȘ[ܝٜЙ[Лވ׈HX\[ٜ֌WVȘ[ܝٜЙ[ЛވׂȈٜܝݜڝWݙ^
+ܛۋٝ[\ʙ]JJBȈٜݛHєґґT˝ٜڙފˈٜܝؘ[Y[݈ˈKJBȈٛ˘\ܙ\ݑ\]X[
+ٜݛȜݘ]\ȗK٘Z[YʂȈٛ˘\ܙ\ݒ[ʂȈݙ\ݚX؛ܘZ\יٛۙ]ޗۚ\ۘ]ڈˈޖȝ\H׈ۜȞ[ȜٜݛȚ\ܝY\ȗ_BȈ
+BȈٛ˘\ܙ\ݑ\]X[
+ٜݛȜZ\ڛٓX]ڙ\ȗK
+BYȝ\ݗڛ؛ۜ]Wܙ\]Y[ؙW٘Z[ʜٛʎ[\ˈٜܝHٛ˙ڞ\ي
+BȈٛ˘YۙX[ݜ
+[\؛X[ݜ
+BȈ]HHܛۋؙۛʜٜܝܙXYݙ^
 
-    def test_non_object_section_fails_closed_without_exception(self):
-        temp, pdf, report = self.fixture()
-        self.addCleanup(temp.cleanup)
-        data = json.loads(report.read_text())
-        data["engines"]["camelot"]["sections"] = [None]
-        report.write_text(json.dumps(data), encoding="utf-8")
+JBȈ]Vș[ٚ[ٜȗVȘ؛Y[݈זȜ٘ݚ[ۜȗV̗VțX\[ٜȗKܛ܊
+BȈٜܝݜڝWݙ^
+ܛۋٝ[\ʙ]JJBȈٜݛHєґґT˝ٜڙފˈٜܝؘ[Y[݈ˈKJBȈٛ˘\ܙ\ݑ\]X[
+ٜݛȜݘ]\ȗK٘Z[YʂYȝ\ݗۘ[ۜۙYܙXݚ[ۗܚ\\יؚ[؛ܙYݚ]ݝٞٜ[ۊٛʎ[\ˈٜܝHٛ˙ڞ\ي
+BȈٛ˘YۙX[ݜ
+[\؛X[ݜ
+BȈ]HHܛۋؙۛʜٜܝܙXYݙ^
 
-        result = VERIFIER.verify(pdf, report, "camelot", 5, 1)
+JBȈ٘ݚ[ۈH]Vș[ٚ[ٜȗVȘ؛Y[݈זȜ٘ݚ[ۜȗV̗BȈ٘ݚ[ۖȜYٓݛXٜ܈׈H̈٘ݚ[ۖțX\[ٜȗHHӛۙWBȈٜܝݜڝWݙ^
+ܛۋٝ[\ʙ]JK[؛ٚ[ُHݝˎʂٜݛHєґґT˝ٜڙފˈٜܝؘ[Y[݈ˈKJBٛ˘\ܙ\ݑ\]X[
+ٜݛȜݘ]\ȗK٘Z[YʂȈ\ܝYWݞ\\ȏHڜܝYVȝ\H׈ۜȚ\ܝYH[ȜٜݛȚ\ܝY\ȗ_BȈٛ˘\ܙ\ݒ[ʈڛݘ[YܙXݚ[ۗܘYٜȋ\ܝYWݞ\\ʂȈٛ˘\ܙ\ݒ[ʈڛݘ[Yۘ\[ٗܙXۜوˈ\ܝYWݞ\\ʂYȝ\ݗۛۗۘڙXݗܙXݚ[ۗ٘Z[טۛܙYݚ]ݝٞٜ[ۊٛʎ[\ˈٜܝHٛ˙ڞ\ي
+BȈٛ˘YۙX[ݜ
+[\؛X[ݜ
+BȈ]HHܛۋؙۛʜٜܝܙXYݙ^
 
-        self.assertEqual(result["status"], "failed")
-        self.assertIn("invalid_section_record", {issue["type"] for issue in result["issues"]})
+JBȈ]Vș[ٚ[ٜȗVȘ؛Y[݈זȜ٘ݚ[ۜȗHHӛۙWBȈٜܝݜڝWݙ^
+ܛۋٝ[\ʙ]JK[؛ٚ[ُHݝˎʂٜݛHєґґT˝ٜڙފˈٜܝؘ[Y[݈ˈKJBٛ˘\ܙ\ݑ\]X[
+ٜݛȜݘ]\ȗK٘Z[YʂȈٛ˘\ܙ\ݒ[ʂȈڛݘ[YܙXݚ[ۗܙXۜوˈڜܝYVȝ\H׈ۜȚ\ܝYH[ȜٜݛȚ\ܝY\ȗ_BȈ
+BYȝ\ݗۜ[לXۚX؝[ۗ٘]W٘Z[ʜٛʎ[\ˈٜܝHٛ˙ڞ\ي
+BȈٛ˘YۙX[ݜ
+[\؛X[ݜ
+BȈ]HHܛۋؙۛʜٜܝܙXYݙ^
 
-    def test_open_publication_gate_fails(self):
-        temp, pdf, report = self.fixture()
-        self.addCleanup(temp.cleanup)
-        data = json.loads(report.read_text())
-        data["publication"]["allowed"] = True
-        report.write_text(json.dumps(data))
-        result=VERIFIER.verify(pdf,report,"camelot",5,1)
-        self.assertIn("publication_gate_not_closed",{x["type"] for x in result["issues"]})
-
-if __name__ == "__main__":
-    unittest.main()
+JBȈ]VȜXۚX؝[ۈזȘ[ݙY׈HݙBȈٜܝݜڝWݙ^
+ܛۋٝ[\ʙ]JJBȈٜݛHєґґT˝ٜڙފˈٜܝؘ[Y[݈ˈKJBȈٛ˘\ܙ\ݒ[ʂȈܝXۚX؝[ۗ٘]Wۛݗ؛ܙYˈޖȝ\H׈ۜȞ[ȜٜݛȚ\ܝY\ȗ_BȈ
+Bڙȗכ؛YW׈OHחۘZ[חȎ[ڝ\݋ۘZ[ʊB
