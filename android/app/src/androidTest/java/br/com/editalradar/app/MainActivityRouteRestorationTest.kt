@@ -96,7 +96,10 @@ class MainActivityRouteRestorationTest {
         }
     }
 
-    private fun dispatchNavigationState(activity: MainActivity, page: String) {
+    private fun dispatchNavigationState(
+        activity: MainActivity,
+        page: String,
+    ) {
         val handleBridgeMessage =
             MainActivity::class.java.getDeclaredMethod(
                 "handleNativeBridgeMessage",
