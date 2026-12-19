@@ -1,3 +1,4 @@
+- [2026-12-19] [Android/UX Compose] android/app/src/main/java/br/com/editalradar/app/MainActivity.kt, android/app/src/test/java/br/com/editalradar/app/NativeAppDestinationTest.kt - preserva a rota nativa selecionada quando a WebView informa páginas ainda não mapeadas e cobre fallback seguro para estado inválido.
 - [2026-12-19] [Python/robustez] scripts/verify_answer_key_geometry.py, scripts/test_verify_answer_key_geometry.py - rejeita índices de linha/coluna booleanos ou fracionários em metadados geométricos, sem coerção silenciosa.
 - [2026-12-19] [Python/qualidade] scripts/test_verify_answer_key_geometry.py - aplica as duas quebras exatas exigidas pelo Ruff 0.11.8 após o teste de robustez.
 - [2026-12-19] [Python/robustez] scripts/verify_answer_key_geometry.py, scripts/test_verify_answer_key_geometry.py - valida envelopes JSON malformados e rejeita identidades fracionárias/booleanas sem exceções nem coerção silenciosa.
