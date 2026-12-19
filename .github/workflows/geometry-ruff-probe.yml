@@ -1,0 +1,17 @@
+name: Geometry Ruff formatting probe
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python -m pip install ruff==0.11.8
+      - name: Show exact Ruff diff
+        run: |
+          ruff format scripts/test_verify_answer_key_geometry.py
+          git diff -- scripts/test_verify_answer_key_geometry.py
