@@ -57,6 +57,7 @@ export default function TutorPanel({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const pendingReviewIdRef = useRef(0);
+  const activeRequestContextsRef = useRef(new Set());
   const contextKey =
     String(userId || "") + ":" + String(question?.databaseId ?? "");
   const contextRef = useRef({ key: contextKey, version: 0 });
@@ -77,7 +78,7 @@ export default function TutorPanel({
   const send = async (event, messageOverride) => {
     event.preventDefault();
     const message = String(messageOverride ?? draft).trim();
-    if (!message || pending) return;
+    if (!message || pending || activeRequestContextsRef.current.has(contextKey)) return;
     if (!authClient || !userId) {
       setError("Entre na sua conta para usar o Professor IA.");
       return;
@@ -99,6 +100,7 @@ export default function TutorPanel({
     }
 
     const contextVersion = contextRef.current.version;
+    activeRequestContextsRef.current.add(contextKey);
     const history = toHistory(messages);
     setMessages((current) => [...current, { role: "user", content: message }]);
     setDraft("");
@@ -148,6 +150,7 @@ export default function TutorPanel({
       if (contextRef.current.version !== contextVersion) return;
       setError(cause?.message || "Não foi possível consultar o Professor IA.");
     } finally {
+      activeRequestContextsRef.current.delete(contextKey);
       if (contextRef.current.version === contextVersion) setPending(false);
     }
   };
@@ -175,8 +178,9 @@ export default function TutorPanel({
   ]);
 
   const checkPending = async (pendingQuestion, pendingReviewId) => {
-    if (!authClient || !userId || pending) return;
+    if (!authClient || !userId || pending || activeRequestContextsRef.current.has(contextKey)) return;
     const contextVersion = contextRef.current.version;
+    activeRequestContextsRef.current.add(contextKey);
     const retirePending = (content, reviewStatus) => {
       setMessages((current) =>
         current.map((item) =>
@@ -244,6 +248,7 @@ export default function TutorPanel({
       }
       setError(cause?.message || "Não foi possível verificar a revisão.");
     } finally {
+      activeRequestContextsRef.current.delete(contextKey);
       if (contextRef.current.version === contextVersion) setPending(false);
     }
   };
