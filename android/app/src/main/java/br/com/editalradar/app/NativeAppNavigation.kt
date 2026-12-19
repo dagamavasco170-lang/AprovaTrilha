@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 internal class NativeAuthSubmissionGate {
@@ -201,7 +202,7 @@ internal fun NativeEmailPasswordAuthScreen(
                     onClick = {
                         if (authSubmissionGate.tryAcquire()) {
                             signOutLoading = true
-                            scope.launch {
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                 signOutError = ""
                                 try {
                                     auth.signOut()
@@ -233,7 +234,7 @@ internal fun NativeEmailPasswordAuthScreen(
                     onClick = {
                         if (authSubmissionGate.tryAcquire()) {
                             googleLoading = true
-                            scope.launch {
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                 googleError = ""
                                 try {
                                     NativeSupabaseClientProvider.signInWithGoogle()
@@ -315,7 +316,7 @@ internal fun NativeEmailPasswordAuthScreen(
                     onClick = {
                         if (authSubmissionGate.tryAcquire()) {
                             isLoading = true
-                            scope.launch {
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                 errorMessage = ""
                                 statusMessage = ""
                                 try {
