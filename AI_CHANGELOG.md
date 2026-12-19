@@ -1,3 +1,4 @@
+- [2026-12-19] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - corrige a quebra do destructuring nas atribuições RPC conforme o resultado exigido pelo Prettier na CI.
 - [2026-12-19] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - ajusta a quebra das chamadas RPC para o formato multilinha do Prettier após falha confirmada na CI.
 - [2026-12-19] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - ajusta quebra de linha da chamada RPC para cumprir o Prettier sem alterar o comportamento.
 - [2026-12-18] [Supabase/diagnósticos] supabase/functions/diagnostics-ingest/index.ts, scripts/platform-resilience.node-test.mjs - converte falhas inesperadas de criptografia ou rede durante ingestão de diagnósticos em resposta controlada 503, sem expor detalhes internos, e adiciona regressão estrutural.
