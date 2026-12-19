@@ -78,7 +78,12 @@ export default function TutorPanel({
   const send = async (event, messageOverride) => {
     event.preventDefault();
     const message = String(messageOverride ?? draft).trim();
-    if (!message || pending || activeRequestContextsRef.current.has(contextKey)) return;
+    if (
+      !message ||
+      pending ||
+      activeRequestContextsRef.current.has(contextKey)
+    )
+      return;
     if (!authClient || !userId) {
       setError("Entre na sua conta para usar o Professor IA.");
       return;
@@ -178,7 +183,13 @@ export default function TutorPanel({
   ]);
 
   const checkPending = async (pendingQuestion, pendingReviewId) => {
-    if (!authClient || !userId || pending || activeRequestContextsRef.current.has(contextKey)) return;
+    if (
+      !authClient ||
+      !userId ||
+      pending ||
+      activeRequestContextsRef.current.has(contextKey)
+    )
+      return;
     const contextVersion = contextRef.current.version;
     activeRequestContextsRef.current.add(contextKey);
     const retirePending = (content, reviewStatus) => {
