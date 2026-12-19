@@ -189,6 +189,33 @@ class GeometryTests(unittest.TestCase):
                     {issue["type"] for issue in result["issues"]},
                 )
 
+    def test_fractional_and_boolean_layout_metadata_fail_closed(self):
+        fields = (
+            "numberRowIndex",
+            "answerRowIndex",
+            "columnIndex",
+            "answerColumnIndex",
+        )
+        for field in fields:
+            for invalid_value in (0.5, True):
+                with self.subTest(field=field, value=invalid_value):
+                    temp, pdf, report = self.fixture()
+                    self.addCleanup(temp.cleanup)
+                    data = json.loads(report.read_text())
+                    data["engines"]["camelot"]["sections"][0]["mappings"][0][field] = (
+                        invalid_value
+                    )
+                    report.write_text(json.dumps(data), encoding="utf-8")
+
+                    result = VERIFIER.verify(pdf, report, "camelot", 5, 1)
+
+                    self.assertEqual(result["status"], "failed")
+                    self.assertIn(
+                        "mapping_layout_metadata_missing",
+                        {issue["type"] for issue in result["issues"]},
+                    )
+                    self.assertFalse(result["publication"]["allowed"])
+
     def test_malformed_top_level_report_shapes_fail_closed_without_exception(self):
         malformed_reports = [
             [],
