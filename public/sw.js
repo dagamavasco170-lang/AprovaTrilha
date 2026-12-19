@@ -12,7 +12,9 @@ function canCacheResponse(request, response) {
   if (!response.ok || response.type === "opaque") return false;
 
   const cacheControl = response.headers.get("cache-control") || "";
-  if (/(?:^|,)\s*(?:private|no-store|no-cache)(?:\s*(?:=|,|$))/i.test(cacheControl)) {
+  if (
+    /(?:^|,)\s*(?:private|no-store|no-cache)(?:\s*(?:=|,|$))/i.test(cacheControl)
+  ) {
     return false;
   }
 
