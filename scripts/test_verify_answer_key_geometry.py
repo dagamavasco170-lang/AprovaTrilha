@@ -85,6 +85,34 @@ class GeometryTests(unittest.TestCase):
         report.write_text(json.dumps(data))
         result=VERIFIER.verify(pdf,report,"camelot",5,1)
         self.assertEqual(result["status"],"failed")
+    def test_malformed_section_shapes_fail_closed_without_exception(self):
+        temp, pdf, report = self.fixture()
+        self.addCleanup(temp.cleanup)
+        data = json.loads(report.read_text())
+        section = data["engines"]["camelot"]["sections"][0]
+        section["pageNumbers"] = "1"
+        section["mappings"] = [None]
+        report.write_text(json.dumps(data), encoding="utf-8")
+
+        result = VERIFIER.verify(pdf, report, "camelot", 5, 1)
+
+        self.assertEqual(result["status"], "failed")
+        issue_types = {issue["type"] for issue in result["issues"]}
+        self.assertIn("invalid_section_pages", issue_types)
+        self.assertIn("invalid_mapping_record", issue_types)
+
+    def test_non_object_section_fails_closed_without_exception(self):
+        temp, pdf, report = self.fixture()
+        self.addCleanup(temp.cleanup)
+        data = json.loads(report.read_text())
+        data["engines"]["camelot"]["sections"] = [None]
+        report.write_text(json.dumps(data), encoding="utf-8")
+
+        result = VERIFIER.verify(pdf, report, "camelot", 5, 1)
+
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("invalid_section_record", {issue["type"] for issue in result["issues"]})
+
     def test_open_publication_gate_fails(self):
         temp,pdf,report=self.fixture(); self.addCleanup(temp.cleanup)
         data=json.loads(report.read_text()); data["publication"]["allowed"]=True
