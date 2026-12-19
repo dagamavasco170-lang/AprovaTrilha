@@ -1,6 +1,8 @@
 package br.com.editalradar.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NativeEmailPasswordAuthTest {
@@ -8,8 +10,8 @@ class NativeEmailPasswordAuthTest {
     fun submissionGateRejectsDuplicateOperationsUntilReleased() {
         val gate = NativeAuthSubmissionGate()
 
-        assertEquals(true, gate.tryAcquire())
-        assertEquals(false, gate.tryAcquire())
+        assertTrue(gate.tryAcquire())
+        assertFalse(gate.tryAcquire())
 
         gate.release()
 
