@@ -4,8 +4,35 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class NativeEmailPasswordAuthTest {
+    @Test
+    fun undispatchedAuthCoroutineStartsCleanupBeforeScopeCancellation() {
+        var entered = false
+        var cleanedUp = false
+        val scope = CoroutineScope(Job())
+
+        val job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            entered = true
+            try {
+                awaitCancellation()
+            } finally {
+                cleanedUp = true
+            }
+        }
+
+        assertTrue(entered)
+        job.cancel()
+        assertTrue(cleanedUp)
+        scope.cancel()
+    }
+
     @Test
     fun submissionGateRejectsDuplicateOperationsUntilReleased() {
         val gate = NativeAuthSubmissionGate()
