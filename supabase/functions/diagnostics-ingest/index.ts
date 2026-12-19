@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
     if (withinIpRateLimit !== true) {
       return json({ error: "Rate limit reached" }, 429, origin);
     }
-    
+
     // client_id is supplied by the caller and is only a diagnostic grouping key.
     // Enforce the service-wide budget atomically in Postgres instead of trusting it
     // as an identity or using a racy count-then-insert check.
@@ -172,7 +172,7 @@ Deno.serve(async (req) => {
     if (withinRateLimit !== true) {
       return json({ error: "Service rate limit reached" }, 429, origin);
     }
-    
+
     const rows = payload.logs.map((item: any) => ({
       client_id: clientId,
       platform: item?.platform === "android" ? "android" : "web",
@@ -192,7 +192,7 @@ Deno.serve(async (req) => {
       console.error("[diagnostics-ingest] insert failed", error.message);
       return json({ error: "Could not save diagnostics" }, 503, origin);
     }
-      return json({ accepted: rows.length }, 202, origin);
+    return json({ accepted: rows.length }, 202, origin);
   } catch {
     // Keep unexpected crypto/network failures inside the Edge Function contract.
     return json({ error: "Diagnostic service unavailable" }, 503, origin);
