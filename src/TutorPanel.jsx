@@ -82,8 +82,9 @@ export default function TutorPanel({
       !message ||
       pending ||
       activeRequestContextsRef.current.has(contextKey)
-    )
+    ) {
       return;
+    }
     if (!authClient || !userId) {
       setError("Entre na sua conta para usar o Professor IA.");
       return;
@@ -188,8 +189,9 @@ export default function TutorPanel({
       !userId ||
       pending ||
       activeRequestContextsRef.current.has(contextKey)
-    )
+    ) {
       return;
+    }
     const contextVersion = contextRef.current.version;
     activeRequestContextsRef.current.add(contextKey);
     const retirePending = (content, reviewStatus) => {
