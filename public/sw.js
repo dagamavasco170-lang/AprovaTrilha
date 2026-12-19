@@ -13,7 +13,7 @@ function canCacheResponse(request, response) {
 
   const cacheControl = response.headers.get("cache-control") || "";
   const restrictedCacheDirective =
-    /(?:^|,)\s*(?:private|no-store|no-cache)(?:\s*(?:=|,|$))/i;
+    /(?:^|,)\s*(?:private|no-store)(?:\s*(?:=|,|$))/i;
   if (restrictedCacheDirective.test(cacheControl)) {
     return false;
   }
@@ -21,6 +21,11 @@ function canCacheResponse(request, response) {
   const vary = response.headers.get("vary") || "";
   if (vary.split(",").some((value) => value.trim() === "*")) return false;
   return true;
+}
+
+function requiresRevalidation(response) {
+  const cacheControl = response.headers.get("cache-control") || "";
+  return /(?:^|,)\s*no-cache(?:\s*(?:=|,|$))/i.test(cacheControl);
 }
 
 async function cachePublicAsset(cache, url) {
@@ -163,12 +168,19 @@ self.addEventListener("fetch", (event) => {
       // while modulepreload later includes it. Ignore Vary so the same
       // same-origin bundle remains available when offline.
       const cached = await cache.match(request, { ignoreVary: true });
-      if (cached) return cached;
-      const response = await fetch(request);
-      if (canCacheResponse(request, response)) {
-        await cache.put(request, response.clone()).catch(() => {});
+      if (cached && !requiresRevalidation(cached)) return cached;
+
+      try {
+        const response = await fetch(request);
+        if (canCacheResponse(request, response)) {
+          await cache.put(request, response.clone()).catch(() => {});
+        }
+        return response;
+      } catch {
+        // no-cache responses are revalidated online, but remain an offline
+        // fallback when the network is unavailable.
+        return cached || Response.error();
       }
-      return response;
     }),
   );
 });
