@@ -1,3 +1,4 @@
+- [2026-12-19] [Supabase] supabase/functions/diagnostics-ingest/index.ts - ajusta a quebra das chamadas RPC para o padrão do Prettier 3.5.3.
 - [2026-12-19] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - corrige a quebra do destructuring nas atribuições RPC conforme o resultado exigido pelo Prettier na CI.
 - [2026-12-19] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - ajusta a quebra das chamadas RPC para o formato multilinha do Prettier após falha confirmada na CI.
 - [2026-12-19] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - ajusta quebra de linha da chamada RPC para cumprir o Prettier sem alterar o comportamento.
