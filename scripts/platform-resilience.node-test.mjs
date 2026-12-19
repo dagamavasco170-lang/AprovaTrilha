@@ -1013,7 +1013,8 @@ test("Android tenta novamente automaticamente quando a conectividade validada re
 });
 
 test("PWA limita a espera de navegação e volta ao cache em redes instáveis", () => {
-  assert.match(serviceWorker, /editalradar-app-v9/);
+  assert.match(serviceWorker, /editalradar-app-v10/);
+  assert.match(serviceWorker, /(?:private|no-store|no-cache)/);
   assert.match(serviceWorker, /new AbortController\(\)/);
   assert.match(serviceWorker, /controller\.abort\(\), 4500/);
   assert.match(serviceWorker, /self\.clearTimeout\(timeoutId\)/);
@@ -1059,7 +1060,7 @@ test("recursos estáticos pré-armazenados funcionam com cabeçalhos Origin dife
   assert.ok(
     serviceWorker.includes("cache.match(request, { ignoreVary: true })"),
   );
-  assert.ok(serviceWorker.includes('CACHE_NAME = "editalradar-app-v9"'));
+  assert.ok(serviceWorker.includes('CACHE_NAME = "editalradar-app-v10"'));
 });
 
 test("Android apresenta mensagens claras sem expor detalhes internos", () => {
