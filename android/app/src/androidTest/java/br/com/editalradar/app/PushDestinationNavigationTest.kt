@@ -29,10 +29,11 @@ class PushDestinationNavigationTest {
                 MainActivity::class.java.getDeclaredMethod(
                     "openPushDestination",
                     String::class.java,
-                ).apply {
-                    isAccessible = true
-                    invoke(activity, "/concursos")
-                }
+                )
+                    .apply {
+                        isAccessible = true
+                        invoke(activity, "/concursos")
+                    }
 
                 assertEquals(View.GONE, accountView.visibility)
                 assertEquals(View.VISIBLE, webView.visibility)
