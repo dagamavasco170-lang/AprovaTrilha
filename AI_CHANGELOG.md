@@ -1,3 +1,4 @@
+- [2026-12-19] [Python/qualidade] scripts/verify_answer_key_geometry.py, scripts/test_verify_answer_key_geometry.py - aplica formatação Ruff 0.11.8 exata validada em runner após falha do gate de formatação.
 - [2026-12-19] [Python/testes] scripts/test_verify_answer_key_geometry.py - remove import não utilizado e instruções múltiplas por linha apontados pelo Ruff na CI.
 - [2026-12-18] [Python/verificação de gabaritos] scripts/verify_answer_key_geometry.py, scripts/test_verify_answer_key_geometry.py - trata registros de seção, listas de páginas/mapeamentos e itens malformados como divergências auditáveis, sem interromper o verificador com exceções.
 - [2026-12-19] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - aplica a saída exata do Prettier 3.5.3, validada em runner, para corrigir o gate estático.
