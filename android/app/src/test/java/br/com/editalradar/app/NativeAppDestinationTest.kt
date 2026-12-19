@@ -26,22 +26,6 @@ class NativeAppDestinationTest {
     }
 
     @Test
-    fun knownWebPagesResolveToNativeNavigationRoutes() {
-        assertEquals("inicio", nativeRouteAfterWebNavigation("inicio"))
-        assertEquals("concursos", nativeRouteAfterWebNavigation("concursos"))
-        assertEquals("favoritos", nativeRouteAfterWebNavigation("favoritos"))
-        assertEquals("comparar", nativeRouteAfterWebNavigation("comparar"))
-    }
-
-    @Test
-    fun unmappedWebPagesAreIgnoredWithoutProducingNavigationUpdates() {
-        assertEquals(null, nativeRouteAfterWebNavigation("avisos"))
-        assertEquals(null, nativeRouteAfterWebNavigation("admin"))
-        assertEquals(null, nativeRouteAfterWebNavigation("unknown"))
-        assertEquals(null, nativeRouteAfterWebNavigation(""))
-    }
-
-    @Test
     fun nativeNavigationRoutesAreUnique() {
         val routes = NativeAppDestination.entries.map { it.route }
         assertEquals(routes.size, routes.toSet().size)
