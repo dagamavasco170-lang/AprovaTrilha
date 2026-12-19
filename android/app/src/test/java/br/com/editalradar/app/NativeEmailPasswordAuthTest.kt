@@ -20,13 +20,13 @@ class NativeEmailPasswordAuthTest {
 
         val job =
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            entered = true
-            try {
-                awaitCancellation()
-            } finally {
-                cleanedUp = true
+                entered = true
+                try {
+                    awaitCancellation()
+                } finally {
+                    cleanedUp = true
+                }
             }
-        }
 
         assertTrue(entered)
         job.cancel()
