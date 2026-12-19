@@ -227,16 +227,21 @@ def verify_section(document: Any, section: Any, expected: int) -> dict[str, Any]
                     "found": answer_tokens,
                 }
             )
-        try:
-            number_row = int(mapping.get("numberRowIndex"))
-            answer_row = int(mapping.get("answerRowIndex"))
-            number_column = int(mapping.get("columnIndex"))
-            answer_column = int(mapping.get("answerColumnIndex"))
-        except (TypeError, ValueError):
+        layout_metadata = tuple(
+            strict_integer(mapping.get(field))
+            for field in (
+                "numberRowIndex",
+                "answerRowIndex",
+                "columnIndex",
+                "answerColumnIndex",
+            )
+        )
+        if any(value is None for value in layout_metadata):
             issues.append(
                 {"type": "mapping_layout_metadata_missing", "question": number}
             )
         else:
+            number_row, answer_row, number_column, answer_column = layout_metadata
             layout_ok = False
             if question_values is not None and answer_values is not None:
                 if number_row != answer_row:
