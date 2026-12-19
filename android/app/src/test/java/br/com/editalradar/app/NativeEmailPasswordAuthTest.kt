@@ -1,11 +1,10 @@
 package br.com.editalradar.app
 
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -13,26 +12,25 @@ import org.junit.Test
 
 class NativeEmailPasswordAuthTest {
     @Test
-    fun undispatchedAuthCoroutineStartsCleanupBeforeScopeCancellation() {
-        var entered = false
-        var cleanedUp = false
-        val scope = CoroutineScope(Job())
+    fun undispatchedAuthCoroutineStartsCleanupBeforeScopeCancellation() =
+        runBlocking {
+            var entered = false
+            var cleanedUp = false
 
-        val job =
-            scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                entered = true
-                try {
-                    awaitCancellation()
-                } finally {
-                    cleanedUp = true
+            val job =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    entered = true
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        cleanedUp = true
+                    }
                 }
-            }
 
-        assertTrue(entered)
-        job.cancel()
-        assertTrue(cleanedUp)
-        scope.cancel()
-    }
+            assertTrue(entered)
+            job.cancelAndJoin()
+            assertTrue(cleanedUp)
+        }
 
     @Test
     fun submissionGateRejectsDuplicateOperationsUntilReleased() {
