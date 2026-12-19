@@ -176,7 +176,9 @@ class GeometryTests(unittest.TestCase):
                 temp, pdf, report = self.fixture()
                 self.addCleanup(temp.cleanup)
                 data = json.loads(report.read_text())
-                data["engines"]["camelot"]["sections"][0]["mappings"][0][field] = invalid_value
+                data["engines"]["camelot"]["sections"][0]["mappings"][0][field] = (
+                    invalid_value
+                )
                 report.write_text(json.dumps(data), encoding="utf-8")
 
                 result = VERIFIER.verify(pdf, report, "camelot", 5, 1)
@@ -192,7 +194,11 @@ class GeometryTests(unittest.TestCase):
             [],
             {"source": [], "engines": {}, "publication": {"allowed": False}},
             {"source": {}, "engines": [], "publication": {"allowed": False}},
-            {"source": {}, "engines": {"camelot": []}, "publication": {"allowed": False}},
+            {
+                "source": {},
+                "engines": {"camelot": []},
+                "publication": {"allowed": False},
+            },
             {
                 "source": {},
                 "engines": {
