@@ -3,7 +3,6 @@ from pathlib import Path
 import json
 import tempfile
 import unittest
-import sys
 
 SCRIPT = Path(__file__).resolve().with_name("verify_answer_key_geometry.py")
 SPEC = importlib.util.spec_from_file_location("verify_answer_key_geometry", SCRIPT)
@@ -45,7 +44,8 @@ class GeometryTests(unittest.TestCase):
           "duplicateNumbers":[],"conflictingNumbers":[],"ambiguityReasons":[]}]}}}), encoding="utf-8")
         return temp, pdf, report
     def test_complete_cells_pass(self):
-        temp,pdf,report=self.fixture(); self.addCleanup(temp.cleanup)
+        temp, pdf, report = self.fixture()
+        self.addCleanup(temp.cleanup)
         result=VERIFIER.verify(pdf,report,"camelot",5,1)
         self.assertEqual(result["status"],"passed")
         self.assertEqual(result["totalCellChecks"],15)
@@ -54,8 +54,9 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(result["asteriskCount"],1)
         self.assertFalse(result["publication"]["allowed"])
     def test_wrong_answer_fails(self):
-        temp,pdf,report=self.fixture(); self.addCleanup(temp.cleanup)
-        data=json.loads(report.read_text())
+        temp, pdf, report = self.fixture()
+        self.addCleanup(temp.cleanup)
+        data = json.loads(report.read_text())
         data["engines"]["camelot"]["sections"][0]["mappings"][2]["rawAnswerToken"]="D"
         data["engines"]["camelot"]["sections"][0]["mappings"][2]["normalizedAnswer"]="D"
         report.write_text(json.dumps(data))
@@ -66,9 +67,10 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(result["pairingMatches"],5)
         self.assertEqual(result["cellChecksPassed"],14)
     def test_answer_token_in_other_question_cell_fails_pair_geometry(self):
-        temp,pdf,report=self.fixture(); self.addCleanup(temp.cleanup)
+        temp, pdf, report = self.fixture()
+        self.addCleanup(temp.cleanup)
         data=json.loads(report.read_text())
-        mappings=data["engines"]["camelot"]["sections"][0]["mappings"]
+        mappings = data["engines"]["camelot"]["sections"][0]["mappings"]
         mappings[0]["rawAnswerToken"]="A"
         mappings[0]["normalizedAnswer"]="A"
         mappings[0]["answerCellBBox"]=mappings[1]["answerCellBBox"]
@@ -79,7 +81,8 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(result["pairingMatches"],4)
 
     def test_incomplete_sequence_fails(self):
-        temp,pdf,report=self.fixture(); self.addCleanup(temp.cleanup)
+        temp, pdf, report = self.fixture()
+        self.addCleanup(temp.cleanup)
         data=json.loads(report.read_text())
         data["engines"]["camelot"]["sections"][0]["mappings"].pop()
         report.write_text(json.dumps(data))
@@ -114,8 +117,10 @@ class GeometryTests(unittest.TestCase):
         self.assertIn("invalid_section_record", {issue["type"] for issue in result["issues"]})
 
     def test_open_publication_gate_fails(self):
-        temp,pdf,report=self.fixture(); self.addCleanup(temp.cleanup)
-        data=json.loads(report.read_text()); data["publication"]["allowed"]=True
+        temp, pdf, report = self.fixture()
+        self.addCleanup(temp.cleanup)
+        data = json.loads(report.read_text())
+        data["publication"]["allowed"] = True
         report.write_text(json.dumps(data))
         result=VERIFIER.verify(pdf,report,"camelot",5,1)
         self.assertIn("publication_gate_not_closed",{x["type"] for x in result["issues"]})
