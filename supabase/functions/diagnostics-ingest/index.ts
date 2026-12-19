@@ -140,17 +140,12 @@ Deno.serve(async (req) => {
   }
   try {
     const ipHash = await hashClientIp(ingressIp);
-    const {
-      data: withinIpRateLimit,
-      error: ipRateLimitError,
-    } = await admin.rpc(
-      "consume_diagnostics_ingest_ip_rate_limit",
-      {
+    const { data: withinIpRateLimit, error: ipRateLimitError } =
+      await admin.rpc("consume_diagnostics_ingest_ip_rate_limit", {
         p_ip_hash: ipHash,
         p_cost: payload.logs.length,
         p_limit: 40,
-      },
-    );
+      });
     if (ipRateLimitError) {
       console.error(
         "[diagnostics-ingest] per-IP rate limiter unavailable",
