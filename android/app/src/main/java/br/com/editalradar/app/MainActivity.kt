@@ -89,8 +89,8 @@ internal fun restoredNativeRoute(savedRoute: String?): String =
     NativeAppDestination.entries.firstOrNull { it.route == savedRoute }?.route
         ?: NativeAppDestination.HOME.route
 
-internal fun nativeRouteAfterWebNavigation(page: String, currentRoute: String): String =
-    NativeAppDestination.fromPage(page)?.route ?: restoredNativeRoute(currentRoute)
+internal fun nativeRouteAfterWebNavigation(page: String): String? =
+    NativeAppDestination.fromPage(page)?.route
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -1168,19 +1168,18 @@ class MainActivity : ComponentActivity() {
             }
             "navigation_state" -> {
                 val page = message.optString("page")
-                if (page.isNotBlank()) {
-                    nativeDashboardSummary.value = parseNativeDashboardSummary(message.optJSONObject("dashboard"))
-                    if (nativeAccountComposeView.visibility != View.VISIBLE) {
-                        nativeSelectedRoute.value = nativeRouteAfterWebNavigation(page, nativeSelectedRoute.value)
-                        val nativeStudyVisible = nativeStudyQuestionId.value != null || nativeStudyVideoLessonsVisible.value
-                        if (!nativeStudyVisible) {
-                            when (page) {
-                                "inicio" -> showNativeDashboard()
-                                "concursos", "favoritos" -> showNativeCatalog()
-                                else -> {
-                                    hideNativeDashboard()
-                                    hideNativeCatalog()
-                                }
+                val nextRoute = nativeRouteAfterWebNavigation(page) ?: return
+                nativeDashboardSummary.value = parseNativeDashboardSummary(message.optJSONObject("dashboard"))
+                if (nativeAccountComposeView.visibility != View.VISIBLE) {
+                    nativeSelectedRoute.value = nextRoute
+                    val nativeStudyVisible = nativeStudyQuestionId.value != null || nativeStudyVideoLessonsVisible.value
+                    if (!nativeStudyVisible) {
+                        when (page) {
+                            "inicio" -> showNativeDashboard()
+                            "concursos", "favoritos" -> showNativeCatalog()
+                            else -> {
+                                hideNativeDashboard()
+                                hideNativeCatalog()
                             }
                         }
                     }
