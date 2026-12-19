@@ -1438,7 +1438,7 @@ test("diagnósticos do site e Android enviam erros com limites e filtros", () =>
   assert.match(clientTelemetry, /BATCH_SIZE = 5/);
   assert.match(clientTelemetry, /MAX_QUEUE = 30/);
   assert.match(diagnosticsFunction, /Rate limit reached/);
-  assert.match(diagnosticsFunction, /catch \\{[\\s\\S]*Diagnostic service unavailable/);
+  assert.match(diagnosticsFunction, /catch \{[\s\S]*Diagnostic service unavailable/);
   assert.match(diagnosticsFunction, /Bearer\\s\+/);
   assert.match(diagnosticsFunction, /private_key/);
   assert.match(diagnosticsMigration, /char_length/);
