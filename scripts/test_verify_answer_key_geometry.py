@@ -113,6 +113,30 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertIn("invalid_section_record", {issue["type"] for issue in result["issues"]})
 
+    def test_malformed_top_level_report_shapes_fail_closed_without_exception(self):
+        malformed_reports = [
+            [],
+            {"source": [], "engines": {}, "publication": {"allowed": False}},
+            {"source": {}, "engines": [], "publication": {"allowed": False}},
+            {"source": {}, "engines": {"camelot": []}, "publication": {"allowed": False}},
+            {"source": {}, "engines": {"camelot": {"status": "success",
+             "requiresHumanReview": True, "sections": {}}},
+             "publication": {"allowed": False}},
+            {"source": {}, "engines": {"camelot": {"status": "success",
+             "requiresHumanReview": True, "sections": []}}, "publication": []},
+        ]
+        for malformed in malformed_reports:
+            with self.subTest(report=malformed):
+                temp, pdf, report = self.fixture()
+                self.addCleanup(temp.cleanup)
+                report.write_text(json.dumps(malformed), encoding="utf-8")
+
+                result = VERIFIER.verify(pdf, report, "camelot", 5, 1)
+
+                self.assertEqual(result["status"], "failed")
+                self.assertGreater(result["mismatchCount"], 0)
+                self.assertFalse(result["publication"]["allowed"])
+
     def test_open_publication_gate_fails(self):
         temp,pdf,report=self.fixture(); self.addCleanup(temp.cleanup)
         data=json.loads(report.read_text()); data["publication"]["allowed"]=True
