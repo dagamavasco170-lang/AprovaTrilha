@@ -743,3 +743,41 @@ test("mostra a orientação inicial já no primeiro acesso ao catálogo", async 
   await expect(page.getByRole("heading", { name: "Sua preparação começa com um próximo passo." })).toHaveCount(0);
 });
 
+
+
+test("mantém o foco acessível no diálogo de autenticação e o restaura ao fechar", async ({ page }) => {
+  await page.goto("./");
+  const trigger = page.getByRole("button", { name: "Entrar / cadastrar" });
+  await trigger.focus();
+  await trigger.click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+
+  const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const visibleIndexes = await dialog.locator(selector).evaluateAll((elements) => (
+    elements.map((element, index) => {
+      const style = getComputedStyle(element);
+      const visible = !element.closest("[hidden]")
+        && element.getAttribute("aria-hidden") !== "true"
+        && style.display !== "none"
+        && style.visibility !== "hidden";
+      return visible ? index : -1;
+    }).filter((index) => index >= 0)
+  ));
+
+  expect(visibleIndexes.length, "o diálogo deve oferecer controles navegáveis").toBeGreaterThan(1);
+  const first = dialog.locator(selector).nth(visibleIndexes[0]);
+  const last = dialog.locator(selector).nth(visibleIndexes.at(-1));
+
+  await first.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(last).toBeFocused();
+
+  await page.keyboard.press("Tab");
+  await expect(first).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
