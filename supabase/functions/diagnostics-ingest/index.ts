@@ -143,11 +143,14 @@ Deno.serve(async (req) => {
     const {
       data: withinIpRateLimit,
       error: ipRateLimitError,
-    } = await admin.rpc("consume_diagnostics_ingest_ip_rate_limit", {
-      p_ip_hash: ipHash,
-      p_cost: payload.logs.length,
-      p_limit: 40,
-    });
+    } = await admin.rpc(
+      "consume_diagnostics_ingest_ip_rate_limit",
+      {
+        p_ip_hash: ipHash,
+        p_cost: payload.logs.length,
+        p_limit: 40,
+      },
+    );
     if (ipRateLimitError) {
       console.error(
         "[diagnostics-ingest] per-IP rate limiter unavailable",
@@ -165,10 +168,13 @@ Deno.serve(async (req) => {
     const {
       data: withinRateLimit,
       error: rateLimitError,
-    } = await admin.rpc("consume_diagnostics_ingest_rate_limit", {
-      p_cost: payload.logs.length,
-      p_limit: 500,
-    });
+    } = await admin.rpc(
+      "consume_diagnostics_ingest_rate_limit",
+      {
+        p_cost: payload.logs.length,
+        p_limit: 500,
+      },
+    );
     if (rateLimitError) {
       console.error(
         "[diagnostics-ingest] rate limiter unavailable",
