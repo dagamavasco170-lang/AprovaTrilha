@@ -138,7 +138,8 @@ Deno.serve(async (req) => {
     console.error("[diagnostics-ingest] trusted ingress IP unavailable");
     return json({ error: "Diagnostic service unavailable" }, 503, origin);
   }
-  const ipHash = await hashClientIp(ingressIp);
+  try {
+    const ipHash = await hashClientIp(ingressIp);
   const { data: withinIpRateLimit, error: ipRateLimitError } = await admin.rpc(
     "consume_diagnostics_ingest_ip_rate_limit",
     { p_ip_hash: ipHash, p_cost: payload.logs.length, p_limit: 40 },
@@ -191,5 +192,9 @@ Deno.serve(async (req) => {
     console.error("[diagnostics-ingest] insert failed", error.message);
     return json({ error: "Could not save diagnostics" }, 503, origin);
   }
-  return json({ accepted: rows.length }, 202, origin);
+    return json({ accepted: rows.length }, 202, origin);
+  } catch {
+    // Keep unexpected crypto/network failures inside the Edge Function contract.
+    return json({ error: "Diagnostic service unavailable" }, 503, origin);
+  }
 });
