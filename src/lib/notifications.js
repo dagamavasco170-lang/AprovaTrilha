@@ -101,19 +101,20 @@ export function detectCatalogNotifications({
 
     addChange("status", "Situação", previous.status, item.status);
     addChange("vagas", "Vagas", previous.vagas, item.vagas);
-    if (previous.atoOficial !== item.atoOficial) {
+    const hasPreviousField = (field) => Object.prototype.hasOwnProperty.call(previous, field);
+    if (hasPreviousField("atoOficial") && previous.atoOficial !== item.atoOficial) {
       reportedFields.add("atoOficial");
       changes.push("Ato ou edital atualizado");
     }
-    if (previous.cargo !== item.cargo || previous.orgao !== item.orgao) {
+    if (["cargo", "orgao"].some(field => hasPreviousField(field) && previous[field] !== item[field])) {
       reportedFields.add("cargo");
       changes.push("Cargo ou órgão atualizado");
     }
-    if (previous.nivel !== item.nivel || previous.localidade !== item.localidade || previous.estado !== item.estado) {
+    if (["nivel", "localidade", "estado"].some(field => hasPreviousField(field) && previous[field] !== item[field])) {
       reportedFields.add("requisitos");
       changes.push("Requisito ou localidade atualizado");
     }
-    if (previous.sourceUrl !== item.sourceUrl) {
+    if (hasPreviousField("sourceUrl") && previous.sourceUrl !== item.sourceUrl) {
       reportedFields.add("sourceUrl");
       changes.push("Link da fonte atualizado");
     }
