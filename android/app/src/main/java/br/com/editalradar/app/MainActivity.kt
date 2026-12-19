@@ -89,6 +89,9 @@ internal fun restoredNativeRoute(savedRoute: String?): String =
     NativeAppDestination.entries.firstOrNull { it.route == savedRoute }?.route
         ?: NativeAppDestination.HOME.route
 
+internal fun nativeRouteAfterWebNavigation(page: String, currentRoute: String): String =
+    NativeAppDestination.fromPage(page)?.route ?: restoredNativeRoute(currentRoute)
+
 class MainActivity : ComponentActivity() {
     companion object {
         private const val HOME_URL = "https://dagamavasco170-lang.github.io/editalradar/"
@@ -1168,7 +1171,7 @@ class MainActivity : ComponentActivity() {
                 if (page.isNotBlank()) {
                     nativeDashboardSummary.value = parseNativeDashboardSummary(message.optJSONObject("dashboard"))
                     if (nativeAccountComposeView.visibility != View.VISIBLE) {
-                        nativeSelectedRoute.value = NativeAppDestination.fromPage(page)?.route.orEmpty()
+                        nativeSelectedRoute.value = nativeRouteAfterWebNavigation(page, nativeSelectedRoute.value)
                         val nativeStudyVisible = nativeStudyQuestionId.value != null || nativeStudyVideoLessonsVisible.value
                         if (!nativeStudyVisible) {
                             when (page) {
