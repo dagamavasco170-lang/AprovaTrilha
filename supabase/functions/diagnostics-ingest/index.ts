@@ -138,58 +138,63 @@ Deno.serve(async (req) => {
     console.error("[diagnostics-ingest] trusted ingress IP unavailable");
     return json({ error: "Diagnostic service unavailable" }, 503, origin);
   }
-  const ipHash = await hashClientIp(ingressIp);
-  const { data: withinIpRateLimit, error: ipRateLimitError } = await admin.rpc(
-    "consume_diagnostics_ingest_ip_rate_limit",
-    { p_ip_hash: ipHash, p_cost: payload.logs.length, p_limit: 40 },
-  );
-  if (ipRateLimitError) {
-    console.error(
-      "[diagnostics-ingest] per-IP rate limiter unavailable",
-      ipRateLimitError.message,
+  try {
+    const ipHash = await hashClientIp(ingressIp);
+    const { data: withinIpRateLimit, error: ipRateLimitError } = await admin.rpc(
+      "consume_diagnostics_ingest_ip_rate_limit",
+      { p_ip_hash: ipHash, p_cost: payload.logs.length, p_limit: 40 },
     );
+    if (ipRateLimitError) {
+      console.error(
+        "[diagnostics-ingest] per-IP rate limiter unavailable",
+        ipRateLimitError.message,
+      );
+      return json({ error: "Diagnostic service unavailable" }, 503, origin);
+    }
+    if (withinIpRateLimit !== true) {
+      return json({ error: "Rate limit reached" }, 429, origin);
+    }
+
+    // client_id is supplied by the caller and is only a diagnostic grouping key.
+    // Enforce the service-wide budget atomically in Postgres instead of trusting it
+    // as an identity or using a racy count-then-insert check.
+    const { data: withinRateLimit, error: rateLimitError } = await admin.rpc(
+      "consume_diagnostics_ingest_rate_limit",
+      { p_cost: payload.logs.length, p_limit: 500 },
+    );
+    if (rateLimitError) {
+      console.error(
+        "[diagnostics-ingest] rate limiter unavailable",
+        rateLimitError.message,
+      );
+      return json({ error: "Diagnostic service unavailable" }, 503, origin);
+    }
+    if (withinRateLimit !== true) {
+      return json({ error: "Service rate limit reached" }, 429, origin);
+    }
+
+    const rows = payload.logs.map((item: any) => ({
+      client_id: clientId,
+      platform: item?.platform === "android" ? "android" : "web",
+      level: ["error", "warn", "info"].includes(item?.level)
+        ? item.level
+        : "error",
+      event: scrub(item?.event || "client_event", 80) || "client_event",
+      message: scrub(item?.message || "No message", 1000) || "No message",
+      stack: scrub(item?.stack, 1600),
+      app_version: scrub(item?.app_version, 32),
+      app_commit: scrub(item?.app_commit, 40),
+      page: scrub(item?.page, 180),
+      user_agent: scrub(req.headers.get("user-agent"), 240),
+    }));
+    const { error } = await admin.from("app_diagnostics").insert(rows);
+    if (error) {
+      console.error("[diagnostics-ingest] insert failed", error.message);
+      return json({ error: "Could not save diagnostics" }, 503, origin);
+    }
+    return json({ accepted: rows.length }, 202, origin);
+  } catch {
+    // Keep unexpected crypto/network failures inside the Edge Function contract.
     return json({ error: "Diagnostic service unavailable" }, 503, origin);
   }
-  if (withinIpRateLimit !== true) {
-    return json({ error: "Rate limit reached" }, 429, origin);
-  }
-
-  // client_id is supplied by the caller and is only a diagnostic grouping key.
-  // Enforce the service-wide budget atomically in Postgres instead of trusting it
-  // as an identity or using a racy count-then-insert check.
-  const { data: withinRateLimit, error: rateLimitError } = await admin.rpc(
-    "consume_diagnostics_ingest_rate_limit",
-    { p_cost: payload.logs.length, p_limit: 500 },
-  );
-  if (rateLimitError) {
-    console.error(
-      "[diagnostics-ingest] rate limiter unavailable",
-      rateLimitError.message,
-    );
-    return json({ error: "Diagnostic service unavailable" }, 503, origin);
-  }
-  if (withinRateLimit !== true) {
-    return json({ error: "Service rate limit reached" }, 429, origin);
-  }
-
-  const rows = payload.logs.map((item: any) => ({
-    client_id: clientId,
-    platform: item?.platform === "android" ? "android" : "web",
-    level: ["error", "warn", "info"].includes(item?.level)
-      ? item.level
-      : "error",
-    event: scrub(item?.event || "client_event", 80) || "client_event",
-    message: scrub(item?.message || "No message", 1000) || "No message",
-    stack: scrub(item?.stack, 1600),
-    app_version: scrub(item?.app_version, 32),
-    app_commit: scrub(item?.app_commit, 40),
-    page: scrub(item?.page, 180),
-    user_agent: scrub(req.headers.get("user-agent"), 240),
-  }));
-  const { error } = await admin.from("app_diagnostics").insert(rows);
-  if (error) {
-    console.error("[diagnostics-ingest] insert failed", error.message);
-    return json({ error: "Could not save diagnostics" }, 503, origin);
-  }
-  return json({ accepted: rows.length }, 202, origin);
 });
