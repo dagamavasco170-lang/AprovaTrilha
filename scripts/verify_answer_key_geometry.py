@@ -61,11 +61,29 @@ def tokens_in_cell(page: Any, bbox: Any) -> list[str]:
             found.append(str(word[4]))
     return found
 
-def verify_section(document: Any, section: dict[str, Any], expected: int) -> dict[str, Any]:
+def verify_section(document: Any, section: Any, expected: int) -> dict[str, Any]:
     issues = []
+    if not isinstance(section, dict):
+        return {
+            "heading": "",
+            "pageNumbers": [],
+            "mappingCount": 0,
+            "questionCellMatches": 0,
+            "answerCellMatches": 0,
+            "pairingMatches": 0,
+            "asteriskCount": 0,
+            "passed": False,
+            "issues": [{"type": "invalid_section_record"}],
+        }
     heading = normalized(section.get("heading"))
-    pages = section.get("pageNumbers") or []
-    mappings = section.get("mappings") or []
+    pages = section.get("pageNumbers")
+    if not isinstance(pages, list):
+        issues.append({"type": "invalid_section_pages"})
+        pages = []
+    mappings = section.get("mappings")
+    if not isinstance(mappings, list):
+        issues.append({"type": "invalid_section_mappings"})
+        mappings = []
     q_matches = a_matches = pair_matches = stars = 0
     numbers = []
     mapped_pages = set()
@@ -87,6 +105,9 @@ def verify_section(document: Any, section: dict[str, Any], expected: int) -> dic
     if section.get("ambiguityReasons"):
         issues.append({"type": "ambiguous_section", "reasons": section["ambiguityReasons"]})
     for mapping in mappings:
+        if not isinstance(mapping, dict):
+            issues.append({"type": "invalid_mapping_record"})
+            continue
         try:
             number = int(mapping.get("questionNumber"))
             page_number = int(mapping.get("page"))
