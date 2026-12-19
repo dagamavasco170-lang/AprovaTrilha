@@ -26,14 +26,19 @@ class NativeAppDestinationTest {
     }
 
     @Test
-    fun unknownWebPagesPreserveTheCurrentNativeRoute() {
-        assertEquals("favoritos", nativeRouteAfterWebNavigation("avisos", "favoritos"))
-        assertEquals("comparar", nativeRouteAfterWebNavigation("admin", "comparar"))
+    fun knownWebPagesResolveToNativeNavigationRoutes() {
+        assertEquals("inicio", nativeRouteAfterWebNavigation("inicio"))
+        assertEquals("concursos", nativeRouteAfterWebNavigation("concursos"))
+        assertEquals("favoritos", nativeRouteAfterWebNavigation("favoritos"))
+        assertEquals("comparar", nativeRouteAfterWebNavigation("comparar"))
     }
 
     @Test
-    fun unknownWebPagesRecoverToHomeWhenCurrentRouteIsInvalid() {
-        assertEquals("inicio", nativeRouteAfterWebNavigation("avisos", "not-a-route"))
+    fun unmappedWebPagesAreIgnoredWithoutProducingNavigationUpdates() {
+        assertEquals(null, nativeRouteAfterWebNavigation("avisos"))
+        assertEquals(null, nativeRouteAfterWebNavigation("admin"))
+        assertEquals(null, nativeRouteAfterWebNavigation("unknown"))
+        assertEquals(null, nativeRouteAfterWebNavigation(""))
     }
 
     @Test
