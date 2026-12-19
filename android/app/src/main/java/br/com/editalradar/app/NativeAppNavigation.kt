@@ -36,6 +36,20 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+internal class NativeAuthSubmissionGate {
+    private var active = false
+
+    fun tryAcquire(): Boolean {
+        if (active) return false
+        active = true
+        return true
+    }
+
+    fun release() {
+        active = false
+    }
+}
+
 internal enum class NativeAppDestination(
     val route: String,
     val label: String,
@@ -123,6 +137,8 @@ internal fun NativeEmailPasswordAuthScreen(
     val sessionStatus by NativeSupabaseClientProvider.sessionStatus().collectAsState(initial = null)
     val authenticatedSession = sessionStatus as? SessionStatus.Authenticated
     var signOutError by remember { mutableStateOf("") }
+    var signOutLoading by remember { mutableStateOf(false) }
+    val authSubmissionGate = remember { NativeAuthSubmissionGate() }
 
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
         Column(
@@ -183,20 +199,31 @@ internal fun NativeEmailPasswordAuthScreen(
                 }
                 Button(
                     onClick = {
-                        scope.launch {
-                            signOutError = ""
-                            try {
-                                auth.signOut()
-                            } catch (exception: CancellationException) {
-                                throw exception
-                            } catch (_: Exception) {
-                                signOutError = "Não foi possível sair da conta. Tente novamente."
+                        if (authSubmissionGate.tryAcquire()) {
+                            signOutLoading = true
+                            scope.launch {
+                                signOutError = ""
+                                try {
+                                    auth.signOut()
+                                } catch (exception: CancellationException) {
+                                    throw exception
+                                } catch (_: Exception) {
+                                    signOutError = "Não foi possível sair da conta. Tente novamente."
+                                } finally {
+                                    signOutLoading = false
+                                    authSubmissionGate.release()
+                                }
                             }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
+                    enabled = !signOutLoading,
                 ) {
-                    Text("Sair da conta")
+                    if (signOutLoading) {
+                        CircularProgressIndicator()
+                    } else {
+                        Text("Sair da conta")
+                    }
                 }
                 TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
                     Text("Voltar ao aplicativo")
@@ -204,17 +231,20 @@ internal fun NativeEmailPasswordAuthScreen(
             } else {
                 Button(
                     onClick = {
-                        scope.launch {
+                        if (authSubmissionGate.tryAcquire()) {
                             googleLoading = true
-                            googleError = ""
-                            try {
-                                NativeSupabaseClientProvider.signInWithGoogle()
-                            } catch (exception: CancellationException) {
-                                throw exception
-                            } catch (_: Exception) {
-                                googleError = "Não foi possível iniciar o acesso com Google. Tente novamente."
-                            } finally {
-                                googleLoading = false
+                            scope.launch {
+                                googleError = ""
+                                try {
+                                    NativeSupabaseClientProvider.signInWithGoogle()
+                                } catch (exception: CancellationException) {
+                                    throw exception
+                                } catch (_: Exception) {
+                                    googleError = "Não foi possível iniciar o acesso com Google. Tente novamente."
+                                } finally {
+                                    googleLoading = false
+                                    authSubmissionGate.release()
+                                }
                             }
                         }
                     },
@@ -283,33 +313,36 @@ internal fun NativeEmailPasswordAuthScreen(
                 }
                 Button(
                     onClick = {
-                        scope.launch {
+                        if (authSubmissionGate.tryAcquire()) {
                             isLoading = true
-                            errorMessage = ""
-                            statusMessage = ""
-                            try {
-                                if (isSignUp) {
-                                    auth.signUp(email, password)
-                                    statusMessage =
-                                        "Cadastro enviado. Se a confirmação de e-mail estiver ativa, " +
-                                        "confirme o endereço antes de entrar."
-                                } else {
-                                    auth.signIn(email, password)
-                                    statusMessage =
-                                        "Login nativo concluído. As demais áreas ainda usam o acesso web " +
-                                        "durante a migração."
-                                }
-                            } catch (exception: CancellationException) {
-                                throw exception
-                            } catch (_: Exception) {
-                                errorMessage =
+                            scope.launch {
+                                errorMessage = ""
+                                statusMessage = ""
+                                try {
                                     if (isSignUp) {
-                                        "Não foi possível criar a conta. Confira os dados e tente novamente."
+                                        auth.signUp(email, password)
+                                        statusMessage =
+                                            "Cadastro enviado. Se a confirmação de e-mail estiver ativa, " +
+                                            "confirme o endereço antes de entrar."
                                     } else {
-                                        "Não foi possível entrar. Confira o e-mail, a senha e sua conexão."
+                                        auth.signIn(email, password)
+                                        statusMessage =
+                                            "Login nativo concluído. As demais áreas ainda usam o acesso web " +
+                                            "durante a migração."
                                     }
-                            } finally {
-                                isLoading = false
+                                } catch (exception: CancellationException) {
+                                    throw exception
+                                } catch (_: Exception) {
+                                    errorMessage =
+                                        if (isSignUp) {
+                                            "Não foi possível criar a conta. Confira os dados e tente novamente."
+                                        } else {
+                                            "Não foi possível entrar. Confira o e-mail, a senha e sua conexão."
+                                        }
+                                } finally {
+                                    isLoading = false
+                                    authSubmissionGate.release()
+                                }
                             }
                         }
                     },
