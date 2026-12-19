@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import TutorPanel from "./TutorPanel.jsx";
 
 const question = {
@@ -125,6 +125,55 @@ describe("Professor IA panel", () => {
     expect(invoke).toHaveBeenCalledWith("radar-ai-tutor", {
       body: { questionId: 42, message: "Explique o fundamento.", history: [] },
     });
+    expect(
+      await screen.findByText("A legalidade vincula a Administração."),
+    ).toBeTruthy();
+  });
+
+  it("does not submit duplicate tutor requests during the same event batch", async () => {
+    let resolveRequest;
+    const request = new Promise((resolve) => {
+      resolveRequest = resolve;
+    });
+    const invoke = vi.fn().mockReturnValue(request);
+    submitQuestion(invoke);
+
+    const form = screen
+      .getByRole("button", { name: /Perguntar ao professor/ })
+      .closest("form");
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    expect(invoke).toHaveBeenCalledOnce();
+    resolveRequest({ data: approved, error: null });
+    expect(
+      await screen.findByText("A legalidade vincula a Administração."),
+    ).toBeTruthy();
+  });
+
+  it("does not start duplicate checks for the same pending review", async () => {
+    let resolveCheck;
+    const reviewRequest = new Promise((resolve) => {
+      resolveCheck = resolve;
+    });
+    const invoke = vi
+      .fn()
+      .mockResolvedValueOnce({ data: pending, error: null })
+      .mockReturnValueOnce(reviewRequest);
+    submitQuestion(invoke);
+
+    const checkButton = await screen.findByRole("button", {
+      name: /Verificar se a explicação foi aprovada/,
+    });
+    act(() => {
+      fireEvent.click(checkButton);
+      fireEvent.click(checkButton);
+    });
+
+    expect(invoke).toHaveBeenCalledTimes(2);
+    resolveCheck({ data: approved, error: null });
     expect(
       await screen.findByText("A legalidade vincula a Administração."),
     ).toBeTruthy();
