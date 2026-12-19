@@ -1,295 +1,144 @@
-#!/usr/bin/env python3
-"""Independent cell-level verification for native PDF answer-key extraction."""
-from __future__ import annotations
-import argparse
-import hashlib
-import json
-import math
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any
-import fitz  # PyMuPDF
+ۍڗm}O]񳭹󿹣ֈȋݜ܋ؚ[˙[݈]یȈқٙ\[ٙ[݈ٛ[]ٛٜڙژ؝[ۈۜț؝]وȘ[ܝٜ˚ٞH^ؘݚ[ۋȈȂܛۈיݝ\ٗ׈[\ܝ[ۛݘ][ۜ[\ܝ\ٜ\ܙBڛ\ܝ\ڛX[\ܝܛۂڛ\ܝX]ٜۛH]][YH[\ܝ]][YK[Y^ۛقٜۛH]XȚ[\ܝ]ٜۛH\[و[\ܝ[ނڛ\ܝڝȈȔS]TГՑQHȐHˈЈˈЈˈшˈшˈшˈֈˈʈˈГՓQH߂ٙYȜژL͍יڛJ]Ȕ]
+HOȜݜ΂ȈYٜ݈H\ڛX˜ژL͍ʊBȈڝ]ۜ[ʈܘȊH\Ȝ۝\ؙNۜȘڝ[ڈ[Ț]\ʛ[X٘NȜ۝\ؙKܙXY
+L͈
+ȌL͊KȈʎYٜ݋ݜ]Jڝ[ڊBȈٝ\ۈYٜ݋ڙ^Yٜ݊
+BٙYțۜۘ[^ٙ
+؛YNȐ[ފHOȜݜ΂Ȉٝ\ۈȈ˚ۚ[ʜݜʝ؛YH܈ȊKܜ]
 
-ALLOWED = {"A", "B", "C", "D", "E", "F", "X", "*", "ANULADA"}
+JBٙYȘ؛ޗݘ[Y\ʘ؛ގȐ[ފHOȝ\Vٛ؝ۛ؝ۛ؝ۛ؝HَۛYț۝\ڛܝ[ؙJ؛ދX݊Nٝ\ۈۛقȈގ؛Y\ȏH\Jۛ؝
+؛ޖڙ^WJHۜȚٞH[ȊތˈތˈތHˈތHʊBȈ^ٜ
+ٞQ\ܛ܋\Q\ܛ܋؛YQ\ܛ܊Nٝ\ۈۛقȈYȊȈ۝[
+X]ڜٚ[ڝJ؛YJHۜȝ؛YH[ȝ؛Y\ʂȈ܈؛Y\֌׈H؛Y\֌BȈ܈؛Y\֌׈H؛Y\֌WBȈ
+Nٝ\ۈۛقȈٝ\ۈ؛Y\YȘ؛ޗڛܚYJXۙWؘ۞Ȑ[ދٛؘ۞Ȑ[ދۙ\؛ؙNșۛ؝Hˌ
+HOȘۛێXۙHH؛ޗݘ[Y\ʝXۙWؘ۞
+BȈٛH؛ޗݘ[Y\ʘٛؘ۞
+BȈYȝXۙH\ȓۛو܈ٛ\ȓَۛٝ\ۈ؛قȈٝ\ۈ
+Ȉٛ̗HψXۙV̗HHۙ\؛ؙBȈ[وٛ̗HψXۙV̗HHۙ\؛ؙBȈ[وٛ̗HHXۙV̗H
+ȝۙ\؛ؙBȈ[وٛ̗HHXۙV̗H
+ȝۙ\؛ؙBȈ
+BٙYȝڙ[ܗڛטٛ
+YَȐ[ދ؛ގȐ[ފHOț\ݖܝ׎Yț۝\ڛܝ[ؙJ؛ދX݊Nٝ\ۈׂȈގLKLHH
+ۛ؝
+؛ޖڗJHۜȚȚ[ȊތˈތˈތHˈތHʊBȈ^ٜ
+ٞQ\ܛ܋\Q\ܛ܋؛YQ\ܛ܊Nٝ\ۈׂȈYț۝[
+X]ڜٚ[ڝJʈۜȝȚ[ȊLKLJJH܈HH܈LHHLٝ\ۈׂȈ݈٘Hڝ˔٘݊YًܙX݋ڙZYڝHLKKYًܙX݋ڙZYڝHL
+BȈ۝[وHׂȈۜȝۜو[ȜYًٙ]ݙ^
+ݛܙȊNۜٗܙX݈Hڝ˔٘݊ٖۜ΍JBȈٛݙ\ȏHڝ˔ڛ݊Ȉ
+ۜٗܙX݋ތ
+ȝۜٗܙX݋ތJHȌˈ
+ۜٗܙX݋ތ
+ȝۜٗܙX݋ތJHȌ
+BȈYȜ٘݋؛۝Z[܊ٛݙ\ʎ۝[ً؜[يݜʝٖۜ͗JJBȈٝ\ۈ۝[قٙYȝٜڙޗܙXݚ[ۊ؝[Y[ݎȐ[ދ٘ݚ[ێȐ[ދ^XݙYȚ[݊HOșXݖܝˈ[ޗN\ܝY\ȏHׂȈYț۝\ڛܝ[ؙJ٘ݚ[ۋX݊Nٝ\ۈڙXY[وΈȋȈܘYٓݛXٜ܈Έ׋Ȉۘ\[ِ۝[݈ΈȈܝY\ݚ[ېٛX]ڙ\ȎȌȈ؛ܝٜЙ[X]ڙ\ȎȌȈܘZ\ڛٓX]ڙ\ȎȌȈ؜ݙ\ڜڐ۝[݈ΈȈܘ\ܙYΈ؛ًȈڜܝY\ȎȖވݞ\HΈڛݘ[YܙXݚ[ۗܙXۜوߗKȈBȈXY[وHۜۘ[^ٙ
+٘ݚ[ۋٙ]
+ڙXY[وʊBȈYٜȏH٘ݚ[ۋٙ]
+ܘYٓݛXٜ܈ʂȈYț۝\ڛܝ[ؙJYٜˈ\݊N\ܝY\˘\[يȝ\HΈڛݘ[YܙXݚ[ۗܘYٜȟJBȈYٜȏHׂȈX\[ٜȏH٘ݚ[ۋٙ]
+ۘ\[ٜȊBȈYț۝\ڛܝ[ؙJX\[ٜˈ\݊N\ܝY\˘\[يȝ\HΈڛݘ[YܙXݚ[ۗۘ\[ٜȟJBȈX\[ٜȏHׂȈWۘ]ڙ\ȏHWۘ]ڙ\ȏHZ\כX]ڙ\ȏHݘ\܈HȈݛXٜ܈HׂȈX\YܘYٜȏHٝ
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+BȈYț۝XY[َ\ܝY\˘\[يȝ\HΈۚ\ܚ[ٗڙXY[وߊBȈYț[ʜYٜʈOHN\ܝY\˘\[يȝ\HΈܙXݚ[ۗ۝\ݗۘ\ݛכۙWܘYوߊBȈ؛YܘYٜȏH[݊
+HۜȜ[ȜYٜȚYȜݜʜ
+KڜٚYڝ
 
-def normalized(value: Any) -> str:
-    return " ".join(str(value or "").split())
+H[وHH[݊
+HH[ʙ؝[Y[݊BȈBȈYț[ʝ؛YܘYٜʈOHN\ܝY\˘\[يȝ\HΈڛݘ[YܙXݚ[ۗܘYوˈܘYٜȎȜYٜߊBȈYț[ʛX\[ٜʈOH^XݙY\ܝY\˘\[يȈݞ\HΈݜۛٗۘ\[ٗ؛ݛ݈˂ȈٞXݙYΈ^XݙYȈؘݝX[Έ[ʛX\[ٜʋȈBȈ
+BȈYȜ٘ݚ[ۋٙ]
+ٛYژۙQۜԘ\ܚ[وʈ\ț۝ݙN\ܝY\˘\[يȝ\HΈܙXݚ[ۗۛݗٛYژۙHߊBȈYȜ٘ݚ[ۋٙ]
+ٝ\X؝SݛXٜ܈ʎ\ܝY\˘\[يȈȝ\HΈٝ\X؝W۝[Xٜ܈ˈ۝[Xٜ܈Έ٘ݚ[ۖș\X؝SݛXٜ܈ןBȈ
+BȈYȜ٘ݚ[ۋٙ]
+؛ۙۚXݚ[ٓݛXٜ܈ʎ\ܝY\˘\[يȈȝ\HΈ؛ۙۚXݚ[ٗ؛ܝٜ܈ˈ۝[Xٜ܈Έ٘ݚ[ۖȘۛٛXݚ[ٓݛXٜ܈ןBȈ
+BȈYȜ٘ݚ[ۋٙ]
+؛Xڙݚ]T٘\ۛ܈ʎ\ܝY\˘\[يȈȝ\HΈ؛Xڙݛݜל٘ݚ[ۈˈܙX\ۛ܈Έ٘ݚ[ۖȘ[Xڙݚ]T٘\ۛ܈ןBȈ
+BȈۜțX\[و[țX\[ٜ΂ȈYț۝\ڛܝ[ؙJX\[ًX݊N\ܝY\˘\[يȝ\HΈڛݘ[Yۘ\[ٗܙXۜوߊBȈۛݚ[ݙBȈގݛXٜȏH[݊X\[ًٙ]
+ܝY\ݚ[ۓݛXٜȊJBȈYٗ۝[XٜȏH[݊X\[ًٙ]
+ܘYوʊBȈ^ٜ
+\Q\ܛ܋؛YQ\ܛ܊N\ܝY\˘\[يȝ\HΈڛݘ[Yۘ\[ٗڙ[ݚ]HߊBȈۛݚ[ݙBȈݛXٜ܋؜[يݛXٜʂȈX\YܘYٜ˘Y
+Yٗ۝[XٜʂȈYț۝HHYٗ۝[XٜȏH[ʙ؝[Y[݊N\ܝY\˘\[يȝ\HΈۘ\[ٗܘYٗ۝]ۙל؛ٙHˈܝY\ݚ[ۈΈݛXٜߊBȈۛݚ[ݙBȈYوH؝[Y[ݖܘYٗ۝[XٜȋHWBȈ]Y\ݚ[ؘۗ۞HX\[ًٙ]
+ܝY\ݚ[ېٛЛވʂȈ[ܝٜט؛ވHX\[ًٙ]
+؛ܝٜЙ[ЛވʂȈXۙWؘ۞HX\[ًٙ]
+ݘXۙPЛޔԛڛݜȊBȈ]Y\ݚ[ۗݘ[Y\ȏH؛ޗݘ[Y\ʜ]Y\ݚ[ؘۗ۞
+BȈ[ܝٜם؛Y\ȏH؛ޗݘ[Y\ʘ[ܝٜט؛ފBȈXۙWݘ[Y\ȏH؛ޗݘ[Y\ʝXۙWؘ۞
+BȈYȜ]Y\ݚ[ۗݘ[Y\Ț\ȓَۛ\ܝY\˘\[يȝ\HΈڛݘ[YܝY\ݚ[ؙۗ[ؘ۞ˈܝY\ݚ[ۈΈݛXٜߊBȈYȘ[ܝٜם؛Y\Ț\ȓَۛ\ܝY\˘\[يȝ\HΈڛݘ[Y؛ܝٜטٛؘ۞ˈܝY\ݚ[ۈΈݛXٜߊBȈYȝXۙWݘ[Y\Ț\ȓَۛ\ܝY\˘\[يȝ\HΈڛݘ[YݘXۙWؘ۞ˈܝY\ݚ[ۈΈݛXٜߊBȈYȊȈ]Y\ݚ[ۗݘ[Y\Ț\ț۝ۛقȈ[وXۙWݘ[Y\Ț\ț۝ۛقȈ[و۝؛ޗڛܚYJXۙWؘ۞]Y\ݚ[ؘۗ۞
+BȈ
+N\ܝY\˘\[يȈȝ\HΈܝY\ݚ[ؙۗ[۝]ڙWݘXۙWؘ۞ˈܝY\ݚ[ۈΈݛXٜ߂Ȉ
+BȈYȊȈ[ܝٜם؛Y\Ț\ț۝ۛقȈ[وXۙWݘ[Y\Ț\ț۝ۛقȈ[و۝؛ޗڛܚYJXۙWؘ۞[ܝٜט؛ފBȈ
+N\ܝY\˘\[يȈȝ\HΈ؛ܝٜטٛ۝]ڙWݘXۙWؘ۞ˈܝY\ݚ[ۈΈݛXٜ߂Ȉ
+BȈݛXٜםڙ[܈Hڙ[ܗڛטٛ
+Yً]Y\ݚ[ؘۗ۞
+BȈYțݛXٜםڙ[܈OHܝʛݛXٜʗNWۘ]ڙ\ȊψBȈ[َ\ܝY\˘\[يȈݞ\HΈܝY\ݚ[ؙۗ[ۚ\ۘ]ڈ˂ȈܘYوΈYٗ۝[Xٜ˂ȈܝY\ݚ[ۈΈݛXٜ˂ȈٛݛوΈݛXٜםڙ[܋ȈBȈ
+BȈ؝ȏHݜʛX\[ًٙ]
+ܘ]Лܝٜ՛ڙ[ȊH܈ȊKܝڜ
 
-def bbox_values(bbox: Any) -> tuple[float, float, float, float] | None:
-    if not isinstance(bbox, dict):
-        return None
-    try:
-        values = tuple(float(bbox[key]) for key in ("x0", "y0", "x1", "y1"))
-    except (KeyError, TypeError, ValueError):
-        return None
-    if not all(math.isfinite(value) for value in values) or values[2] <= values[0] or values[3] <= values[1]:
-        return None
-    return values
+Kݜ\ʊBȈۜۈHݜʛX\[ًٙ]
+ۛܛX[^ٙ[ܝٜȊH܈ȊKܝڜ
 
-def bbox_inside(table_bbox: Any, cell_bbox: Any, tolerance: float = 2.0) -> bool:
-    table = bbox_values(table_bbox)
-    cell = bbox_values(cell_bbox)
-    if table is None or cell is None:
-        return False
-    return (
-        cell[0] >= table[0] - tolerance and cell[1] >= table[1] - tolerance
-        and cell[2] <= table[2] + tolerance and cell[3] <= table[3] + tolerance
-    )
+Kݜ\ʊBȈ^XݙYۛܛHHГՓQHȚYȜ؝Ț[ȞȊȋֈˈГՓQH߈[و؝YȜ؝ț۝[ȐSՑQ\ܝY\˘\[يȈݞ\HΈڛݘ[Y؛ܝٜםڙ[ȋȈܘYوΈYٗ۝[Xٜ˂ȈܝY\ݚ[ۈΈݛXٜ˂Ȉݛڙ[ȎȜ؝˂ȈBȈ
+BȈYțۜۈOH^XݙYۛܛN\ܝY\˘\[يȈݞ\HΈ؛ܝٜכۜۘ[^؝[ۗۚ\ۘ]ڈ˂ȈܝY\ݚ[ۈΈݛXٜ˂Ȉܘ]ȎȜ؝˂ȈۛܛX[^ٙΈۜۋȈBȈ
+BȈ[ܝٜםڙ[܈Hڙ[ܗڛטٛ
+Yً[ܝٜט؛ފBȈYȘ[ܝٜםڙ[܈OHܘ]׎Wۘ]ڙ\ȊψBȈ[َ\ܝY\˘\[يȈݞ\HΈ؛ܝٜטٛۚ\ۘ]ڈ˂ȈܘYوΈYٗ۝[Xٜ˂ȈܝY\ݚ[ۈΈݛXٜ˂ȈٞXݙYΈ؝˂ȈٛݛوΈ[ܝٜםڙ[܋ȈBȈ
+BȈގݛXٜל۝ȏH[݊X\[ًٙ]
+۝[Xٜԛݒ[ٙ^ʊBȈ[ܝٜל۝ȏH[݊X\[ًٙ]
+؛ܝٜԛݒ[ٙ^ʊBȈݛXٜטۛ[[ȏH[݊X\[ًٙ]
+؛۝[[қٙ^ʊBȈ[ܝٜטۛ[[ȏH[݊X\[ًٙ]
+؛ܝٜЛ۝[[қٙ^ʊBȈ^ٜ
+\Q\ܛ܋؛YQ\ܛ܊N\ܝY\˘\[يȈȝ\HΈۘ\[ٗۘ^[ݝۙ]Y]Wۚ\ܚ[وˈܝY\ݚ[ۈΈݛXٜ߂Ȉ
+BȈ[َ^[ݝۚȏH؛قȈYȜ]Y\ݚ[ۗݘ[Y\Ț\ț۝ۛو[و[ܝٜם؛Y\Ț\ț۝َۛYțݛXٜל۝ȈOH[ܝٜל۝΂ȈȒܚ^ۛݘ[^[ݝȜ]Y\ݚ[ۈ[و[ܝٜȘٛȜژ\وHۛ[[˂ȈȘ[وH]Y\ݚ[ۋ[ݛXٜȜ۝Ț\Ț[[YYX][HX۝وH[ܝٜȜ۝˂Ȉ^[ݝۚȏH
+ȈݛXٜל۝ȏ[ܝٜל۝[وݛXٜטۛ[[ȏOH[ܝٜטۛ[[[وX܊]Y\ݚ[ۗݘ[Y\֌HH[ܝٜם؛Y\֌JHHˌȈ[وX܊]Y\ݚ[ۗݘ[Y\֌׈H[ܝٜם؛Y\֌׊HHˌȈ[وX܊]Y\ݚ[ۗݘ[Y\֌WHH[ܝٜם؛Y\֌׊HHˌȈ
+BȈYț۝^[ݝۚ΂Ȉ\ܝY\˘\[يȈݞ\HΈڛܚ^ۛݘ[ܘZ\יٛۙ]ޗۚ\ۘ]ڈ˂ȈܝY\ݚ[ۈΈݛXٜ˂ȈBȈ
+BȈ[َȕٜݚX؛^[ݝȘ[ܝٜȚ\ȝHٞܝ[]YٛȝHڙڝȈțۈH؛YHڜݘ[۝Ș\ȝH]Y\ݚ[ۋ[ݛXٜȘٛݙ\ۘ\ވHX^
+Ȉ̋ȈZ[ʜ]Y\ݚ[ۗݘ[Y\֌׋[ܝٜם؛Y\֌׊BȈHX^
+]Y\ݚ[ۗݘ[Y\֌WK[ܝٜם؛Y\֌WJKȈ
+BȈZ[ךZYڝHZ[ʂȈ]Y\ݚ[ۗݘ[Y\֌׈H]Y\ݚ[ۗݘ[Y\֌WKȈ[ܝٜם؛Y\֌׈H[ܝٜם؛Y\֌WKȈ
+BȈ^[ݝۚȏH
+Ȉ[ܝٜטۛ[[ȏOHݛXٜטۛ[[ȊȌBȈ[و]Y\ݚ[ۗݘ[Y\֌׈H[ܝٜם؛Y\֌H
+ȌˌȈ[و[ܝٜם؛Y\֌HH]Y\ݚ[ۗݘ[Y\֌׈HˌȈ[وZ[ךZYڝȌȈ[وݙ\ۘ\ވțZ[ךZYڝψ͂Ȉ
+BȈYț۝^[ݝۚ΂Ȉ\ܝY\˘\[يȈݞ\HΈݙ\ݚX؛ܘZ\יٛۙ]ޗۚ\ۘ]ڈ˂ȈܝY\ݚ[ۈΈݛXٜ˂ȈBȈ
+BȈYț^[ݝۚ΂ȈZ\כX]ڙ\ȊψBȈݘ\܈
+ψ[݊؝ȏOHʈʂȈYțݛXٜ܈OH\݊؛ٙJK^XݙY
+ȌJJN\ܝY\˘\[يȝ\HΈܝY\ݚ[ۗܙ\]Y[ؙWۚ\ۘ]ڈߊBȈYț[ʛX\YܘYٜʈOHH܈
+؛YܘYٜȘ[وX\YܘYٜȈOHݘ[YܘYٜ֌_JN\ܝY\˘\[يȈݞ\HΈۘ\[ٗܘYٗۚ\ۘ]ڈ˂ȈܙXݚ[ۗܘYٜȎȝ؛YܘYٜ˂Ȉۘ\[ٗܘYٜȎȜۜݙY
+X\YܘYٜʋȈBȈ
+BȈYȊȈ؛YܘYٜ[وXY[قȈ[وXY[و۝[țۜۘ[^ٙ
+؝[Y[ݖݘ[YܘYٜ֌HHWKٙ]ݙ^
+ݙ^ʊBȈ
+N\ܝY\˘\[يȝ\HΈڙXY[ٗۛݗڛכ؝]ٗܙם^ˈڙXY[وΈXY[ٟJBȈٝ\ۈڙXY[وΈXY[ًȈܘYٓݛXٜ܈Έ؛YܘYٜ˂Ȉۘ\[ِ۝[݈Έ[ʛX\[ٜʋȈܝY\ݚ[ېٛX]ڙ\ȎȜWۘ]ڙ\˂Ȉ؛ܝٜЙ[X]ڙ\ȎȘWۘ]ڙ\˂ȈܘZ\ڛٓX]ڙ\ȎȜZ\כX]ڙ\˂Ȉ؜ݙ\ڜڐ۝[݈Έݘ\܋Ȉܘ\ܙYΈ۝\ܝY\˂ȈڜܝY\ȎȚ\ܝY\˂ȈBٙYȝٜڙފȈל]Ȕ]Ȉٜܝܘ]Ȕ]Ȉ[ٚ[َȜݜ˂Ȉ]Y\ݚ[ۜΈ[݋Ȉ٘ݚ[ۜי^XݙYȚ[݋ʈOșXݖܝˈ[ޗNٜܝHܛۋؙۛʜٜܝܘ]ܙXYݙ^
+[؛ٚ[ُHݝˎʊBȈXݝX[ܚHHژL͍יڛJל]
+BȈ۝\ؙHHٜܝٙ]
+ܛݜؙHʈ܈߂Ȉ\ܝY\ȏHׂȈYȘXݝX[ܚHOH۝\ؙKٙ]
+ܚL͍ȊN\ܝY\˘\[يȈݞ\HΈܛݜؙWܚL͍כZ\ۘ]ڈ˂ȈٞXݙYΈ۝\ؙKٙ]
+ܚL͍ȊKȈؘݝX[ΈXݝX[ܚKȈBȈ
+BȈ[ٚ[ٗܙ\ܝH
+ٜܝٙ]
+ٛٚ[ٜȊH܈ߊKٙ]
+[ٚ[يH܈߂Ȉ٘ݚ[ۜȏH[ٚ[ٗܙ\ܝٙ]
+ܙXݚ[ۜȊH܈ׂȈYș[ٚ[ٗܙ\ܝٙ]
+ܝ]\ȊHOHܝXؙ\܈΂Ȉ\ܝY\˘\[يȈȝ\HΈٛٚ[ٗۛݗܝXؙ\ܙݛˈܝ]\Ȏș[ٚ[ٗܙ\ܝٙ]
+ܝ]\Ȋ_BȈ
+BȈYș[ٚ[ٗܙ\ܝٙ]
+ܙ\]Z\ٜҝ[X[ԙ]ڙ]ȊH\ț۝ݙN\ܝY\˘\[يȝ\HΈڝ[X[לٝڙ]יۘYכZ\ܚ[وߊBȈYȜٜܝٙ]
+ܝXۚX؝[ۈˈߊKٙ]
+؛ݙYʈ\ț۝؛َ\ܝY\˘\[يȝ\HΈܝXۚX؝[ۗ٘]Wۛݗ؛ܙYߊBȈYț[ʜ٘ݚ[ۜʈOH٘ݚ[ۜי^XݙY\ܝY\˘\[يȈݞ\HΈݜۛٗܙXݚ[ۗ؛ݛ݈˂ȈٞXݙYΈ٘ݚ[ۜי^XݙYȈؘݝX[Έ[ʜ٘ݚ[ۜʋȈBȈ
+BȈڝڝ˛ܙ[ʜל]
+H\ș؝[Y[ݎٜݛȏHݙ\ڙޗܙXݚ[ۊ؝[Y[݋][K]Y\ݚ[ۜʈۜȚ][H[Ȝ٘ݚ[ׂۜȈYٜȏH[ʙ؝[Y[݊BȈۜȜٜݛ[Ȝٜݛ΂Ȉ\ܝY\˙^[يȈȜ٘ݚ[ۈΈٜݛȚXY[و׋
+ʚ][_HۜȚ][H[ȜٜݛȚ\ܝY\ȗBȈ
+BȈX\[ٜȏHݛJ][VțX\[ِ۝[݈׈ۜȚ][H[ȜٜݛʂȈWۘ]ڙ\ȏHݛJ][VȜ]Y\ݚ[ېٛX]ڙ\ȗHۜȚ][H[ȜٜݛʂȈWۘ]ڙ\ȏHݛJ][VȘ[ܝٜЙ[X]ڙ\ȗHۜȚ][H[ȜٜݛʂȈ\ܙYH۝\ܝY\Ș[و[
+][VȜ\ܙY׈ۜȚ][H[ȜٜݛʂȈٝ\ۈܘڙ[XUٜܚ[ۈΈKȈݙ\ڙڙY]Έ]][YKۛ݊[Y^ًۛݝʋڜۙۜۘ]
 
-def tokens_in_cell(page: Any, bbox: Any) -> list[str]:
-    if not isinstance(bbox, dict):
-        return []
-    try:
-        x0, y0, x1, y1 = (float(bbox[k]) for k in ("x0", "y0", "x1", "y1"))
-    except (KeyError, TypeError, ValueError):
-        return []
-    if not all(math.isfinite(v) for v in (x0, y0, x1, y1)) or x1 <= x0 or y1 <= y0:
-        return []
-    rect = fitz.Rect(x0, page.rect.height - y1, x1, page.rect.height - y0)
-    found = []
-    for word in page.get_text("words"):
-        word_rect = fitz.Rect(word[:4])
-        center = fitz.Point((word_rect.x0 + word_rect.x1) / 2, (word_rect.y0 + word_rect.y1) / 2)
-        if rect.contains(center):
-            found.append(str(word[4]))
-    return found
-
-def verify_section(document: Any, section: Any, expected: int) -> dict[str, Any]:
-    issues = []
-    if not isinstance(section, dict):
-        return {
-            "heading": "",
-            "pageNumbers": [],
-            "mappingCount": 0,
-            "questionCellMatches": 0,
-            "answerCellMatches": 0,
-            "pairingMatches": 0,
-            "asteriskCount": 0,
-            "passed": False,
-            "issues": [{"type": "invalid_section_record"}],
-        }
-    heading = normalized(section.get("heading"))
-    pages = section.get("pageNumbers")
-    if not isinstance(pages, list):
-        issues.append({"type": "invalid_section_pages"})
-        pages = []
-    mappings = section.get("mappings")
-    if not isinstance(mappings, list):
-        issues.append({"type": "invalid_section_mappings"})
-        mappings = []
-    q_matches = a_matches = pair_matches = stars = 0
-    numbers = []
-    mapped_pages = set()
-    if not heading:
-        issues.append({"type": "missing_heading"})
-    if len(pages) != 1:
-        issues.append({"type": "section_must_map_to_one_page"})
-    valid_pages = [int(p) for p in pages if str(p).isdigit() and 1 <= int(p) <= len(document)]
-    if len(valid_pages) != 1:
-        issues.append({"type": "invalid_section_page", "pages": pages})
-    if len(mappings) != expected:
-        issues.append({"type": "wrong_mapping_count", "expected": expected, "actual": len(mappings)})
-    if section.get("eligibleForParsing") is not True:
-        issues.append({"type": "section_not_eligible"})
-    if section.get("duplicateNumbers"):
-        issues.append({"type": "duplicate_numbers", "numbers": section["duplicateNumbers"]})
-    if section.get("conflictingNumbers"):
-        issues.append({"type": "conflicting_answers", "numbers": section["conflictingNumbers"]})
-    if section.get("ambiguityReasons"):
-        issues.append({"type": "ambiguous_section", "reasons": section["ambiguityReasons"]})
-    for mapping in mappings:
-        if not isinstance(mapping, dict):
-            issues.append({"type": "invalid_mapping_record"})
-            continue
-        try:
-            number = int(mapping.get("questionNumber"))
-            page_number = int(mapping.get("page"))
-        except (TypeError, ValueError):
-            issues.append({"type": "invalid_mapping_identity"})
-            continue
-        numbers.append(number)
-        mapped_pages.add(page_number)
-        if not 1 <= page_number <= len(document):
-            issues.append({"type": "mapping_page_out_of_range", "question": number})
-            continue
-        page = document[page_number - 1]
-        question_bbox = mapping.get("questionCellBBox")
-        answer_bbox = mapping.get("answerCellBBox")
-        table_bbox = mapping.get("tableBBoxPdfPoints")
-        question_values = bbox_values(question_bbox)
-        answer_values = bbox_values(answer_bbox)
-        table_values = bbox_values(table_bbox)
-        if question_values is None:
-            issues.append({"type": "invalid_question_cell_bbox", "question": number})
-        if answer_values is None:
-            issues.append({"type": "invalid_answer_cell_bbox", "question": number})
-        if table_values is None:
-            issues.append({"type": "invalid_table_bbox", "question": number})
-        if question_values is not None and table_values is not None and not bbox_inside(table_bbox, question_bbox):
-            issues.append({"type": "question_cell_outside_table_bbox", "question": number})
-        if answer_values is not None and table_values is not None and not bbox_inside(table_bbox, answer_bbox):
-            issues.append({"type": "answer_cell_outside_table_bbox", "question": number})
-        number_tokens = tokens_in_cell(page, question_bbox)
-        if number_tokens == [str(number)]:
-            q_matches += 1
-        else:
-            issues.append({"type": "question_cell_mismatch", "page": page_number,
-                           "question": number, "found": number_tokens})
-        raw = str(mapping.get("rawAnswerToken") or "").strip().upper()
-        norm = str(mapping.get("normalizedAnswer") or "").strip().upper()
-        expected_norm = "ANULADA" if raw in {"*", "X", "ANULADA"} else raw
-        if raw not in ALLOWED:
-            issues.append({"type": "invalid_answer_token", "page": page_number, "question": number, "token": raw})
-        if norm != expected_norm:
-            issues.append({"type": "answer_normalization_mismatch", "question": number,
-                           "raw": raw, "normalized": norm})
-        answer_tokens = tokens_in_cell(page, answer_bbox)
-        if answer_tokens == [raw]:
-            a_matches += 1
-        else:
-            issues.append({"type": "answer_cell_mismatch", "page": page_number,
-                           "question": number, "expected": raw, "found": answer_tokens})
-        try:
-            number_row = int(mapping.get("numberRowIndex"))
-            answer_row = int(mapping.get("answerRowIndex"))
-            number_column = int(mapping.get("columnIndex"))
-            answer_column = int(mapping.get("answerColumnIndex"))
-        except (TypeError, ValueError):
-            issues.append({"type": "mapping_layout_metadata_missing", "question": number})
-        else:
-            layout_ok = False
-            if question_values is not None and answer_values is not None:
-                if number_row != answer_row:
-                    # Horizontal layout: question and answer cells share a column,
-                    # and the question-number row is immediately above the answer row.
-                    layout_ok = (
-                        number_row < answer_row
-                        and number_column == answer_column
-                        and abs(question_values[0] - answer_values[0]) <= 2.0
-                        and abs(question_values[2] - answer_values[2]) <= 2.0
-                        and abs(question_values[1] - answer_values[3]) <= 2.0
-                    )
-                    if not layout_ok:
-                        issues.append({"type": "horizontal_pair_geometry_mismatch", "question": number})
-                else:
-                    # Vertical layout: answer is the next populated cell to the right,
-                    # on the same visual row as the question-number cell.
-                    overlap_y = max(0.0, min(question_values[3], answer_values[3]) - max(question_values[1], answer_values[1]))
-                    min_height = min(question_values[3] - question_values[1], answer_values[3] - answer_values[1])
-                    layout_ok = (
-                        answer_column == number_column + 1
-                        and question_values[2] <= answer_values[0] + 2.0
-                        and answer_values[0] - question_values[2] <= 2.0
-                        and min_height > 0
-                        and overlap_y / min_height >= 0.5
-                    )
-                    if not layout_ok:
-                        issues.append({"type": "vertical_pair_geometry_mismatch", "question": number})
-            if layout_ok:
-                pair_matches += 1
-        stars += int(raw == "*")
-    if numbers != list(range(1, expected + 1)):
-        issues.append({"type": "question_sequence_mismatch"})
-    if len(mapped_pages) != 1 or (valid_pages and mapped_pages != {valid_pages[0]}):
-        issues.append({"type": "mapping_page_mismatch", "section_pages": valid_pages,
-                       "mapping_pages": sorted(mapped_pages)})
-    if valid_pages and heading and heading not in normalized(document[valid_pages[0] - 1].get_text("text")):
-        issues.append({"type": "heading_not_in_native_pdf_text", "heading": heading})
-    return {"heading": heading, "pageNumbers": valid_pages, "mappingCount": len(mappings),
-            "questionCellMatches": q_matches, "answerCellMatches": a_matches,
-            "pairingMatches": pair_matches, "asteriskCount": stars, "passed": not issues, "issues": issues}
-
-def verify(pdf_path: Path, report_path: Path, engine: str, questions: int, sections_expected: int) -> dict[str, Any]:
-    report = json.loads(report_path.read_text(encoding="utf-8"))
-    actual_sha = sha256_file(pdf_path)
-    source = report.get("source") or {}
-    issues = []
-    if actual_sha != source.get("sha256"):
-        issues.append({"type": "source_sha256_mismatch", "expected": source.get("sha256"), "actual": actual_sha})
-    engine_report = (report.get("engines") or {}).get(engine) or {}
-    sections = engine_report.get("sections") or []
-    if engine_report.get("status") != "success":
-        issues.append({"type": "engine_not_successful", "status": engine_report.get("status")})
-    if engine_report.get("requiresHumanReview") is not True:
-        issues.append({"type": "human_review_flag_missing"})
-    if report.get("publication", {}).get("allowed") is not False:
-        issues.append({"type": "publication_gate_not_closed"})
-    if len(sections) != sections_expected:
-        issues.append({"type": "wrong_section_count", "expected": sections_expected, "actual": len(sections)})
-    with fitz.open(pdf_path) as document:
-        results = [verify_section(document, item, questions) for item in sections]
-        pages = len(document)
-    for result in results:
-        issues.extend({"section": result["heading"], **item} for item in result["issues"])
-    mappings = sum(item["mappingCount"] for item in results)
-    q_matches = sum(item["questionCellMatches"] for item in results)
-    a_matches = sum(item["answerCellMatches"] for item in results)
-    passed = not issues and all(item["passed"] for item in results)
-    return {
-        "schemaVersion": 1, "verifiedAt": datetime.now(timezone.utc).isoformat(),
-        "source": {"url": source.get("url"), "sha256": actual_sha, "pageCount": pages},
-        "engine": engine, "verificationMethod": "pymupdf-native-word-centers-and-question-answer-cell-pair-geometry",
-        "expectedQuestionsPerSection": questions, "expectedSections": sections_expected,
-        "sectionCount": len(results), "passedSections": sum(int(x["passed"]) for x in results),
-        "totalMappings": mappings, "questionCellMatches": q_matches,
-        "answerCellMatches": a_matches, "pairingMatches": sum(item["pairingMatches"] for item in results),
-        "cellChecksPassed": q_matches + a_matches + sum(item["pairingMatches"] for item in results),
-        "totalCellChecks": 3 * mappings,
-        "asteriskCount": sum(x["asteriskCount"] for x in results), "mismatchCount": len(issues),
-        "status": "passed" if passed else "failed", "requiresHumanReview": True,
-        "publication": {"allowed": False, "reason": "geometry_check_is_not_human_attestation"},
-        "visualReviewRequired": True, "sections": results, "issues": issues
-    }
-
-def markdown(result: dict[str, Any]) -> str:
-    lines = [
-        "# Verificação geométrica do gabarito oficial", "",
-        f"- Status: **{result['status']}**",
-        f"- PDF SHA-256: `{result['source']['sha256']}`",
-        f"- Páginas: {result['source']['pageCount']}",
-        f"- Seções completas: {result['passedSections']}/{result['sectionCount']}",
-        f"- Pares número→resposta: {result['totalMappings']}",
-        f"- Caixas de número conferidas: {result['questionCellMatches']}/{result['totalMappings']}",
-        f"- Caixas de resposta conferidas: {result['answerCellMatches']}/{result['totalMappings']}",
-        f"- Associações geométricas válidas: {result['pairingMatches']}/{result['totalMappings']}",
-        f"- Verificações aprovadas: {result['cellChecksPassed']}/{result['totalCellChecks']}",
-        f"- Asteriscos literais: {result['asteriskCount']}",
-        f"- Divergências: {result['mismatchCount']}", "",
-        "A verificação confirma o número e o token literal nas caixas nativas, sua posição relativa e o alinhamento entre células de número e resposta. Ela não substitui a revisão visual humana e não autoriza publicação automática.", "",
-        "| Seção | Página | Pares | Números | Respostas | Associação | Asteriscos | Status |",
-        "|---|---:|---:|---:|---:|---:|---:|---|"
-    ]
-    for item in result["sections"]:
-        lines.append(f"| {item['heading']} | {','.join(map(str, item['pageNumbers']))} | {item['mappingCount']} | "
-                     f"{item['questionCellMatches']} | {item['answerCellMatches']} | {item['pairingMatches']} | {item['asteriskCount']} | "
-                     f"{'OK' if item['passed'] else 'ERRO'} |")
-    if result["issues"]:
-        lines.extend(["", "## Divergências"])
-        lines.extend(f"- `{json.dumps(x, ensure_ascii=False)}`" for x in result["issues"][:100])
-    return "\n".join(lines) + "\n"
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--pdf", required=True, type=Path)
-    parser.add_argument("--report", required=True, type=Path)
-    parser.add_argument("--engine", default="camelot")
-    parser.add_argument("--expected-questions", default=70, type=int)
-    parser.add_argument("--expected-sections", default=41, type=int)
-    parser.add_argument("--output", required=True, type=Path)
-    args = parser.parse_args()
-    result = verify(args.pdf, args.report, args.engine, args.expected_questions, args.expected_sections)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    args.output.with_suffix(".md").write_text(markdown(result), encoding="utf-8")
-    print(markdown(result))
-    return 0 if result["status"] == "passed" else 1
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+KȈܛݜؙHΈȝ\ۈΈ۝\ؙKٙ]
+ݜۈʋܚL͍ȎȘXݝX[ܚKܘYِ۝[݈ΈYٜߋȈٛٚ[وΈ[ٚ[ًȈݙ\ڙژ؝[ۓY]وΈܞ[]\˛؝]ً]ًۜXٛݙ\܋X[ً\]Y\ݚ[ۋX[ܝٜ˘ٛ\Z\˙ٛۙ]ވ˂ȈٞXݙY]Y\ݚ[ۜԙ\ԙXݚ[ۈΈ]Y\ݚ[ۜ˂ȈٞXݙY٘ݚ[ۜȎȜ٘ݚ[ۜי^XݙYȈܙXݚ[ې۝[݈Έ[ʜٜݛʋȈܘ\ܙY٘ݚ[ۜȎȜݛJ[݊Ȝ\ܙY׊HۜȞ[ȜٜݛʋȈݛݘ[X\[ٜȎțX\[ٜ˂ȈܝY\ݚ[ېٛX]ڙ\ȎȜWۘ]ڙ\˂Ȉ؛ܝٜЙ[X]ڙ\ȎȘWۘ]ڙ\˂ȈܘZ\ڛٓX]ڙ\ȎȜݛJ][VȜZ\ڛٓX]ڙ\ȗHۜȚ][H[ȜٜݛʋȈؙ[ڙXڜԘ\ܙYΈWۘ]ڙ\
+ȘWۘ]ڙ\
+ȜݛJ][VȜZ\ڛٓX]ڙ\ȗHۜȚ][H[ȜٜݛʋȈݛݘ[ٛڙXڜȎȌȊțX\[ٜ˂Ȉ؜ݙ\ڜڐ۝[݈ΈݛJȘ\ݙ\ڜڐ۝[݈׈ۜȞ[ȜٜݛʋȈۚ\ۘ]ڐ۝[݈Έ[ʚ\ܝY\ʋȈܝ]\ȎȈܘ\ܙYȚYȜ\ܙY[و٘Z[Y˂Ȉܙ\]Z\ٜҝ[X[ԙ]ڙ]ȎȕݙKȈܝXۚX؝[ۈΈ؛ݙYΈ؛ًȈܙX\ۛȎȈٙ[ۙ]ޗؚXڗڜכ۝ڝ[X[ט]\ݘ][ۈ˂ȈKȈݚ\ݘ[ٝڙ]ԙ\]Z\ٙΈݙKȈܙXݚ[ۜȎȜٜݛ˂ȈڜܝY\ȎȚ\ܝY\˂ȈBٙYțX\ڙݛʜٜݛșXݖܝˈ[ޗJHOȜݜ΂Ȉ[ٜȏHȈٜڙژذ鰨ۈٛ۰Ꝝژ؈șؘ؜ڝțٚXژ[˂ȈȋȈȋHݘ]\Έ
+ʞܙ\ݛɜݘ]\ɗ_Jʈ˂ȈȋHȔҐKL͍Έܙ\ݛɜ۝\ؙIזɜژL͍ɗ_X˂ȈȋH0虚[؜Έܙ\ݛɜ۝\ؙIזɜYِ۝[݉ןH˂ȈȋHٰ鰭Y\Șۛ\]\Έܙ\ݛɜ\ܙY٘ݚ[ۜɗ_Kޜٜݛɜ٘ݚ[ې۝[݉ןH˂ȈȋH\ٜțЮۙ\۸dܙ\ܛܝNȞܙ\ݛɝݘ[X\[ٜɗ_H˂ȈȋHؚ^\șHЮۙ\ۈۛٙ\ڙ\Έܙ\ݛɜ]Y\ݚ[ېٛX]ڙ\ɗ_Kޜٜݛɝݘ[X\[ٜɗ_H˂ȈȋHؚ^\șHٜܛܝHۛٙ\ڙ\Έܙ\ݛɘ[ܝٜЙ[X]ڙ\ɗ_Kޜٜݛɝݘ[X\[ٜɗ_H˂ȈȋH\ܛؚXp鰭Y\șٛ۰Ꝝژ؜ȝШ[Y\Έܙ\ݛɜZ\ڛٓX]ڙ\ɗ_Kޜٜݛɝݘ[X\[ٜɗ_H˂ȈȋHٜڙژذ鰭Y\Ș\۝ؙ\Έܙ\ݛɘٛڙXڜԘ\ܙY	ןKޜٜݛɝݘ[ٛڙXڜɗ_H˂ȈȋH\ݙ\ڜ؛܈]\ؚ\Έܙ\ݛɘ\ݙ\ڜڐ۝[݉ןH˂ȈȋH]ٰٜꛘژ\Έܙ\ݛɛZ\ۘ]ڐ۝[݉ןH˂ȈȋȈЈٜڙژذ鰨ۈۛٚ\ۘHțЮۙ\ۈHȝڙ[ț]\؛؜Șؚ^\ț؝]؜ˈݘHܚp鰨ۈٛ]]؈HȘ[[ژ[Y[ݛș[ݜو𪛝[\șHЮۙ\ۈHٜܛܝKȑ[HШۈݘܝ]ZHHٝڜ𨛈ڜݘ[[X[؈HШۈ]]ܚ^؈XۚXذ鰨ۈ]]۰蝚X؋ȋȈȋȈ߈ٰ鰨ۈ0虚[؈\ٜȟЮۙ\ۜȟٜܛܝ\ȟ\ܛؚXp鰨ۈ\ݙ\ڜ؛܈ݘ]\ȟ˂ȈߋKK_KKNߋKKNߋKKNߋKKNߋKKNߋKKNߋKK_˂ȈBȈۜȚ][H[ȜٜݛȜ٘ݚ[ۜȗN[ٜ˘\[يȈȟڝ[VɚXY[ىןHɋ	˚ۚ[ʛX\
+ݜˈ][VɜYٓݛXٜ܉׊J_Hڝ[VɛX\[ِ۝[݉ןHȞڝ[Vɜ]Y\ݚ[ېٛX]ڙ\ɗ_Hڝ[Vɘ[ܝٜЙ[X]ڙ\ɗ_Hڝ[VɜZ\ڛٓX]ڙ\ɗ_Hڝ[Vɘ\ݙ\ڜڐ۝[݉ןHȞɓ҉ȚYȚ][Vɜ\ܙY	׈[و	єԓɟH
+BȈYȜٜݛȚ\ܝY\ȗN[ٜ˙^[يȈˈȈȑ]ٰٜꛘژ\ȗJBȈ[ٜ˙^[يȈȋHڜۛ˙[\ʞ[ܝ\ٗ؜ؚZOQ؛ي_XșۜȞ[ȜٜݛȚ\ܝY\ȗVΌLBȈ
+BȈٝ\ۈכȋڛڛʛ[ٜʈ
+ȈכȂٙYțXZ[ʊHOȚ[ݎ\ܙ\ȏH\ٜ\ܙKМٝ[Y[ݔ\ܙ\ʊBȈ\ܙ\˘Y؜ٝ[Y[݊ˋ\ȋٜ]Z\ٙUݙK\OT]
+BȈ\ܙ\˘Y؜ٝ[Y[݊ˋ\ٜܝˈٜ]Z\ٙUݙK\OT]
+BȈ\ܙ\˘Y؜ٝ[Y[݊ˋY[ٚ[وˈY؝[Hؘ[Y[݈ʂȈ\ܙ\˘Y؜ٝ[Y[݊ˋY^XݙY\]Y\ݚ[ۜȋY؝[M̋\OZ[݊BȈ\ܙ\˘Y؜ٝ[Y[݊ˋY^XݙY\٘ݚ[ۜȋY؝[MK\OZ[݊BȈ\ܙ\˘Y؜ٝ[Y[݊ˋ[ݝ]ˈٜ]Z\ٙUݙK\OT]
+BȈ\ٜȏH\ܙ\˜\ܙW؜ٜʊBȈٜݛHٜڙފȈ\ٜ˜˂Ȉ\ٜ˜ٜܝȈ\ٜ˙[ٚ[ًȈ\ٜ˙^XݙYܝY\ݚ[ۜ˂Ȉ\ٜ˙^XݙYܙXݚ[ۜ˂Ȉ
+BȈ\ٜ˛ݝ]ܘ\ٛ݋ۚٚ\ʜ\ٛݜϕݙK^\ݗۚϕݙJBȈ\ٜ˛ݝ]ݜڝWݙ^
+Ȉܛۋٝ[\ʜٜݛ[ܝ\ٗ؜ؚZOQ؛ً[ٙ[ݏLʋ[؛ٚ[ُHݝˎ
+BȈ\ٜ˛ݝ]ݚ]ܝYٚ^
+˛YʋݜڝWݙ^
+X\ڙݛʜٜݛ
+K[؛ٚ[ُHݝˎʂȈڛ݊X\ڙݛʜٜݛ
+JBȈٝ\ۈYȜٜݛȜݘ]\ȗHOHܘ\ܙYș[وBڙȗכ؛YW׈OHחۘZ[חȎؚ\وޜݙ[Q^]
+XZ[ʊJB֓n՛_S׾|ۿyםt倀
