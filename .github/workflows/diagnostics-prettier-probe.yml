@@ -1,9 +1,9 @@
 name: Diagnostics Prettier probe
 
 on:
-  push:
+  pull_request:
     branches:
-      - integration/supabase-diagnostics-unexpected-errors
+      - main
 
 permissions:
   contents: read
