@@ -22,6 +22,10 @@ def sha256_file(path: Path) -> str:
 def normalized(value: Any) -> str:
     return " ".join(str(value or "").split())
 
+def strict_integer(value: Any) -> int | None:
+    # JSON booleans and floats must not be silently coerced by int().
+    return value if type(value) is int else None
+
 def bbox_values(bbox: Any) -> tuple[float, float, float, float] | None:
     if not isinstance(bbox, dict):
         return None
@@ -108,10 +112,9 @@ def verify_section(document: Any, section: Any, expected: int) -> dict[str, Any]
         if not isinstance(mapping, dict):
             issues.append({"type": "invalid_mapping_record"})
             continue
-        try:
-            number = int(mapping.get("questionNumber"))
-            page_number = int(mapping.get("page"))
-        except (TypeError, ValueError):
+        number = strict_integer(mapping.get("questionNumber"))
+        page_number = strict_integer(mapping.get("page"))
+        if number is None or page_number is None:
             issues.append({"type": "invalid_mapping_identity"})
             continue
         numbers.append(number)
