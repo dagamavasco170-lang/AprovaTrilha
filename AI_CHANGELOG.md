@@ -1,3 +1,4 @@
+- [2026-12-19] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - aplica a saída exata do Prettier 3.5.3, validada em runner, para corrigir o gate estático.
 - [2026-12-19] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - quebra o destructuring da resposta RPC que excedia a largura do Prettier 3.5.3 e bloqueava os workflows.
 - [2026-12-19] [Supabase] supabase/functions/diagnostics-ingest/index.ts - ajusta a quebra das chamadas RPC para o padrão do Prettier 3.5.3.
 - [2026-12-19] [Supabase/qualidade] supabase/functions/diagnostics-ingest/index.ts - corrige a quebra do destructuring nas atribuições RPC conforme o resultado exigido pelo Prettier na CI.
