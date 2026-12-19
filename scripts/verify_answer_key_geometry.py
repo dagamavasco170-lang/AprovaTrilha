@@ -207,19 +207,41 @@ def verify_section(document: Any, section: Any, expected: int) -> dict[str, Any]
             "pairingMatches": pair_matches, "asteriskCount": stars, "passed": not issues, "issues": issues}
 
 def verify(pdf_path: Path, report_path: Path, engine: str, questions: int, sections_expected: int) -> dict[str, Any]:
-    report = json.loads(report_path.read_text(encoding="utf-8"))
+    loaded_report = json.loads(report_path.read_text(encoding="utf-8"))
+    # Treat every unexpected JSON shape as an audit failure, never as an exception
+    # that can bypass the verifier's normal failed-report output.
+    report = loaded_report if isinstance(loaded_report, dict) else {}
     actual_sha = sha256_file(pdf_path)
-    source = report.get("source") or {}
+    source_value = report.get("source")
+    source = source_value if isinstance(source_value, dict) else {}
     issues = []
+    if not isinstance(loaded_report, dict):
+        issues.append({"type": "invalid_report_record"})
+    if source is not source_value:
+        issues.append({"type": "invalid_source_record"})
     if actual_sha != source.get("sha256"):
         issues.append({"type": "source_sha256_mismatch", "expected": source.get("sha256"), "actual": actual_sha})
-    engine_report = (report.get("engines") or {}).get(engine) or {}
-    sections = engine_report.get("sections") or []
+    engines_value = report.get("engines")
+    engines = engines_value if isinstance(engines_value, dict) else {}
+    if engines is not engines_value:
+        issues.append({"type": "invalid_engines_record"})
+    engine_value = engines.get(engine)
+    engine_report = engine_value if isinstance(engine_value, dict) else {}
+    if engine_report is not engine_value:
+        issues.append({"type": "invalid_engine_record"})
+    sections_value = engine_report.get("sections")
+    sections = sections_value if isinstance(sections_value, list) else []
+    if sections is not sections_value:
+        issues.append({"type": "invalid_sections_collection"})
     if engine_report.get("status") != "success":
         issues.append({"type": "engine_not_successful", "status": engine_report.get("status")})
     if engine_report.get("requiresHumanReview") is not True:
         issues.append({"type": "human_review_flag_missing"})
-    if report.get("publication", {}).get("allowed") is not False:
+    publication_value = report.get("publication")
+    publication = publication_value if isinstance(publication_value, dict) else {}
+    if publication is not publication_value:
+        issues.append({"type": "invalid_publication_record"})
+    if publication.get("allowed") is not False:
         issues.append({"type": "publication_gate_not_closed"})
     if len(sections) != sections_expected:
         issues.append({"type": "wrong_section_count", "expected": sections_expected, "actual": len(sections)})
