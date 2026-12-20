@@ -198,16 +198,21 @@ export default function StudyQuestionAdmin({authClient,userId}){
   finally{setBusyId("");}
  };
 
- const decideQuestion=async(question,approve)=>{
+ const rejectGeneratedQuestion=async question=>{
+  if(question.review_status!=="manual_review"){
+   setAutomationMessage("Somente rascunhos em revisão manual podem ser rejeitados nesta fila.");
+   setAutomationKind("error");
+   return;
+  }
   setBusyId("q-"+question.id);
   try{
    const {error}=await authClient.from("study_questions").update({
-    published:approve,review_status:approve?"admin_approved":"rejected",reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
-   }).eq("id",question.id).eq("origin","ai_generated");
+    published:false,review_status:"rejected",reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
+   }).eq("id",question.id).eq("origin","ai_generated").eq("published",false).eq("review_status","manual_review");
    if(error)throw error;
-   setAutomationMessage(approve?"Questão publicada após aprovação administrativa.":"Questão mantida fora do banco público.");
+   setAutomationMessage("Rascunho rejeitado e mantido fora do banco público.");
    setAutomationKind("success");await refreshAutomation();
-  }catch(error){setAutomationMessage(error?.message||"Não foi possível atualizar a questão.");setAutomationKind("error");}
+  }catch(error){setAutomationMessage(error?.message||"Não foi possível rejeitar o rascunho.");setAutomationKind("error");}
   finally{setBusyId("");}
  };
 
@@ -328,10 +333,14 @@ export default function StudyQuestionAdmin({authClient,userId}){
     </article>)}
    </div>
    {pending.length>0&&<div className="question-ai-review-queue"><div className="question-ai-subheading"><strong>Fila de exceções da revisão automática</strong><span>{pending.length} questão(ões)</span></div>
+    <div className="question-ai-how" role="note">
+     <strong>Publicação de questões geradas por IA bloqueada</strong>
+     <p>Por política de fidelidade às provas oficiais, registros com origin=ai_generated devem permanecer com published=false. A aprovação administrativa não pode publicá-los: o banco rejeita essa alteração. Esta fila permite apenas rejeitar rascunhos. Para disponibilizar questões, utilize a importação de provas oficiais com transcrição e proveniência verificáveis.</p>
+    </div>
     {pending.map(question=>{const review=reviews[String(question.id)]||{};const issues=Array.isArray(review.issues)?review.issues:[];return <article className="question-ai-review-item" key={question.id}>
      <div className="question-ai-review-head"><strong>{question.discipline} · {question.topic}</strong><span>{statusLabel(question.review_status)} · nota {question.review_score??review.reviewer_score??"—"}/100</span></div>
      <p>{question.prompt}</p>{issues.length>0&&<ul>{issues.map((issue,index)=><li key={index}>{issue}</li>)}</ul>}
-     {question.review_status==="manual_review"&&<div className="question-ai-review-actions"><button type="button" className="primary-btn" disabled={busyId==="q-"+question.id} onClick={()=>decideQuestion(question,true)}>Aprovar e publicar</button><button type="button" className="detail-btn" disabled={busyId==="q-"+question.id} onClick={()=>decideQuestion(question,false)}>Reprovar</button></div>}
+     {question.review_status==="manual_review"&&<div className="question-ai-review-actions"><button type="button" className="detail-btn" disabled={busyId==="q-"+question.id} onClick={()=>rejectGeneratedQuestion(question)}>Reprovar rascunho</button></div>}
     </article>;})}
    </div>}
    {runs.length>0&&<div className="question-ai-runs"><strong>Execuções recentes</strong>{runs.slice(0,5).map(run=><div key={run.id}><span>{run.started_at?new Date(run.started_at).toLocaleString("pt-BR"):"—"} · {run.status}</span><small>{run.generated_count} elaboradas · {run.auto_approved_count} publicadas · {run.manual_review_count} em exceção · {run.rejected_count} reprovadas</small></div>)}</div>}
