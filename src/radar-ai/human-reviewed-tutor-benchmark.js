@@ -31,10 +31,7 @@ function isNonEmpty(value) {
 }
 
 function isValidTimestamp(value) {
-  if (
-    !isNonEmpty(value) ||
-    !RFC3339_TIMESTAMP.test(value)
-  ) {
+  if (!isNonEmpty(value) || !RFC3339_TIMESTAMP.test(value)) {
     return false;
   }
 
