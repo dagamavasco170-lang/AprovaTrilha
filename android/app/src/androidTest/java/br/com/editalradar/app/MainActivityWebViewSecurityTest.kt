@@ -202,9 +202,8 @@ class MainActivityWebViewSecurityTest {
                         String::class.java,
                     ).apply { isAccessible = true }
                 val homeUrl =
-                    MainActivity::class.java.getDeclaredMethod("appHomeUrl").apply {
-                        isAccessible = true
-                    }.invoke(activity) as String
+                    MainActivity::class.java.getDeclaredMethod("appHomeUrl")
+                        .apply { isAccessible = true }.invoke(activity) as String
 
                 val untrustedTargets =
                     listOf(
@@ -233,7 +232,10 @@ class MainActivityWebViewSecurityTest {
                 )
                 assertEquals(
                     "https://dagamavasco170-lang.github.io/editalradar/#concursos",
-                    resolver.invoke(activity, "https://dagamavasco170-lang.github.io/editalradar/#concursos"),
+                    resolver.invoke(
+                        activity,
+                        "https://dagamavasco170-lang.github.io/editalradar/#concursos",
+                    ),
                 )
             }
         }
