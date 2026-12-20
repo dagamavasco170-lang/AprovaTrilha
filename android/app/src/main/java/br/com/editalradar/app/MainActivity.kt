@@ -92,6 +92,9 @@ internal fun restoredNativeRoute(savedRoute: String?): String =
 internal fun nativeRouteAfterWebNavigation(page: String): String? =
     NativeAppDestination.fromPage(page)?.route
 
+internal const val GOOGLE_CALLBACK_PENDING_STATUS_MESSAGE =
+    "Retorno do Google recebido. Aguardando confirmação da sessão..."
+
 class MainActivity : ComponentActivity() {
     companion object {
         private const val HOME_URL = "https://dagamavasco170-lang.github.io/editalradar/"
@@ -1761,7 +1764,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 nativeGoogleOAuthError.value = true
             } else {
-                nativeGoogleOAuthStatus.value = "Retorno do Google recebido e processado pelo Supabase."
+                nativeGoogleOAuthStatus.value = GOOGLE_CALLBACK_PENDING_STATUS_MESSAGE
             }
             setIntent(Intent(this, MainActivity::class.java))
             return true
