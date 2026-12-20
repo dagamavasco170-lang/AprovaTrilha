@@ -92,7 +92,7 @@ internal fun restoredNativeRoute(savedRoute: String?): String =
 internal fun nativeRouteAfterWebNavigation(page: String): String? =
     NativeAppDestination.fromPage(page)?.route
 
-internal fun nativeOAuthCallbackPendingMessage(): String =
+internal const val GOOGLE_CALLBACK_PENDING_STATUS_MESSAGE =
     "Retorno do Google recebido. Aguardando confirmação da sessão..."
 
 class MainActivity : ComponentActivity() {
@@ -1764,7 +1764,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 nativeGoogleOAuthError.value = true
             } else {
-                nativeGoogleOAuthStatus.value = nativeOAuthCallbackPendingMessage()
+                nativeGoogleOAuthStatus.value = GOOGLE_CALLBACK_PENDING_STATUS_MESSAGE
             }
             setIntent(Intent(this, MainActivity::class.java))
             return true

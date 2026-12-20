@@ -8,7 +8,7 @@ class NativeOAuthCallbackStatusTest {
     fun callbackAcknowledgementDoesNotClaimAuthenticationSucceeded() {
         assertEquals(
             "Retorno do Google recebido. Aguardando confirmação da sessão...",
-            nativeOAuthCallbackPendingMessage(),
+            GOOGLE_CALLBACK_PENDING_STATUS_MESSAGE,
         )
     }
 }
