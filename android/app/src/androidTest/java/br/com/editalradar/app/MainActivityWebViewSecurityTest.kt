@@ -203,7 +203,8 @@ class MainActivityWebViewSecurityTest {
                     ).apply { isAccessible = true }
                 val homeUrl =
                     MainActivity::class.java.getDeclaredMethod("appHomeUrl")
-                        .apply { isAccessible = true }.invoke(activity) as String
+                        .apply { isAccessible = true }
+                        .invoke(activity) as String
 
                 val untrustedTargets =
                     listOf(
