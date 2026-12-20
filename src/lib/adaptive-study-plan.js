@@ -24,7 +24,8 @@ function buildCanonicalSubjectStats(topics=[]){
 }
 export function buildAdaptiveStudySessions({subjects=[],questions=[],attempts=[],mastery=[],hours=10,days=[],learningProfile={}}={}){
  const chosen=days.filter(day=>["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].includes(day));
- if(!chosen.length||!subjects.length)return [];
+ const weeklyHours=Number(hours);
+ if(!chosen.length||!subjects.length||!Number.isFinite(weeklyHours)||weeklyHours<=0||weeklyHours>168)return [];
  const hasCanonicalProfile=Array.isArray(learningProfile?.topics);
  const stats=hasCanonicalProfile?buildCanonicalSubjectStats(learningProfile.topics):new Map();
  // Legacy callers remain supported. Once the canonical profile is provided,
@@ -51,7 +52,7 @@ export function buildAdaptiveStudySessions({subjects=[],questions=[],attempts=[]
   const weight=1+(1-accuracy)*1.7+Math.min(dueCount,5)*0.3+(attemptsCount<3?0.5:0)+radarPriority*0.7;
   return {subject,weight,accuracy,attempts:attemptsCount,due:dueCount,wrong:stat?.wrong||0,knowledgeGap:gap};
  });
- const total=Math.max(0,Number(hours)||0)*60,weightTotal=weighted.reduce((sum,x)=>sum+x.weight,0);
+ const total=weeklyHours*60,weightTotal=weighted.reduce((sum,x)=>sum+x.weight,0);
  const allocations=weighted.map(item=>({...item,minutes:Math.floor(total*item.weight/weightTotal)}));
  let remainder=total-allocations.reduce((sum,x)=>sum+x.minutes,0);for(let i=0;remainder>0;i=(i+1)%allocations.length){allocations[i].minutes++;remainder--;}
  const sessions=[],sessionCounters=new Map();let dayIndex=0;
