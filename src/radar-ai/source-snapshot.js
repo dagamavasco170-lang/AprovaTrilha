@@ -1,12 +1,68 @@
 import { createHash } from "node:crypto";
 
-/** Canonical JSON: recursively sorts object keys while preserving array order. */
+/**
+ * Canonical JSON accepts only unambiguous JSON data.
+ * Object keys are sorted recursively and array order is preserved.
+ */
 export function canonicalJson(value) {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
+  const ancestors = new Set();
+
+  function serialize(current) {
+    if (current === null) return "null";
+
+    if (typeof current === "string") return JSON.stringify(current);
+    if (typeof current === "boolean") return String(current);
+    if (typeof current === "number") {
+      if (!Number.isFinite(current)) {
+        throw new TypeError("Canonical JSON only supports finite numbers.");
+      }
+      return JSON.stringify(current);
+    }
+    if (typeof current !== "object") {
+      throw new TypeError("Canonical JSON only supports JSON-compatible values.");
+    }
+    if (ancestors.has(current)) {
+      throw new TypeError("Canonical JSON does not support circular references.");
+    }
+    if (Object.getOwnPropertySymbols(current).length > 0) {
+      throw new TypeError("Canonical JSON does not support symbol properties.");
+    }
+
+    ancestors.add(current);
+    try {
+      if (Array.isArray(current)) {
+        for (let index = 0; index < current.length; index += 1) {
+          if (!Object.hasOwn(current, index)) {
+            throw new TypeError("Canonical JSON does not support sparse arrays.");
+          }
+        }
+        if (Object.keys(current).length !== current.length) {
+          throw new TypeError("Canonical JSON arrays cannot contain extra properties.");
+        }
+        return `[${current.map(serialize).join(",")}]`;
+      }
+
+      const prototype = Object.getPrototypeOf(current);
+      if (prototype !== Object.prototype && prototype !== null) {
+        throw new TypeError("Canonical JSON only supports plain objects.");
+      }
+
+      const entries = Object.keys(current)
+        .sort()
+        .map((key) => {
+          const descriptor = Object.getOwnPropertyDescriptor(current, key);
+          if (!descriptor || !Object.hasOwn(descriptor, "value")) {
+            throw new TypeError("Canonical JSON does not support accessor properties.");
+          }
+          return `${JSON.stringify(key)}:${serialize(descriptor.value)}`;
+        });
+      return `{${entries.join(",")}}`;
+    } finally {
+      ancestors.delete(current);
+    }
   }
-  return JSON.stringify(value);
+
+  return serialize(value);
 }
 
 export function hashSourceSnapshot(snapshot) {
