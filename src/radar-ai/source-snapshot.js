@@ -24,7 +24,9 @@ export function canonicalJson(value) {
       );
     }
     if (ancestors.has(current)) {
-      throw new TypeError("Canonical JSON does not support circular references.");
+      throw new TypeError(
+        "Canonical JSON does not support circular references.",
+      );
     }
     if (Object.getOwnPropertySymbols(current).length > 0) {
       throw new TypeError("Canonical JSON does not support symbol properties.");

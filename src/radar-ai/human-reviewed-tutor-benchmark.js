@@ -18,6 +18,13 @@ const CRITERIA = [
 ];
 const DIMENSIONS = ["discipline", "topic", "difficulty", "examBoard"];
 const SHA256 = /^[a-f0-9]{64}$/i;
+const RFC3339_TIMESTAMP = new RegExp(
+  [
+    "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T",
+    "([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d",
+    "(?:[.]\\d+)?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$",
+  ].join(""),
+);
 
 function isNonEmpty(value) {
   return typeof value === "string" && value.trim().length > 0;
@@ -26,9 +33,7 @@ function isNonEmpty(value) {
 function isValidTimestamp(value) {
   if (
     !isNonEmpty(value) ||
-    !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:[.]\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
-      value,
-    )
+    !RFC3339_TIMESTAMP.test(value)
   ) {
     return false;
   }
@@ -253,8 +258,9 @@ function groupResults(results, dimension) {
 
 /**
  * Scores only real tutor responses carrying immutable response provenance and
- * independent subject-matter and pedagogical reviews of the exact same response.
- * Reviewer identity is recorded as an attestation; this function cannot verify it.
+ * independent subject-matter and pedagogical reviews of the exact same
+ * response. Reviewer identity is recorded as an attestation; this function
+ * cannot verify it.
  */
 export function runHumanReviewedTutorBenchmark(cases = []) {
   if (!Array.isArray(cases))
