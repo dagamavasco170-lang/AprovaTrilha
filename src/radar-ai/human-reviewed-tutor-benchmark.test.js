@@ -98,6 +98,23 @@ describe("human-reviewed tutor benchmark", () => {
     expect(result.rejectedCases[0].errors).toContain("invalid-official-question-options");
   });
 
+  it("rejects every case that shares a duplicate identifier", () => {
+    const result = runHumanReviewedTutorBenchmark([
+      validCase,
+      { ...validCase, id: " synthetic-case-001 " },
+    ]);
+
+    expect(result.passed).toBe(false);
+    expect(result.metrics.cases).toBe(0);
+    expect(result.metrics.excluded).toBe(2);
+    expect(result.results).toHaveLength(0);
+    expect(
+      result.rejectedCases.every((item) =>
+        item.errors.includes("duplicate-case-id"),
+      ),
+    ).toBe(true);
+  });
+
   it("recalculates and verifies the canonical source snapshot digest", () => {
     const result = runHumanReviewedTutorBenchmark([{
       ...validCase,
