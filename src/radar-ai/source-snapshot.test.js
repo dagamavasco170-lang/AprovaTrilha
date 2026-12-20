@@ -46,4 +46,59 @@ describe("Radar AI source snapshots", () => {
     expect(canonicalJson("evidence")).toBe('"evidence"');
     expect(canonicalJson(0)).toBe("0");
   });
+
+  it.each([
+    ["undefined object values", () => canonicalJson({ value: undefined })],
+    ["undefined array values", () => canonicalJson([undefined])],
+    ["non-finite numbers", () => canonicalJson({ value: Number.NaN })],
+    ["bigint values", () => canonicalJson(1n)],
+    ["function values", () => canonicalJson(() => "not JSON")],
+    ["symbol values", () => canonicalJson(Symbol("not JSON"))],
+    [
+      "non-plain objects",
+      () => canonicalJson(new Date("2026-12-01T00:00:00.000Z")),
+    ],
+  ])("rejects ambiguous non-JSON data: %s", (_label, serialize) => {
+    expect(serialize).toThrow(TypeError);
+  });
+
+  it("rejects circular references instead of recursing indefinitely", () => {
+    const circular = {};
+    circular.self = circular;
+
+    expect(() => canonicalJson(circular)).toThrow(
+      "Canonical JSON does not support circular references.",
+    );
+  });
+
+  it("rejects sparse arrays and enumerable accessor properties", () => {
+    const sparse = [];
+    sparse.length = 1;
+    const accessor = {};
+    Object.defineProperty(accessor, "value", {
+      enumerable: true,
+      get: () => "unstable",
+    });
+
+    const accessorArray = [];
+    let getterCalled = false;
+    Object.defineProperty(accessorArray, "0", {
+      enumerable: true,
+      get: () => {
+        getterCalled = true;
+        return "unstable";
+      },
+    });
+
+    expect(() => canonicalJson(sparse)).toThrow("sparse arrays");
+    expect(() => canonicalJson(accessor)).toThrow("accessor properties");
+    expect(() => canonicalJson(accessorArray)).toThrow("accessor properties");
+    expect(getterCalled).toBe(false);
+  });
+
+  it("keeps finite JSON numbers deterministic", () => {
+    expect(canonicalJson({ negativeZero: -0, value: 1.25 })).toBe(
+      '{"negativeZero":0,"value":1.25}',
+    );
+  });
 });
