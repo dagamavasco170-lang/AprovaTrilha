@@ -11,9 +11,9 @@ O site é publicado como frontend estático no GitHub Pages. A autenticação e 
 ## 2. Criar a tabela privada
 
 1. No painel Supabase, abra SQL Editor.
-2. Abra o arquivo `supabase/migrations/202611210001_user_data.sql` deste repositório.
+2. Abra o arquivo `supabase/migrations/20261130003033_user_data.sql` deste repositório.
 3. Copie todo o conteúdo, execute no SQL Editor e confirme que a tabela `public.user_data` foi criada.
-4. Depois, execute também todo o conteúdo de `supabase/migrations/202611220001_user_notifications.sql` para adicionar o histórico sincronizado de notificações.
+4. Depois, execute também todo o conteúdo de `supabase/migrations/20261130003034_user_notifications.sql` para adicionar o histórico sincronizado de notificações.
 5. A tabela tem Row Level Security (RLS); cada usuário autenticado só pode consultar e alterar a própria linha.
 
 ## 3. Configurar autenticação por e-mail
@@ -77,7 +77,7 @@ Documentação oficial: [Supabase — Sign in with Google](https://supabase.com/
 
 ## 9. Painel administrativo
 
-1. No SQL Editor do Supabase, execute `supabase/migrations/202611220002_admin_catalog.sql`.
+1. No SQL Editor do Supabase, execute `supabase/migrations/20261130003036_admin_catalog.sql`.
 2. Siga [ADMIN_SETUP.md](./ADMIN_SETUP.md) para promover sua conta Google a administradora.
 3. Saia e entre novamente no EditalRadar para atualizar as permissões do token.
 4. A opção **Administração** aparecerá no menu lateral. As alterações serão publicadas para todos.
@@ -92,7 +92,7 @@ Para usar um endereço gratuito mais curto, consulte o guia [DEPLOY_VERCEL.md](.
 
 Depois de ativar o painel administrativo:
 
-1. No SQL Editor, execute `supabase/migrations/202611220003_contest_discoveries.sql`.
+1. No SQL Editor, execute `supabase/migrations/20261130003038_contest_discoveries.sql`.
 2. No GitHub: repositório → Settings → Secrets and variables → Actions → New repository secret.
 3. Cadastre `SUPABASE_URL` com a URL do projeto Supabase.
 4. Cadastre `SUPABASE_SERVICE_ROLE_KEY` com a chave service_role/secret do Supabase. Essa chave fica somente nos secrets do GitHub Actions, nunca em variáveis `VITE_` ou no código do aplicativo.
