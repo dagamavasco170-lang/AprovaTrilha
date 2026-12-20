@@ -80,8 +80,20 @@ describe("Radar AI source snapshots", () => {
       get: () => "unstable",
     });
 
+    const accessorArray = [];
+    let getterCalled = false;
+    Object.defineProperty(accessorArray, "0", {
+      enumerable: true,
+      get: () => {
+        getterCalled = true;
+        return "unstable";
+      },
+    });
+
     expect(() => canonicalJson(sparse)).toThrow("sparse arrays");
     expect(() => canonicalJson(accessor)).toThrow("accessor properties");
+    expect(() => canonicalJson(accessorArray)).toThrow("accessor properties");
+    expect(getterCalled).toBe(false);
   });
 
   it("keeps finite JSON numbers deterministic", () => {
