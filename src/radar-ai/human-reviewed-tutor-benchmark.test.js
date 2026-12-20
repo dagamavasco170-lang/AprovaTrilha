@@ -396,8 +396,16 @@ describe("human-reviewed tutor benchmark", () => {
   });
 
   it.each([
-    ["source URL with embedded credentials", "source", "https://user:secret@example.invalid/exam.pdf"],
-    ["answer-key URL with embedded credentials", "answerKeyUrl", "https://user:secret@example.invalid/key.pdf"],
+    [
+      "source URL with embedded credentials",
+      "source",
+      "https://user:secret@example.invalid/exam.pdf",
+    ],
+    [
+      "answer-key URL with embedded credentials",
+      "answerKeyUrl",
+      "https://user:secret@example.invalid/key.pdf",
+    ],
     ["malformed source URL authority", "source", "https://"],
     ["malformed answer-key URL authority", "answerKeyUrl", "https://"],
   ])("rejects %s", (_label, field, value) => {
