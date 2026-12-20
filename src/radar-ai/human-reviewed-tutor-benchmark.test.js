@@ -133,6 +133,43 @@ describe("human-reviewed tutor benchmark", () => {
     ).toBe(true);
   });
 
+  it("rejects different case IDs that point to the same official PDF question", () => {
+    const result = runHumanReviewedTutorBenchmark([
+      validCase,
+      {
+        ...validCase,
+        id: "synthetic-case-002",
+      },
+    ]);
+
+    expect(result.passed).toBe(false);
+    expect(result.metrics.cases).toBe(0);
+    expect(result.metrics.excluded).toBe(2);
+    expect(
+      result.rejectedCases.every((item) =>
+        item.errors.includes("duplicate-source-question"),
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps distinct questions from the same official PDF eligible", () => {
+    const result = runHumanReviewedTutorBenchmark([
+      validCase,
+      {
+        ...validCase,
+        id: "synthetic-case-002",
+        source: { ...validCase.source, questionNumber: 13 },
+        goldAnswerKey: { ...validCase.goldAnswerKey },
+        sourceSnapshot: {
+          ...validCase.sourceSnapshot,
+          source: { ...validCase.source, questionNumber: 13 },
+        },
+      },
+    ]);
+    expect(result.rejectedCases).toHaveLength(0);
+    expect(result.metrics.cases).toBe(2);
+  });
+
   it("rejects tutor responses with values outside canonical JSON without aborting the benchmark", () => {
     const result = runHumanReviewedTutorBenchmark([
       {

@@ -59,6 +59,25 @@ function isValidTimestamp(value) {
   );
 }
 
+function sourceQuestionKey(testCase) {
+  const source = testCase?.source;
+  if (
+    !SHA256.test(String(source?.documentSha256 ?? "")) ||
+    !Number.isInteger(source?.page) ||
+    source.page < 1 ||
+    !Number.isInteger(source?.questionNumber) ||
+    source.questionNumber < 1
+  ) {
+    return null;
+  }
+
+  return [
+    String(source.documentSha256).toLowerCase(),
+    source.page,
+    source.questionNumber,
+  ].join(":");
+}
+
 function validateCase(testCase) {
   const errors = [];
   if (!isNonEmpty(testCase?.id)) errors.push("missing-id");
@@ -281,9 +300,18 @@ export function runHumanReviewedTutorBenchmark(cases = []) {
   const results = [];
   const rejectedCases = [];
   const caseIdCounts = new Map();
+  const sourceQuestionCounts = new Map();
   for (const testCase of cases) {
     const id = isNonEmpty(testCase?.id) ? testCase.id.trim() : null;
     if (id) caseIdCounts.set(id, (caseIdCounts.get(id) ?? 0) + 1);
+
+    const sourceKey = sourceQuestionKey(testCase);
+    if (sourceKey) {
+      sourceQuestionCounts.set(
+        sourceKey,
+        (sourceQuestionCounts.get(sourceKey) ?? 0) + 1,
+      );
+    }
   }
 
   for (const testCase of cases) {
@@ -291,6 +319,10 @@ export function runHumanReviewedTutorBenchmark(cases = []) {
     const normalizedId = isNonEmpty(testCase?.id) ? testCase.id.trim() : null;
     if (normalizedId && caseIdCounts.get(normalizedId) > 1) {
       validation.errors.push("duplicate-case-id");
+    }
+    const sourceKey = sourceQuestionKey(testCase);
+    if (sourceKey && sourceQuestionCounts.get(sourceKey) > 1) {
+      validation.errors.push("duplicate-source-question");
     }
     if (validation.errors.length) {
       rejectedCases.push({
