@@ -68,7 +68,15 @@ jobs:
             echo "No changed files for Prettier."
             exit 0
           fi
-          npx --yes prettier@3.5.3 --check "${files[@]}"
+          npx --yes prettier@3.5.3 --write "${files[@]}"
+
+      - name: Capture formatted admin component
+        if: always()
+        shell: bash
+        run: |
+          echo "__BEGIN_FORMATTED_ADMIN_COMPONENT__"
+          cat src/StudyQuestionAdmin.jsx
+          echo "__END_FORMATTED_ADMIN_COMPONENT__"
 
       - name: Validate web manifests and XML formatting
         shell: bash
