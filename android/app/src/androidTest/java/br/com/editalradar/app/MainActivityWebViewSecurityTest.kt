@@ -200,9 +200,12 @@ class MainActivityWebViewSecurityTest {
                     MainActivity::class.java.getDeclaredMethod(
                         "resolvePushUrl",
                         String::class.java,
-                    ).apply { isAccessible = true }
+                    )
+                        .apply { isAccessible = true }
                 val homeUrl =
-                    MainActivity::class.java.getDeclaredMethod("appHomeUrl")
+                    MainActivity::class.java.getDeclaredMethod(
+                        "appHomeUrl",
+                    )
                         .apply { isAccessible = true }
                         .invoke(activity) as String
 
