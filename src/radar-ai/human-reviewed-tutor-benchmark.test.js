@@ -196,7 +196,7 @@ describe("human-reviewed tutor benchmark", () => {
   ])(
     "rejects a non-auditable tutor generation timestamp: %s",
     (_label, generatedAt) => {
-    const result = runHumanReviewedTutorBenchmark([
+      const result = runHumanReviewedTutorBenchmark([
       {
         ...validCase,
         tutorResponseMetadata: {
@@ -206,8 +206,8 @@ describe("human-reviewed tutor benchmark", () => {
       },
     ]);
 
-    expect(result.passed).toBe(false);
-    expect(result.metrics.cases).toBe(0);
+      expect(result.passed).toBe(false);
+      expect(result.metrics.cases).toBe(0);
       expect(result.rejectedCases[0].errors).toContain(
         "invalid-tutor-generated-at",
       );
