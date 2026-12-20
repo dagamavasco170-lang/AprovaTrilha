@@ -56,7 +56,6 @@ No Supabase, confirme que `https://dagamavasco170-lang.github.io/editalradar/` e
 
 O sistema não informa se um e-mail existe: a mensagem de retorno é genérica por segurança. A nova senha precisa ter pelo menos 8 caracteres e ser confirmada no formulário.
 
-
 ## 7. Entrar com Google
 
 O botão “Continuar com Google” usa Supabase Auth OAuth. Para ativá-lo, configure o provedor no Supabase e crie as credenciais no Google Cloud:
@@ -73,7 +72,6 @@ O botão “Continuar com Google” usa Supabase Auth OAuth. Para ativá-lo, con
 O Client Secret do Google deve ficar **somente** no painel do Supabase. Não o coloque em variáveis `VITE_`, no GitHub como variável pública, nem no código do site. O botão chama `signInWithOAuth({ provider: "google" })`; o Supabase conduz a autenticação e devolve o usuário ao GitHub Pages.
 
 Documentação oficial: [Supabase — Sign in with Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
-
 
 ## 9. Painel administrativo
 
