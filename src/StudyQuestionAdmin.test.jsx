@@ -24,6 +24,8 @@ const createQuestion = (overrides = {}) => ({
   topic: "Atos administrativos",
   difficulty: "Intermediária",
   prompt: "Enunciado de uma questão gerada por IA.",
+  origin: "ai_generated",
+  published: false,
   review_status: "manual_review",
   review_score: 89,
   created_at: "2026-12-20T12:00:00.000Z",
