@@ -53,7 +53,7 @@ describe("Radar AI source snapshots", () => {
     ["bigint values", () => canonicalJson(1n)],
     ["function values", () => canonicalJson(() => "not JSON")],
     ["symbol values", () => canonicalJson(Symbol("not JSON"))],
-    ["non-plain objects", () => canonicalJson(new Date("2026-12-01T00:00:00.000Z"))],
+    [\n      "non-plain objects",\n      () => canonicalJson(new Date("2026-12-01T00:00:00.000Z")),\n    ],
   ])("rejects ambiguous non-JSON data: %s", (_label, serialize) => {
     expect(serialize).toThrow(TypeError);
   });
