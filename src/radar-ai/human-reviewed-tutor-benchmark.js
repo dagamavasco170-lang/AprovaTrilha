@@ -146,8 +146,18 @@ export function runHumanReviewedTutorBenchmark(cases = []) {
 
   const results = [];
   const rejectedCases = [];
+  const caseIdCounts = new Map();
+  for (const testCase of cases) {
+    const id = isNonEmpty(testCase?.id) ? testCase.id.trim() : null;
+    if (id) caseIdCounts.set(id, (caseIdCounts.get(id) ?? 0) + 1);
+  }
+
   for (const testCase of cases) {
     const validation = validateCase(testCase);
+    const normalizedId = isNonEmpty(testCase?.id) ? testCase.id.trim() : null;
+    if (normalizedId && caseIdCounts.get(normalizedId) > 1) {
+      validation.errors.push("duplicate-case-id");
+    }
     if (validation.errors.length) {
       rejectedCases.push({ id: testCase?.id ?? null, errors: validation.errors });
       continue;
