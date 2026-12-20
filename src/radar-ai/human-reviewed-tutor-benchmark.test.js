@@ -197,14 +197,14 @@ describe("human-reviewed tutor benchmark", () => {
     "rejects a non-auditable tutor generation timestamp: %s",
     (_label, generatedAt) => {
       const result = runHumanReviewedTutorBenchmark([
-      {
-        ...validCase,
-        tutorResponseMetadata: {
-          ...validCase.tutorResponseMetadata,
-          generatedAt,
+        {
+          ...validCase,
+          tutorResponseMetadata: {
+            ...validCase.tutorResponseMetadata,
+            generatedAt,
+          },
         },
-      },
-    ]);
+      ]);
 
       expect(result.passed).toBe(false);
       expect(result.metrics.cases).toBe(0);
