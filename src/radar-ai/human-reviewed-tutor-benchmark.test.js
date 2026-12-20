@@ -189,6 +189,28 @@ describe("human-reviewed tutor benchmark", () => {
     expect(result.rejectedCases[0].errors).toContain("missing-tutor-response");
   });
 
+  it("rejects reviewer attestations dated before the tutor response was generated", () => {
+    const result = runHumanReviewedTutorBenchmark([
+      {
+        ...validCase,
+        reviewers: [
+          {
+            ...validCase.reviewers[0],
+            reviewedAt: "2026-12-01T08:59:59.000Z",
+          },
+          validCase.reviewers[1],
+        ],
+      },
+    ]);
+
+    expect(result.passed).toBe(false);
+    expect(result.metrics.cases).toBe(0);
+    expect(result.metrics.excluded).toBe(1);
+    expect(result.rejectedCases[0].errors).toContain(
+      "review-before-tutor-response-subject-matter-expert",
+    );
+  });
+
   it("requires both reviewers to attest to the same immutable response hash", () => {
     const result = runHumanReviewedTutorBenchmark([
       {

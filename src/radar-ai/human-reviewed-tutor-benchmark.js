@@ -153,6 +153,13 @@ function validateCase(testCase) {
       continue;
     }
     if (
+      isValidTimestamp(responseMetadata.generatedAt) &&
+      Date.parse(reviewer.reviewedAt) <
+        Date.parse(responseMetadata.generatedAt)
+    ) {
+      errors.push(`review-before-tutor-response-${role}`);
+    }
+    if (
       !SHA256.test(String(reviewer.reviewedResponseSha256 ?? "")) ||
       reviewer.reviewedResponseSha256.toLowerCase() !==
         String(responseMetadata.responseSha256 ?? "").toLowerCase()
