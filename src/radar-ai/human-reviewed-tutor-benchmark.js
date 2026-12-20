@@ -24,7 +24,33 @@ function isNonEmpty(value) {
 }
 
 function isValidTimestamp(value) {
-  return isNonEmpty(value) && Number.isFinite(Date.parse(value));
+  if (
+    !isNonEmpty(value) ||
+    !/^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$/.test(
+      value,
+    )
+  ) {
+    return false;
+  }
+
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [
+    31,
+    leapYear ? 29 : 28,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ];
+
+  return year > 0 && day <= daysInMonth[month - 1] && Number.isFinite(Date.parse(value));
 }
 
 function validateCase(testCase) {

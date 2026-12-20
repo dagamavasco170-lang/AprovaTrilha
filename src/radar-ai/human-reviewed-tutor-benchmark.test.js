@@ -189,6 +189,48 @@ describe("human-reviewed tutor benchmark", () => {
     expect(result.rejectedCases[0].errors).toContain("missing-tutor-response");
   });
 
+  it.each([
+    ["timestamp without timezone", "2026-12-01T10:00:00"],
+    ["ambiguous date string", "December 1, 2026 10:00:00 UTC"],
+    ["impossible calendar date", "2026-02-30T10:00:00.000Z"],
+  ])("rejects a non-auditable tutor generation timestamp: %s", (_label, generatedAt) => {
+    const result = runHumanReviewedTutorBenchmark([
+      {
+        ...validCase,
+        tutorResponseMetadata: {
+          ...validCase.tutorResponseMetadata,
+          generatedAt,
+        },
+      },
+    ]);
+
+    expect(result.passed).toBe(false);
+    expect(result.metrics.cases).toBe(0);
+    expect(result.rejectedCases[0].errors).toContain(
+      "invalid-tutor-generated-at",
+    );
+  });
+
+  it("rejects reviewer timestamps without an explicit timezone", () => {
+    const result = runHumanReviewedTutorBenchmark([
+      {
+        ...validCase,
+        reviewers: [
+          {
+            ...validCase.reviewers[0],
+            reviewedAt: "2026-12-01T10:00:00",
+          },
+          validCase.reviewers[1],
+        ],
+      },
+    ]);
+
+    expect(result.passed).toBe(false);
+    expect(result.rejectedCases[0].errors).toContain(
+      "missing-valid-subject-matter-expert-review",
+    );
+  });
+
   it("rejects reviewer attestations dated before the tutor response was generated", () => {
     const result = runHumanReviewedTutorBenchmark([
       {
