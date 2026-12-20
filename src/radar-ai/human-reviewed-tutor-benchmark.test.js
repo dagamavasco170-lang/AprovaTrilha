@@ -133,6 +133,43 @@ describe("human-reviewed tutor benchmark", () => {
     ).toBe(true);
   });
 
+  it("rejects tutor responses with values outside canonical JSON without aborting the benchmark", () => {
+    const result = runHumanReviewedTutorBenchmark([
+      {
+        ...validCase,
+        tutorResponse: {
+          ...validCase.tutorResponse,
+          metadata: { unsupported: undefined },
+        },
+      },
+    ]);
+
+    expect(result.passed).toBe(false);
+    expect(result.metrics.excluded).toBe(1);
+    expect(result.rejectedCases[0].errors).toContain(
+      "invalid-tutor-response-json",
+    );
+  });
+
+  it("rejects malformed source snapshots without aborting the benchmark", () => {
+    const malformedSnapshot = {
+      ...validCase.sourceSnapshot,
+      question: { ...validCase.question, unsupported: undefined },
+    };
+    const result = runHumanReviewedTutorBenchmark([
+      { ...validCase, sourceSnapshot: malformedSnapshot },
+    ]);
+
+    expect(result.passed).toBe(false);
+    expect(result.metrics.excluded).toBe(1);
+    expect(result.rejectedCases[0].errors).toContain(
+      "invalid-tutor-source-snapshot-json",
+    );
+    expect(result.rejectedCases[0].errors).toContain(
+      "tutor-source-snapshot-sha256-mismatch",
+    );
+  });
+
   it("recalculates and verifies the canonical source snapshot digest", () => {
     const result = runHumanReviewedTutorBenchmark([
       {

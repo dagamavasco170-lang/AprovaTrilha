@@ -135,22 +135,40 @@ function validateCase(testCase) {
     errors.push("invalid-tutor-generated-at");
   if (!SHA256.test(String(responseMetadata.responseSha256 ?? "")))
     errors.push("invalid-tutor-response-sha256");
-  else if (
-    response &&
-    hashTutorResponse(response) !==
-      responseMetadata.responseSha256.toLowerCase()
-  ) {
-    errors.push("tutor-response-sha256-mismatch");
+  else if (response) {
+    try {
+      if (
+        hashTutorResponse(response) !==
+        responseMetadata.responseSha256.toLowerCase()
+      ) {
+        errors.push("tutor-response-sha256-mismatch");
+      }
+    } catch {
+      errors.push("invalid-tutor-response-json");
+    }
   }
   const sourceSnapshot = testCase?.sourceSnapshot;
   const expectedSnapshotHash = String(
     testCase?.sourceSnapshotSha256 ?? "",
   ).toLowerCase();
+  let snapshotContentMatches = false;
+  let snapshotHashMatches = false;
+  try {
+    if (sourceSnapshot && typeof sourceSnapshot === "object") {
+      snapshotContentMatches =
+        canonicalJson(sourceSnapshot.source ?? null) ===
+          canonicalJson(source) &&
+        canonicalJson(sourceSnapshot.question ?? null) ===
+          canonicalJson(question);
+      snapshotHashMatches =
+        hashSourceSnapshot(sourceSnapshot) === expectedSnapshotHash;
+    }
+  } catch {
+    errors.push("invalid-tutor-source-snapshot-json");
+  }
   if (
-    !sourceSnapshot ||
-    typeof sourceSnapshot !== "object" ||
-    canonicalJson(sourceSnapshot.source ?? null) !== canonicalJson(source) ||
-    canonicalJson(sourceSnapshot.question ?? null) !== canonicalJson(question)
+    !snapshotContentMatches &&
+    !errors.includes("invalid-tutor-source-snapshot-json")
   ) {
     errors.push("tutor-source-snapshot-content-mismatch");
   }
@@ -159,8 +177,7 @@ function validateCase(testCase) {
     !SHA256.test(String(responseMetadata.sourceSnapshotSha256 ?? "")) ||
     expectedSnapshotHash !==
       String(responseMetadata.sourceSnapshotSha256 ?? "").toLowerCase() ||
-    (sourceSnapshot &&
-      hashSourceSnapshot(sourceSnapshot) !== expectedSnapshotHash)
+    (sourceSnapshot && !snapshotHashMatches)
   ) {
     errors.push("tutor-source-snapshot-sha256-mismatch");
   }
