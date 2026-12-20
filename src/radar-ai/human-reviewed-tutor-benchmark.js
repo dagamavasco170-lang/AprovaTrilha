@@ -164,8 +164,8 @@ function validateCase(testCase) {
   if (
     selected["subject-matter-expert"] &&
     selected["pedagogical-reviewer"] &&
-    selected["subject-matter-expert"].reviewerId ===
-      selected["pedagogical-reviewer"].reviewerId
+    selected["subject-matter-expert"].reviewerId.trim() ===
+      selected["pedagogical-reviewer"].reviewerId.trim()
   ) {
     errors.push("reviewers-must-be-independent");
   }

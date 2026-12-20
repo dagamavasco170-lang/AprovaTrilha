@@ -352,6 +352,28 @@ describe("human-reviewed tutor benchmark", () => {
     );
   });
 
+  it("normalizes reviewer identifiers before checking independence", () => {
+    const result = runHumanReviewedTutorBenchmark([
+      {
+        ...validCase,
+        reviewers: [
+          validCase.reviewers[0],
+          {
+            ...validCase.reviewers[1],
+            reviewerId: ` ${validCase.reviewers[0].reviewerId} `,
+          },
+        ],
+      },
+    ]);
+
+    expect(result.passed).toBe(false);
+    expect(result.metrics.cases).toBe(0);
+    expect(result.metrics.excluded).toBe(1);
+    expect(result.rejectedCases[0].errors).toContain(
+      "reviewers-must-be-independent",
+    );
+  });
+
   it("requires official PDF provenance with a valid hash and page locator", () => {
     const result = runHumanReviewedTutorBenchmark([
       {
