@@ -7,7 +7,6 @@ import { consumeStudyQuestionExplanationRateLimit } from "../supabase/functions/
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-
 test("uses the shared database RPC with the authenticated user and configured window", async () => {
   const calls = [];
   const result = await consumeStudyQuestionExplanationRateLimit(
@@ -92,9 +91,7 @@ test("both explanation endpoints share the persistent per-user rate limit", asyn
     "legacy explanation endpoint must use the shared database limiter",
   );
   assert.ok(
-    radarTutor.includes(
-      'from "../study-question-explanation/rate-limit.js"',
-    ),
+    radarTutor.includes('from "../study-question-explanation/rate-limit.js"'),
     "Radar AI tutor must import the tested shared limiter",
   );
   assert.ok(
