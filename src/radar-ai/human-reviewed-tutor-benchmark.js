@@ -254,10 +254,9 @@ function groupResults(results, dimension) {
 }
 
 /**
- * Scores only real tutor responses carrying immutable response provenance and
- * independent subject-matter and pedagogical reviews of the exact same
- * response. Reviewer identity is recorded as an attestation; this function
- * cannot verify it.
+ * Scores tutor responses with immutable provenance and independent reviews
+ * from subject-matter and pedagogical reviewers.
+ * Reviewer identity is an attestation; this function cannot verify it.
  */
 export function runHumanReviewedTutorBenchmark(cases = []) {
   if (!Array.isArray(cases))
