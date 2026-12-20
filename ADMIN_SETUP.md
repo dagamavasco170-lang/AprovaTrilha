@@ -4,7 +4,7 @@ O painel usa o campo protegido `app_metadata.role` do Supabase. Não use `user_m
 
 ## 1. Criar a tabela e proteger as operações
 
-No SQL Editor do Supabase, execute integralmente `supabase/migrations/202611220002_admin_catalog.sql`.
+No SQL Editor do Supabase, execute integralmente `supabase/migrations/20261130003036_admin_catalog.sql`.
 
 A leitura é pública. Inserção, edição e exclusão são permitidas somente para tokens autenticados com `app_metadata.role = admin`, fiscalizado pelas políticas RLS do banco.
 
@@ -40,8 +40,8 @@ A pessoa deve entrar novamente para que o token reflita a mudança.
 
 ## 4. Ativar a fila automática de revisão
 
-1. No SQL Editor do Supabase, execute integralmente `supabase/migrations/202611220003_contest_discoveries.sql`, depois da migração `202611220002_admin_catalog.sql`.
-2. Em seguida, execute `supabase/migrations/202611220004_auto_publish.sql` para conceder ao robô do GitHub Actions permissão de inserir fichas no catálogo.
+1. No SQL Editor do Supabase, execute integralmente `supabase/migrations/20261130003038_contest_discoveries.sql`, depois da migração `20261130003036_admin_catalog.sql`.
+2. Em seguida, execute `supabase/migrations/20261130003041_auto_publish.sql` para conceder ao robô do GitHub Actions permissão de inserir fichas no catálogo.
 3. No GitHub, abra o repositório → **Settings → Secrets and variables → Actions → New repository secret**.
 4. Crie o secret `SUPABASE_URL` com a URL do projeto Supabase.
 5. Crie o secret `SUPABASE_SERVICE_ROLE_KEY` com a chave **service_role/secret** do projeto (Project Settings → API Keys). Não a compartilhe nem a coloque no frontend.
