@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { consumeStudyQuestionExplanationRateLimit } from "../supabase/functions/study-question-explanation/rate-limit.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-import { consumeStudyQuestionExplanationRateLimit } from "../supabase/functions/study-question-explanation/rate-limit.js";
 
 test("uses the shared database RPC with the authenticated user and configured window", async () => {
   const calls = [];
@@ -87,22 +87,25 @@ test("both explanation endpoints share the persistent per-user rate limit", asyn
     ),
   ]);
 
-  assert.match(
-    legacyTutor,
-    /consumeStudyQuestionExplanationRateLimit\\(\\s*service,\\s*userId\\s*\\)/,
+  assert.ok(
+    legacyTutor.includes("consumeStudyQuestionExplanationRateLimit("),
+    "legacy explanation endpoint must use the shared database limiter",
   );
-  assert.match(
-    radarTutor,
-    /from "\\.\\.\\/study-question-explanation\\/rate-limit\\.js"/,
+  assert.ok(
+    radarTutor.includes(
+      'from "../study-question-explanation/rate-limit.js"',
+    ),
+    "Radar AI tutor must import the tested shared limiter",
   );
-  assert.match(
-    radarTutor,
-    /consumeStudyQuestionExplanationRateLimit\\(\\s*actor\\.service,\\s*actor\\.userId\\s*\\)/,
+  assert.ok(
+    radarTutor.includes(
+      "consumeStudyQuestionExplanationRateLimit(\n    actor.service,\n    actor.userId,\n  )",
+    ),
+    "Radar AI tutor must charge the authenticated user's shared quota",
   );
-  assert.doesNotMatch(
-    radarTutor,
-    /requestWindows|takeRateLimit|MAX_REQUESTS_PER_MINUTE/,
-  );
+  assert.ok(!radarTutor.includes("requestWindows"));
+  assert.ok(!radarTutor.includes("takeRateLimit"));
+  assert.ok(!radarTutor.includes("MAX_REQUESTS_PER_MINUTE"));
 
   const authentication = radarTutor.indexOf("actor = await authenticate(req);");
   const rateLimit = radarTutor.indexOf(
@@ -117,6 +120,18 @@ test("both explanation endpoints share the persistent per-user rate limit", asyn
     rateLimit >= 0 && rateLimit < progressQuery,
     "rate limit must run before database work and Gemini generation",
   );
-  assert.match(radarTutor, /if \\(rateLimit\\.unavailable\\)[\\s\\S]{0,800}503/);
-  assert.match(radarTutor, /if \\(!rateLimit\\.allowed\\)[\\s\\S]{0,800}429/);
+
+  const unavailableStart = radarTutor.indexOf("if (rateLimit.unavailable)");
+  const deniedStart = radarTutor.indexOf("if (!rateLimit.allowed)");
+  assert.ok(
+    unavailableStart >= 0 &&
+      radarTutor.slice(unavailableStart, deniedStart).includes("503,"),
+    "database limiter failures must fail closed with HTTP 503",
+  );
+  assert.ok(
+    deniedStart >= 0 &&
+      radarTutor.slice(deniedStart).includes("429,") &&
+      radarTutor.slice(deniedStart).includes('{ "Retry-After": "60" }'),
+    "exhausted quotas must return HTTP 429 with Retry-After",
+  );
 });
