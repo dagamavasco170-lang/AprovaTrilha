@@ -35,19 +35,30 @@ export function canonicalJson(value) {
     ancestors.add(current);
     try {
       if (Array.isArray(current)) {
+        const items = [];
         for (let index = 0; index < current.length; index += 1) {
-          if (!Object.hasOwn(current, index)) {
+          const descriptor = Object.getOwnPropertyDescriptor(
+            current,
+            String(index),
+          );
+          if (!descriptor) {
             throw new TypeError(
               "Canonical JSON does not support sparse arrays.",
             );
           }
+          if (!Object.hasOwn(descriptor, "value")) {
+            throw new TypeError(
+              "Canonical JSON does not support accessor properties.",
+            );
+          }
+          items.push(serialize(descriptor.value));
         }
         if (Object.keys(current).length !== current.length) {
           throw new TypeError(
             "Canonical JSON arrays cannot contain extra properties.",
           );
         }
-        return `[${current.map(serialize).join(",")}]`;
+        return `[${items.join(",")}]`;
       }
 
       const prototype = Object.getPrototypeOf(current);
