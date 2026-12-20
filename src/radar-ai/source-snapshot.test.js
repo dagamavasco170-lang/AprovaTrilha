@@ -46,6 +46,7 @@ describe("Radar AI source snapshots", () => {
     expect(canonicalJson("evidence")).toBe('"evidence"');
     expect(canonicalJson(0)).toBe("0");
   });
+
   it.each([
     ["undefined object values", () => canonicalJson({ value: undefined })],
     ["undefined array values", () => canonicalJson([undefined])],
@@ -53,7 +54,10 @@ describe("Radar AI source snapshots", () => {
     ["bigint values", () => canonicalJson(1n)],
     ["function values", () => canonicalJson(() => "not JSON")],
     ["symbol values", () => canonicalJson(Symbol("not JSON"))],
-    [\n      "non-plain objects",\n      () => canonicalJson(new Date("2026-12-01T00:00:00.000Z")),\n    ],
+    [
+      "non-plain objects",
+      () => canonicalJson(new Date("2026-12-01T00:00:00.000Z")),
+    ],
   ])("rejects ambiguous non-JSON data: %s", (_label, serialize) => {
     expect(serialize).toThrow(TypeError);
   });
@@ -85,5 +89,4 @@ describe("Radar AI source snapshots", () => {
       '{"negativeZero":0,"value":1.25}',
     );
   });
-
 });

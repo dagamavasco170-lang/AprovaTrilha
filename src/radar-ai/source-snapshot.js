@@ -19,7 +19,9 @@ export function canonicalJson(value) {
       return JSON.stringify(current);
     }
     if (typeof current !== "object") {
-      throw new TypeError(\n        "Canonical JSON only supports JSON-compatible values.",\n      );
+      throw new TypeError(
+        "Canonical JSON only supports JSON-compatible values.",
+      );
     }
     if (ancestors.has(current)) {
       throw new TypeError("Canonical JSON does not support circular references.");
@@ -33,11 +35,15 @@ export function canonicalJson(value) {
       if (Array.isArray(current)) {
         for (let index = 0; index < current.length; index += 1) {
           if (!Object.hasOwn(current, index)) {
-            throw new TypeError(\n              "Canonical JSON does not support sparse arrays.",\n            );
+            throw new TypeError(
+              "Canonical JSON does not support sparse arrays.",
+            );
           }
         }
         if (Object.keys(current).length !== current.length) {
-          throw new TypeError(\n            "Canonical JSON arrays cannot contain extra properties.",\n          );
+          throw new TypeError(
+            "Canonical JSON arrays cannot contain extra properties.",
+          );
         }
         return `[${current.map(serialize).join(",")}]`;
       }
@@ -52,7 +58,9 @@ export function canonicalJson(value) {
         .map((key) => {
           const descriptor = Object.getOwnPropertyDescriptor(current, key);
           if (!descriptor || !Object.hasOwn(descriptor, "value")) {
-            throw new TypeError(\n              "Canonical JSON does not support accessor properties.",\n            );
+            throw new TypeError(
+              "Canonical JSON does not support accessor properties.",
+            );
           }
           return `${JSON.stringify(key)}:${serialize(descriptor.value)}`;
         });
