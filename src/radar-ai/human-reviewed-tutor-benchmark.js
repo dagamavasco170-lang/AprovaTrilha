@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { canonicalJson, hashSourceSnapshot } from "./source-snapshot.js";
 
 export function hashTutorResponse(response) {
-  return createHash("sha256").update(JSON.stringify(response)).digest("hex");
+  return createHash("sha256").update(canonicalJson(response)).digest("hex");
 }
 
 const REQUIRED_REVIEWER_ROLES = [

@@ -272,6 +272,30 @@ describe("human-reviewed tutor benchmark", () => {
     );
   });
 
+  it("hashes equivalent tutor response objects independently of property order", () => {
+    const reorderedResponse = {
+      text: tutorResponse.text,
+    };
+    const nestedResponse = {
+      metadata: { version: 1, language: "pt-BR" },
+      text: tutorResponse.text,
+    };
+    const reorderedNestedResponse = {
+      text: tutorResponse.text,
+      metadata: { language: "pt-BR", version: 1 },
+    };
+
+    expect(hashTutorResponse(reorderedResponse)).toBe(
+      hashTutorResponse(tutorResponse),
+    );
+    expect(hashTutorResponse(nestedResponse)).toBe(
+      hashTutorResponse(reorderedNestedResponse),
+    );
+    expect(hashTutorResponse({ text: "Conteúdo diferente." })).not.toBe(
+      hashTutorResponse(tutorResponse),
+    );
+  });
+
   it("rejects a tutor response whose content no longer matches its stored hash", () => {
     const result = runHumanReviewedTutorBenchmark([
       {
