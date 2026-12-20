@@ -54,6 +54,34 @@ describe("agenda inteligente do candidato", () => {
     expect(getUpcomingMilestones(catalog, today)).toEqual([]);
   });
 
+  it("ignora registros sem identificador e elimina marcos duplicados do mesmo concurso", () => {
+    const catalog = [
+      {
+        id: 7,
+        cargo: "Analista",
+        orgao: "Tribunal",
+        status: "Inscrições abertas até 20/12/2026",
+        prazoInscricao: "20/12/2026"
+      },
+      {
+        id: "7",
+        cargo: "Analista duplicado",
+        orgao: "Tribunal",
+        status: "Inscrições abertas até 20/12/2026",
+        prazoInscricao: "20/12/2026"
+      },
+      {
+        cargo: "Registro sem identidade",
+        status: "Prova em 22/12/2026"
+      }
+    ];
+
+    const events = getUpcomingMilestones(catalog, today, 10);
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ id: 7, type: "deadline" });
+  });
+
   it("limita a agenda e trata catálogos ausentes ou entradas inválidas", () => {
     const catalog = [
       { id: 1, cargo: "A", status: "Prova em 22/11/2026" },

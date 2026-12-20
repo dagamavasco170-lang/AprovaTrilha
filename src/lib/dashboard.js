@@ -30,18 +30,19 @@ const parseBrazilianDate = (value) => {
 export const getUpcomingMilestones = (catalog = [], now = new Date(), limit = 5) => {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const events = [];
+  const seenMilestones = new Set();
 
   for (const item of Array.isArray(catalog) ? catalog : []) {
     if (!item || typeof item !== "object") continue;
+    if (item.id == null || String(item.id).trim() === "") continue;
     const status = String(item.status || "");
     if (/concurso listado\s*·\s*verificar/i.test(status)) continue;
 
-    const itemEvents = new Set();
     const addEvent = (type, label, date) => {
       if (!date || date < today) return;
-      const key = String(item.id) + "|" + type + "|" + date.toISOString().slice(0, 10);
-      if (itemEvents.has(key)) return;
-      itemEvents.add(key);
+      const key = String(item.id).trim() + "|" + type + "|" + date.toISOString().slice(0, 10);
+      if (seenMilestones.has(key)) return;
+      seenMilestones.add(key);
       events.push({
         id: item.id,
         type,
