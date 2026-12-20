@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createDiagnosticEntry, sanitizeResourceTarget, sanitizePagePath } from "./telemetry.js";
+import {
+  createDiagnosticEntry,
+  sanitizeResourceTarget,
+  sanitizePagePath,
+} from "./telemetry.js";
 
 describe("client diagnostics payload", () => {
   it("bounds and normalizes fields and includes runtime platform", () => {
@@ -16,10 +20,18 @@ describe("client diagnostics payload", () => {
     expect(["web", "android"]).toContain(entry.platform);
     expect(entry.page.length).toBeLessThanOrEqual(180);
   });
-  it("redacts emails, bearer credentials, secret assignments, URL query strings and long tokens before upload", () => {
+
+  it("redacts sensitive content before uploading diagnostic logs", () => {
     const entry = createDiagnosticEntry({
-      message: "Contact dev@example.com; Bearer eyJabc.def.ghi; api_key=abc123; https://app.example.com/path?access_token=secret#fragment; token=0123456789abcdef0123456789abcdef",
-      stack: "password=hunter2 https://example.org/error?email=private@example.org"
+      message: [
+        "Contact dev@example.com; Bearer eyJabc.def.ghi; api_key=abc123;",
+        "https://app.example.com/path?access_token=secret#fragment;",
+        "token=0123456789abcdef0123456789abcdef",
+      ].join(" "),
+      stack: [
+        "password=hunter2",
+        "https://example.org/error?email=private@example.org",
+      ].join(" "),
     });
     expect(entry.message).toContain("[email]");
     expect(entry.message).toContain("Bearer [redacted]");
@@ -37,13 +49,20 @@ describe("client diagnostics payload", () => {
 
 describe("sanitizeResourceTarget", () => {
   it("keeps only the origin and discards path, query and fragment", () => {
-    expect(sanitizeResourceTarget("https://cdn.example.com/assets/app.js?token=secret#frag"))
-      .toBe("https://cdn.example.com");
+    expect(
+      sanitizeResourceTarget(
+        "https://cdn.example.com/assets/app.js?token=secret#frag",
+      ),
+    ).toBe("https://cdn.example.com");
   });
 
   it("resolves relative resources but does not expose their path", () => {
-    expect(sanitizeResourceTarget("/editalradar/assets/image.png?user=private", "https://app.example.org/editalradar/"))
-      .toBe("https://app.example.org");
+    expect(
+      sanitizeResourceTarget(
+        "/editalradar/assets/image.png?user=private",
+        "https://app.example.org/editalradar/",
+      ),
+    ).toBe("https://app.example.org");
   });
 
   it("uses a generic value for missing or invalid URLs", () => {
@@ -54,8 +73,32 @@ describe("sanitizeResourceTarget", () => {
 
 describe("sanitizePagePath", () => {
   it("replaces numeric and identifier-like route segments", () => {
-    expect(sanitizePagePath("/concursos/12345/edital/abcdef0123456789abcdef012345"))
-      .toBe("/concursos/:id/edital/:id");
+    expect(
+      sanitizePagePath("/concursos/12345/edital/abcdef0123456789abcdef012345"),
+    ).toBe("/concursos/:id/edital/:id");
+  });
+
+  it("redacts email route segments, including percent-encoded addresses", () => {
+    expect(sanitizePagePath("/perfil/usuario@example.com/preferencias")).toBe(
+      "/perfil/:id/preferencias",
+    );
+    expect(sanitizePagePath("/perfil/usuario%40example.com/preferencias")).toBe(
+      "/perfil/:id/preferencias",
+    );
+  });
+
+  it("redacts JWT route segments without hiding ordinary static routes", () => {
+    const jwt = [
+      "eyJhbGciOiJIUzI1NiJ9",
+      "eyJzdWIiOiJ1c2VyLTEifQ",
+      "signature0000000000000000000000000000",
+    ].join(".");
+    expect(sanitizePagePath(`/sessao/${jwt}/edital`)).toBe(
+      "/sessao/:id/edital",
+    );
+    expect(sanitizePagePath("/concursos/policia-federal/edital")).toBe(
+      "/concursos/policia-federal/edital",
+    );
   });
 
   it("rejects invalid paths and bounds static segments", () => {
