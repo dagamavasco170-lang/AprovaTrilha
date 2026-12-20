@@ -191,4 +191,51 @@ class MainActivityWebViewSecurityTest {
             }
         }
     }
+
+    @Test
+    fun pushDestinationResolverRejectsUntrustedUrlsAndPathTraversal() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val resolver =
+                    MainActivity::class.java.getDeclaredMethod(
+                        "resolvePushUrl",
+                        String::class.java,
+                    ).apply { isAccessible = true }
+                val homeUrl =
+                    MainActivity::class.java.getDeclaredMethod("appHomeUrl").apply {
+                        isAccessible = true
+                    }.invoke(activity) as String
+
+                val untrustedTargets =
+                    listOf(
+                        "https://example.com/editalradar/concursos",
+                        "http://dagamavasco170-lang.github.io/editalradar/concursos",
+                        "https://dagamavasco170-lang.github.io.evil.example/editalradar/concursos",
+                        "https://user@dagamavasco170-lang.github.io/editalradar/concursos",
+                        "https://dagamavasco170-lang.github.io:444/editalradar/concursos",
+                        "//example.com/editalradar/concursos",
+                        "javascript:alert(1)",
+                        "/%2e%2e/private",
+                        "/editalradar/%2e%2e/private",
+                    )
+
+                untrustedTargets.forEach { target ->
+                    assertEquals(
+                        "Untrusted push destination must fall back to the app home: $target",
+                        homeUrl,
+                        resolver.invoke(activity, target),
+                    )
+                }
+
+                assertEquals(
+                    homeUrl.trimEnd('/') + "/concursos",
+                    resolver.invoke(activity, "/concursos"),
+                )
+                assertEquals(
+                    "https://dagamavasco170-lang.github.io/editalradar/#concursos",
+                    resolver.invoke(activity, "https://dagamavasco170-lang.github.io/editalradar/#concursos"),
+                )
+            }
+        }
+    }
 }
