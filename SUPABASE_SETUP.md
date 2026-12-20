@@ -8,8 +8,8 @@ sincronização entre aparelhos usam Supabase Auth + PostgreSQL.
 1. Abra https://supabase.com/dashboard e crie um projeto.
 2. Em Project Settings → API, copie a **Project URL** e a **Publishable key**
    (ou a chave legada **anon**).
-3. Nunca use a chave **service_role** no navegador, no repositório ou nas
-   variáveis VITE_.
+3. Nunca use a chave `service_role` no navegador, no repositório ou nas
+   variáveis `VITE_`.
 
 ## 2. Criar a tabela privada
 
@@ -41,8 +41,7 @@ Variables e crie estas **Actions variables**:
 - `VITE_SUPABASE_URL`: Project URL copiada do Supabase.
 - `VITE_SUPABASE_PUBLISHABLE_KEY`: Publishable key (ou anon key).
 
-Esses dois valores são destinados ao cliente web. **Não crie nem use
-service_role como variável VITE_.**
+Esses dois valores são destinados ao cliente web. Não crie nem use `service_role` como variável `VITE_`.
 
 Depois de salvar, execute Actions → Test, build and deploy EditalRadar → Run
 workflow, ou faça um novo commit em `main`.
@@ -143,7 +142,7 @@ Depois de ativar o painel administrativo:
 2. No GitHub: repositório → Settings → Secrets and variables → Actions → New
    repository secret.
 3. Cadastre `SUPABASE_URL` com a URL do projeto Supabase.
-4. Cadastre `SUPABASE_SERVICE_ROLE_KEY` com a chave service_role/secret do
+4. Cadastre `SUPABASE_SERVICE_ROLE_KEY` com a chave `service_role`/secret do
    Supabase. Essa chave fica somente nos secrets do GitHub Actions, nunca em
    variáveis `VITE_` ou no código do aplicativo.
 5. Abra Actions → Monitorar fontes de concursos → Run workflow.
