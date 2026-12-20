@@ -197,16 +197,16 @@ class MainActivityWebViewSecurityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val resolver =
-                    MainActivity::class.java.getDeclaredMethod(
-                        "resolvePushUrl",
-                        String::class.java,
-                    )
-                        .apply { isAccessible = true }
+                    MainActivity::class.java
+                        .getDeclaredMethod(
+                            "resolvePushUrl",
+                            String::class.java,
+                        ).apply { isAccessible = true }
                 val homeUrl =
-                    MainActivity::class.java.getDeclaredMethod(
-                        "appHomeUrl",
-                    )
-                        .apply { isAccessible = true }
+                    MainActivity::class.java
+                        .getDeclaredMethod(
+                            "appHomeUrl",
+                        ).apply { isAccessible = true }
                         .invoke(activity) as String
 
                 val untrustedTargets =
