@@ -138,7 +138,12 @@ function validateCase(testCase) {
     : [];
   const selected = {};
   for (const role of REQUIRED_REVIEWER_ROLES) {
-    const reviewer = reviewers.find((item) => item?.role === role);
+    const roleReviewers = reviewers.filter((item) => item?.role === role);
+    if (roleReviewers.length > 1) {
+      errors.push(`duplicate-${role}-reviews`);
+      continue;
+    }
+    const reviewer = roleReviewers[0];
     if (
       !reviewer ||
       !isNonEmpty(reviewer.reviewerId) ||

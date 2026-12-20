@@ -309,6 +309,31 @@ describe("human-reviewed tutor benchmark", () => {
     );
   });
 
+  it("rejects multiple attestations for the same reviewer role", () => {
+    const result = runHumanReviewedTutorBenchmark([
+      {
+        ...validCase,
+        reviewers: [
+          ...validCase.reviewers,
+          {
+            ...validCase.reviewers[0],
+            assessment: {
+              ...validCase.reviewers[0].assessment,
+              answerKeyCorrect: false,
+            },
+          },
+        ],
+      },
+    ]);
+
+    expect(result.passed).toBe(false);
+    expect(result.metrics.cases).toBe(0);
+    expect(result.metrics.excluded).toBe(1);
+    expect(result.rejectedCases[0].errors).toContain(
+      "duplicate-subject-matter-expert-reviews",
+    );
+  });
+
   it("requires independent reviewers", () => {
     const result = runHumanReviewedTutorBenchmark([
       {
