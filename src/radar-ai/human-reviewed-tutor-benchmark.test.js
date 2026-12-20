@@ -395,6 +395,23 @@ describe("human-reviewed tutor benchmark", () => {
     );
   });
 
+  it.each([
+    ["source URL with embedded credentials", "source", "https://user:secret@example.invalid/exam.pdf"],
+    ["answer-key URL with embedded credentials", "answerKeyUrl", "https://user:secret@example.invalid/key.pdf"],
+    ["malformed source URL authority", "source", "https://"],
+    ["malformed answer-key URL authority", "answerKeyUrl", "https://"],
+  ])("rejects %s", (_label, field, value) => {
+    const source = { ...validCase.source };
+    if (field === "source") source.url = value;
+    else source.answerKeyUrl = value;
+
+    const result = runHumanReviewedTutorBenchmark([{ ...validCase, source }]);
+    expect(result.passed).toBe(false);
+    expect(result.rejectedCases[0].errors).toContain(
+      field === "source" ? "invalid-source-url" : "invalid-answer-key-url",
+    );
+  });
+
   it("requires an approved official answer-key source", () => {
     const result = runHumanReviewedTutorBenchmark([
       {

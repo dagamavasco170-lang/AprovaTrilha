@@ -30,6 +30,22 @@ function isNonEmpty(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function isValidHttpsUrl(value) {
+  if (!isNonEmpty(value)) return false;
+
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      isNonEmpty(url.hostname) &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+}
+
 function isValidTimestamp(value) {
   if (!isNonEmpty(value) || !RFC3339_TIMESTAMP.test(value)) {
     return false;
@@ -85,18 +101,14 @@ function validateCase(testCase) {
   const source = testCase?.source ?? {};
   if (source.officialPdf !== true)
     errors.push("source-not-confirmed-official-pdf");
-  if (!isNonEmpty(source.url) || !/^https:\/\//i.test(source.url))
-    errors.push("invalid-source-url");
+  if (!isValidHttpsUrl(source.url)) errors.push("invalid-source-url");
   if (!SHA256.test(String(source.documentSha256 ?? "")))
     errors.push("invalid-source-document-sha256");
   if (!Number.isInteger(source.page) || source.page < 1)
     errors.push("invalid-source-page");
   if (!Number.isInteger(source.questionNumber) || source.questionNumber < 1)
     errors.push("invalid-source-question-number");
-  if (
-    !isNonEmpty(source.answerKeyUrl) ||
-    !/^https:\/\//i.test(source.answerKeyUrl)
-  )
+  if (!isValidHttpsUrl(source.answerKeyUrl))
     errors.push("invalid-answer-key-url");
   if (!SHA256.test(String(source.answerKeySha256 ?? "")))
     errors.push("invalid-answer-key-sha256");
