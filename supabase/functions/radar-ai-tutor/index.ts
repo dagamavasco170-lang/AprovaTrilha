@@ -6,9 +6,7 @@ import {
   validateTutorCandidate,
 } from "./validation.js";
 import { mapReviewedOfficialQuestion } from "../../../src/radar-ai/official-question-db-adapter.js";
-import {
-  consumeStudyQuestionExplanationRateLimit,
-} from "../study-question-explanation/rate-limit.js";
+import { consumeStudyQuestionExplanationRateLimit } from "../study-question-explanation/rate-limit.js";
 import {
   buildOfficialQuestionContext,
   buildOfficialQuestionTutorInstructions,
