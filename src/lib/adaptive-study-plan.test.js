@@ -66,6 +66,11 @@ describe("plano adaptativo",()=>{
   const general=result.filter(row=>row.subject==="Direito").reduce((sum,row)=>sum+row.minutes,0);
   expect(admin).toBeGreaterThan(general);
  });
+ it("rejects non-finite, non-positive, and impossible weekly hour totals",()=>{
+  for(const hours of [Infinity,-Infinity,NaN,"Infinity",0,-1,169,1e308]){
+   expect(buildAdaptiveStudySessions({subjects:["Português"],hours,days:["Seg"]})).toEqual([]);
+  }
+ });
  it("creates unique session ids when a subject is split across the same day",()=>{
   const result=buildAdaptiveStudySessions({subjects:["Português","Direito","Matemática"],hours:20,days:["Seg"]});
   expect(new Set(result.map(row=>row.id)).size).toBe(result.length);
