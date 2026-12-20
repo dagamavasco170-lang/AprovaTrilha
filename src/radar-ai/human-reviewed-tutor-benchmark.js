@@ -18,6 +18,7 @@ const CRITERIA = [
 ];
 const DIMENSIONS = ["discipline", "topic", "difficulty", "examBoard"];
 const SHA256 = /^[a-f0-9]{64}$/i;
+// prettier-ignore
 const RFC3339_TIMESTAMP = new RegExp(
   [
     "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T",
