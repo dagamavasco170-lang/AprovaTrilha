@@ -6,6 +6,7 @@ import {
   validateTutorCandidate,
 } from "./validation.js";
 import { mapReviewedOfficialQuestion } from "../../../src/radar-ai/official-question-db-adapter.js";
+import { consumeStudyQuestionExplanationRateLimit } from "../study-question-explanation/rate-limit.js";
 import {
   buildOfficialQuestionContext,
   buildOfficialQuestionTutorInstructions,
@@ -41,8 +42,6 @@ const anonKey =
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const geminiKey = Deno.env.get("GEMINI_API_KEY") || "";
 const model = "gemini-3.1-flash-lite";
-const requestWindows = new Map<string, number[]>();
-const MAX_REQUESTS_PER_MINUTE = 8;
 const MAX_BODY_CHARS = 16000;
 const MAX_MESSAGE_CHARS = 1500;
 
@@ -54,23 +53,6 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
-}
-
-function takeRateLimit(userId: string) {
-  const now = Date.now();
-  const recent = (requestWindows.get(userId) || []).filter(
-    (timestamp) => now - timestamp < 60_000,
-  );
-  if (recent.length >= MAX_REQUESTS_PER_MINUTE) return false;
-  if (requestWindows.size > 5000) {
-    for (const [key, timestamps] of requestWindows) {
-      if (!timestamps.some((timestamp) => now - timestamp < 60_000))
-        requestWindows.delete(key);
-    }
-  }
-  recent.push(now);
-  requestWindows.set(userId, recent);
-  return true;
 }
 
 function normalizeOptions(value: unknown): Array<{ id: string; text: string }> {
@@ -160,7 +142,21 @@ Deno.serve(async (req: Request) => {
     console.error("Authentication failed in radar-ai-tutor:", error);
     return json({ error: "Não foi possível autenticar a solicitação." }, 401);
   }
-  if (!takeRateLimit(actor.userId)) {
+  const rateLimit = await consumeStudyQuestionExplanationRateLimit(
+    actor.service,
+    actor.userId,
+  );
+  if (rateLimit.unavailable) {
+    console.error("radar-ai-tutor rate limit unavailable");
+    return json(
+      {
+        error:
+          "O Professor IA está temporariamente indisponível. Tente novamente em instantes.",
+      },
+      503,
+    );
+  }
+  if (!rateLimit.allowed) {
     return json(
       {
         error:
