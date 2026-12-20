@@ -153,19 +153,28 @@ describe("human-reviewed tutor benchmark", () => {
   });
 
   it("keeps distinct questions from the same official PDF eligible", () => {
-    const result = runHumanReviewedTutorBenchmark([
-      validCase,
-      {
-        ...validCase,
-        id: "synthetic-case-002",
-        source: { ...validCase.source, questionNumber: 13 },
-        goldAnswerKey: { ...validCase.goldAnswerKey },
-        sourceSnapshot: {
-          ...validCase.sourceSnapshot,
-          source: { ...validCase.source, questionNumber: 13 },
-        },
+    const distinctSource = {
+      ...validCase.source,
+      questionNumber: 13,
+    };
+    const distinctSnapshot = {
+      ...validCase.sourceSnapshot,
+      source: distinctSource,
+    };
+    const distinctSnapshotSha256 = hashSourceSnapshot(distinctSnapshot);
+    const distinctCase = {
+      ...validCase,
+      id: "synthetic-case-002",
+      source: distinctSource,
+      sourceSnapshot: distinctSnapshot,
+      sourceSnapshotSha256: distinctSnapshotSha256,
+      tutorResponseMetadata: {
+        ...validCase.tutorResponseMetadata,
+        sourceSnapshotSha256: distinctSnapshotSha256,
       },
-    ]);
+    };
+    const result = runHumanReviewedTutorBenchmark([validCase, distinctCase]);
+
     expect(result.rejectedCases).toHaveLength(0);
     expect(result.metrics.cases).toBe(2);
   });
