@@ -68,10 +68,7 @@ jobs:
             echo "No changed files for Prettier."
             exit 0
           fi
-          npx --yes prettier@3.5.3 --write "${files[@]}"
-          echo "::group::Prettier-formatted SUPABASE_SETUP.md"
-          cat SUPABASE_SETUP.md
-          echo "::endgroup::"
+          npx --yes prettier@3.5.3 --check "${files[@]}"
 
       - name: Validate web manifests and XML formatting
         shell: bash
