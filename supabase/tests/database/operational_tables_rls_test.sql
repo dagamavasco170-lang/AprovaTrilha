@@ -489,8 +489,9 @@ select throws_ok(
 select throws_ok(
     $rls$
         delete from public.push_delivery_failures
-        where token_fingerprint =
+        where token_fingerprint in (
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        )
     $rls$,
     '42501',
     null,
@@ -564,8 +565,9 @@ select is(
     (
         select count(*)
         from public.push_delivery_failures
-        where token_fingerprint =
+        where token_fingerprint in (
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        )
     ),
     1::bigint,
     'push_delivery_failures fixture remains unchanged'
