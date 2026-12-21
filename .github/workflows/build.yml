@@ -237,7 +237,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: xrdtqbatynoofkjtjgeq
@@ -262,6 +262,14 @@ jobs:
         run: supabase functions deploy question-factory --use-api --yes --no-verify-jwt --project-ref="$SUPABASE_PROJECT_REF"
       - name: Publicar governança do treinamento Radar AI
         run: supabase functions deploy radar-ai-training --use-api --yes --project-ref="$SUPABASE_PROJECT_REF"
+      - name: Publicar ingestão protegida de diagnósticos
+        run: supabase functions deploy diagnostics-ingest --use-api --yes --no-verify-jwt --project-ref="$SUPABASE_PROJECT_REF"
+      - name: Publicar notificações push autenticadas
+        run: supabase functions deploy push-notifications --use-api --yes --project-ref="$SUPABASE_PROJECT_REF"
+      - name: Publicar trabalhador privado da fila push
+        run: supabase functions deploy push-queue-worker --use-api --yes --no-verify-jwt --project-ref="$SUPABASE_PROJECT_REF"
+      - name: Publicar explicações autenticadas de questões
+        run: supabase functions deploy study-question-explanation --use-api --yes --project-ref="$SUPABASE_PROJECT_REF"
       - name: Publicar pesquisa autenticada de videoaulas
         run: supabase functions deploy search-video-lessons --use-api --yes --project-ref="$SUPABASE_PROJECT_REF"
       - name: Confirmar que as Edge Functions recusam chamadas sem JWT de usuário
@@ -269,12 +277,15 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Configure a variável pública VITE_SUPABASE_PUBLISHABLE_KEY no GitHub."; exit 1; }
-          for function_name in radar-ai-claim-review radar-ai-tutor radar-ai-training search-video-lessons; do
+          for function_name in radar-ai-claim-review radar-ai-tutor push-notifications radar-ai-training search-video-lessons study-question-explanation; do
             response_file="$RUNNER_TEMP/${function_name}-unauthenticated.json"
             request_body='{}'
             if [ "$function_name" = "radar-ai-tutor" ]; then
               # Valid input reaches the tutor's auth gate before any protected DB read.
               request_body='{"questionId":1,"message":"oi"}'
+            elif [ "$function_name" = "study-question-explanation" ]; then
+              # Valid shape reaches the JWT gate before any attempt or question lookup.
+              request_body='{"questionId":1,"attemptId":"00000000-0000-4000-8000-000000000001"}'
             fi
             status="$(curl --silent --show-error --max-time 20 \
               --output "$response_file" \
@@ -294,6 +305,64 @@ jobs:
                 ;;
             esac
           done
+      - name: Confirmar autenticação interna do question-factory sem JWT
+        shell: bash
+        run: |
+          set -euo pipefail
+          response_file="$RUNNER_TEMP/question-factory-repair-spacing-unauthenticated.json"
+          status="$(curl --silent --show-error --max-time 20 \
+            --output "$response_file" \
+            --write-out '%{http_code}' \
+            --request POST "https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/question-factory" \
+            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            --header 'Content-Type: application/json' \
+            --data '{"mode":"repair_spacing"}')"
+          if [ "$status" != "401" ]; then
+            echo "::error::question-factory não exigiu credencial interna para repair_spacing (HTTP $status)."
+            head -c 300 "$response_file" || true
+            exit 1
+          fi
+          echo "PASS · question-factory rejeitou repair_spacing sem credencial interna (HTTP 401)"
+
+      - name: Confirmar restrição de origem do coletor de diagnósticos
+        shell: bash
+        run: |
+          set -euo pipefail
+          response_file="$RUNNER_TEMP/diagnostics-ingest-disallowed-origin.json"
+          status="$(curl --silent --show-error --max-time 20 \
+            --output "$response_file" \
+            --write-out '%{http_code}' \
+            --request POST "https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/diagnostics-ingest" \
+            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            --header 'Origin: https://edge-deploy-probe.invalid' \
+            --header 'Content-Type: application/json' \
+            --data '{}')"
+          if [ "$status" != "403" ]; then
+            echo "::error::diagnostics-ingest não rejeitou uma origem não permitida (HTTP $status)."
+            head -c 300 "$response_file" || true
+            exit 1
+          fi
+          echo "PASS · diagnostics-ingest rejeitou origem não permitida antes de processar dados (HTTP 403)"
+
+      - name: Confirmar que o worker da fila push exige token interno
+        shell: bash
+        run: |
+          set -euo pipefail
+          response_file="$RUNNER_TEMP/push-queue-worker-unauthenticated.json"
+          status="$(curl --silent --show-error --max-time 20 \
+            --output "$response_file" \
+            --write-out '%{http_code}' \
+            --request POST "https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/push-queue-worker" \
+            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            --header 'Content-Type: application/json' \
+            --data '{}')"
+          if [ "$status" != "401" ]; then
+            echo "::error::push-queue-worker não rejeitou uma chamada sem token interno (HTTP $status)."
+            head -c 300 "$response_file" || true
+            exit 1
+          fi
+          echo "PASS · push-queue-worker rejeitou chamada sem token interno (HTTP 401)"
+
       - name: Confirmar bloqueio da geração genérica antes de qualquer acesso a dados
         shell: bash
         run: |
