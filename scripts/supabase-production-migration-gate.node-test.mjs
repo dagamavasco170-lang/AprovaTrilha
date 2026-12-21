@@ -76,7 +76,7 @@ test("Edge Functions podem ser atualizadas isoladamente sem aplicar migrations",
   assert.ok(functions.includes("inputs.publish_edge_functions"));
   assert.ok(
     functions.includes(
-      "needs.supabase-migrations-preflight.outputs.pending == 'false',
+      "needs.supabase-migrations-preflight.outputs.pending == 'false'",
     ),
   );
   assert.ok(
