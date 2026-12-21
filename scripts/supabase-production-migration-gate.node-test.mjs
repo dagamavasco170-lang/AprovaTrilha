@@ -115,6 +115,12 @@ test("Vercel Git deployment promotion requires CI and a safe Supabase migration 
   assert.ok(gate.includes("statuses: write"));
   assert.ok(gate.includes("if: always() && github.event_name == 'push'"));
   assert.ok(gate.includes("uses: vercel/repository-dispatch/actions/status@v1"));
+  assert.ok(gate.includes("id: verify-gate"));
+  assert.ok(gate.includes("if: always() && github.event_name == 'pull_request'"));
+  assert.ok(gate.includes("context.payload.pull_request.head.sha"));
+  assert.ok(gate.includes("state = gatePassed ? 'pending' : 'failure'"));
+  assert.ok(gate.includes("if: always() && github.event_name == 'workflow_dispatch'"));
+  assert.ok(gate.includes("sha: context.sha"));
   assert.ok(
     gate.includes(
       'name: "Vercel - editalradar: Vercel Production Migration & CI Gate"',
