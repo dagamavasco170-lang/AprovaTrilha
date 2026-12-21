@@ -68,15 +68,6 @@ values (
     '22222222-2222-2222-2222-222222222222'
 );
 
-create temporary table issue_claim_fixture (
-    question_id bigint primary key
-) on commit drop;
-
-insert into issue_claim_fixture (question_id)
-select id
-from public.study_questions
-where exam_name = 'ER issue claims fixture';
-
 set local role authenticated;
 select set_config(
     'request.jwt.claims',
@@ -112,11 +103,12 @@ insert into public.study_question_issue_reports (
     question_id, reported_by, issue_type, description
 )
 select
-    question_id,
+    id,
     '33333333-3333-3333-3333-333333333333' as reported_by,
     'incorrect_answer' as issue_type,
     'Primeiro usuário relata um problema na questão de teste.' as description
-from issue_claim_fixture;
+from public.study_questions
+where exam_name = 'ER issue claims fixture';
 
 select is(
     (
@@ -157,7 +149,7 @@ insert into public.study_question_issue_reports (
     question_id, reported_by, issue_type, description
 )
 select
-    question_id,
+    id,
     '44444444-4444-4444-4444-444444444444' as reported_by,
     'statement_error' as issue_type,
     'Segundo usuário relata um problema na questão de teste.' as description
