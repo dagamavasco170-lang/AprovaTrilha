@@ -465,6 +465,7 @@ jobs:
         supabase-migrations,
       ]
     permissions:
+      actions: read
       contents: read
       statuses: write
     runs-on: ubuntu-latest
