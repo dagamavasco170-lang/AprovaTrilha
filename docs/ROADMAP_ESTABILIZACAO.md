@@ -18,26 +18,26 @@ As caixas permanecem desmarcadas até existir evidência verificável da conclus
 
 ## Prioridades
 
-| Prioridade | Definição |
-|---|---|
+| Prioridade          | Definição                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | **P0 — Bloqueador** | Afeta fluxo crítico, integridade do conteúdo, autenticação ou disponibilidade; resolver antes de declarar estabilidade. |
-| **P1 — Alta** | Afeta experiência frequente, compatibilidade, segurança ou recuperação. |
-| **P2 — Evolução** | Reduz risco operacional e custo de manutenção; previne regressões futuras. |
+| **P1 — Alta**       | Afeta experiência frequente, compatibilidade, segurança ou recuperação.                                                 |
+| **P2 — Evolução**   | Reduz risco operacional e custo de manutenção; previne regressões futuras.                                              |
 
 ## Diagnóstico inicial — baseline a revalidar
 
-| Área | Evidência observada | Trabalho necessário |
-|---|---|---|
-| Professor IA | Duas respostas HTTP 500 foram observadas em `radar-ai-tutor`; o `catch` externo não registrava exceção nem etapa. | Descobrir a causa raiz com telemetria sanitizada e testes por etapa. |
-| Paridade do backend | A função publicada foi observada na versão 42 (atualizada em 06/12/2026), enquanto `main` continha mudanças posteriores. | Comparar código publicado e versionado; reconciliar pelo workflow autorizado. |
-| Questões oficiais órfãs | Consulta encontrou 74 registros `origin = exam_import` sem manifesto correspondente; quatro estavam publicados: 996, 999, 1000 e 1001. | Auditar o conjunto completo; recuperar somente com prova/gabarito conferidos e revisão real. |
-| Auditoria histórica | Os quatro registros consultados tinham `created_by = NULL`; não foi localizado evento de aprovação correspondente para eles. | Não inventar autoria nem aprovação retroativa; registrar eventual revisão atual com ator e data reais. |
-| Questão do relato | A questão 1001 (FGV, prova tipo 4, questão 100, página impressa 30) não tinha manifesto. O gabarito registrado era D, coerente com o gabarito definitivo consultado. | Preservar o gabarito até nova conferência; restabelecer trilha auditável. |
-| Payload | `radar-ai-tutor`, `study-question-explanation` e `radar-ai-claim-review` liam o corpo integral antes de verificar o limite. | Limitar leitura durante o consumo do stream. |
-| Supabase/RLS | As 39 tabelas do schema `public` verificadas estavam com RLS habilitado; outros avisos precisam de triagem individual. | Preservar RLS e revisar policies, funções e índices com matriz de acesso. |
-| CSP | A política em `vercel.json` estava em modo `Report-Only`. | Medir violações e aplicar bloqueio progressivamente. |
-| Governança | A ruleset da `main` exigia checks e conversas resolvidas, mas zero aprovações obrigatórias. | Definir revisão independente ou documentar controles compensatórios para operação solo. |
-| Documentação Android | A versão no README não correspondia à release mais recente observada. | Sincronizar README, tag, APK/AAB e checksums. |
+| Área                    | Evidência observada                                                                                                                                                  | Trabalho necessário                                                                                    |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Professor IA            | Duas respostas HTTP 500 foram observadas em `radar-ai-tutor`; o `catch` externo não registrava exceção nem etapa.                                                    | Descobrir a causa raiz com telemetria sanitizada e testes por etapa.                                   |
+| Paridade do backend     | A função publicada foi observada na versão 42 (atualizada em 06/12/2026), enquanto `main` continha mudanças posteriores.                                             | Comparar código publicado e versionado; reconciliar pelo workflow autorizado.                          |
+| Questões oficiais órfãs | Consulta encontrou 74 registros `origin = exam_import` sem manifesto correspondente; quatro estavam publicados: 996, 999, 1000 e 1001.                               | Auditar o conjunto completo; recuperar somente com prova/gabarito conferidos e revisão real.           |
+| Auditoria histórica     | Os quatro registros consultados tinham `created_by = NULL`; não foi localizado evento de aprovação correspondente para eles.                                         | Não inventar autoria nem aprovação retroativa; registrar eventual revisão atual com ator e data reais. |
+| Questão do relato       | A questão 1001 (FGV, prova tipo 4, questão 100, página impressa 30) não tinha manifesto. O gabarito registrado era D, coerente com o gabarito definitivo consultado. | Preservar o gabarito até nova conferência; restabelecer trilha auditável.                              |
+| Payload                 | `radar-ai-tutor`, `study-question-explanation` e `radar-ai-claim-review` liam o corpo integral antes de verificar o limite.                                          | Limitar leitura durante o consumo do stream.                                                           |
+| Supabase/RLS            | As 39 tabelas do schema `public` verificadas estavam com RLS habilitado; outros avisos precisam de triagem individual.                                               | Preservar RLS e revisar policies, funções e índices com matriz de acesso.                              |
+| CSP                     | A política em `vercel.json` estava em modo `Report-Only`.                                                                                                            | Medir violações e aplicar bloqueio progressivamente.                                                   |
+| Governança              | A ruleset da `main` exigia checks e conversas resolvidas, mas zero aprovações obrigatórias.                                                                          | Definir revisão independente ou documentar controles compensatórios para operação solo.                |
+| Documentação Android    | A versão no README não correspondia à release mais recente observada.                                                                                                | Sincronizar README, tag, APK/AAB e checksums.                                                          |
 
 Os números acima não são garantias atuais; devem ser reconsultados antes de qualquer correção.
 
@@ -406,8 +406,8 @@ Uma PR por item, na ordem:
 
 Atualizar após cada PR integrada. Não marcar fases completas por inferência.
 
-| Data | PR/commit | Fase | Entrega | Evidência | Estado |
-|---|---|---|---|---|---|
+| Data       | PR/commit | Fase     | Entrega                                  | Evidência                              | Estado                      |
+| ---------- | --------- | -------- | ---------------------------------------- | -------------------------------------- | --------------------------- |
 | 21/12/2026 | `7cbe7da` | Baseline | Diagnóstico inicial e backlog priorizado | Código, CI e consultas somente leitura | Registrado; tarefas abertas |
 
 **Regra final:** estabilidade é comportamento comprovado sob falhas normais e adversas, não apenas uma build verde. Este documento não autoriza, por si só, migrations, gravações de dados ou publicações em produção.
