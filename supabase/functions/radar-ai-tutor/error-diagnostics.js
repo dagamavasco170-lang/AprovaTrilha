@@ -1,0 +1,44 @@
+const REDACTION_PATTERNS = [
+  [/\bBearer\s+[^\s"'\x60]+/gi, "Bearer [redacted]"],
+  [/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[redacted-google-key]"],
+  [/\bsb_(?:secret|publishable)_[A-Za-z0-9_-]+\b/gi, "[redacted-supabase-key]"],
+  [/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted-jwt]"],
+  [/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, "$1[redacted]@"],
+  [
+    /(\b[A-Za-z0-9_-]*(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)[A-Za-z0-9_-]*\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)/gi,
+    "$1[redacted]",
+  ],
+  [/[?&](?:key|token|secret|password|apikey)=([^&\s]+)/gi, "[redacted-query-param]"],
+  [/\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi, "[redacted-id]"],
+];
+
+function sanitizeDiagnosticText(value, maxLength) {
+  let result = String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ");
+  for (const [pattern, replacement] of REDACTION_PATTERNS) {
+    result = result.replace(pattern, replacement);
+  }
+  return result.slice(0, maxLength);
+}
+
+/** Return bounded, redacted error metadata safe for internal function logs. */
+export function summarizeTutorError(error) {
+  const record = error && typeof error === "object" ? error : {};
+  const name =
+    typeof record.name === "string" && record.name.trim()
+      ? record.name
+      : "UnknownError";
+  const message =
+    typeof record.message === "string"
+      ? record.message
+      : typeof error === "string"
+        ? error
+        : "Unhandled non-Error failure";
+
+  return {
+    name:
+      sanitizeDiagnosticText(name, 80).replace(/[^A-Za-z0-9_.-]/g, "") ||
+      "UnknownError",
+    message:
+      sanitizeDiagnosticText(message, 500) || "No error message provided",
+  };
+}
