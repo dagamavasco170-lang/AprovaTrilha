@@ -77,7 +77,11 @@ test("release Android é bloqueada até o histórico remoto de migrations estar 
   assert.ok(preflight.includes("Would push these migrations:"));
   assert.ok(preflight.includes("Remote database is up to date."));
   assert.ok(!preflight.includes("supabase db push --yes"));
-  assert.ok(release.includes("needs.supabase-migrations-preflight.outputs.pending == 'false'"));
+  assert.ok(
+    release.includes(
+      "needs.supabase-migrations-preflight.outputs.pending == 'false'",
+    ),
+  );
   assert.match(
     release,
     /needs:\s*\[freshness,\s*android-build,\s*android-smoke,\s*supabase-migrations-preflight\]/,
