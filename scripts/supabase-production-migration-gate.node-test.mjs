@@ -66,13 +66,27 @@ test("Edge Functions podem ser atualizadas isoladamente sem aplicar migrations",
   const migrations = getJob(webWorkflow, "supabase-migrations");
   const functions = getJob(webWorkflow, "supabase-functions");
 
-  assert.ok(preflight.includes("inputs.release_production || inputs.publish_edge_functions"));
+  assert.ok(
+    preflight.includes(
+      "inputs.release_production || inputs.publish_edge_functions",
+    ),
+  );
   assert.ok(migrations.includes("inputs.release_production"));
   assert.ok(!migrations.includes("inputs.publish_edge_functions"));
   assert.ok(functions.includes("inputs.publish_edge_functions"));
-  assert.ok(functions.includes("needs.supabase-migrations-preflight.outputs.pending == 'false'"));
-  assert.ok(functions.includes("needs.supabase-migrations.result == 'success'"));
-  assert.ok(functions.includes("needs: [build, supabase-migrations-preflight, supabase-migrations]"));
+  assert.ok(
+    functions.includes(
+      "needs.supabase-migrations-preflight.outputs.pending == 'false',
+    ),
+  );
+  assert.ok(
+    functions.includes("needs.supabase-migrations.result == 'success'"),
+  );
+  assert.ok(
+    functions.includes(
+      "needs: [build, supabase-migrations-preflight, supabase-migrations]",
+    ),
+  );
   assert.ok(!functions.includes("supabase db push --yes"));
 });
 
