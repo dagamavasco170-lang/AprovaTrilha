@@ -62,9 +62,8 @@ select ok(
     (
         select count(*) = 4 and bool_and(c.relrowsecurity)
         from pg_class as c
-        join pg_namespace as n on n.oid = c.relnamespace
         where (
-            n.nspname = 'public'
+            c.relnamespace = 'public'::regnamespace
             and c.relname in (
                 'app_diagnostics',
                 'push_devices',
@@ -72,7 +71,7 @@ select ok(
             )
         )
         or (
-            n.nspname = 'private'
+            c.relnamespace = 'private'::regnamespace
             and c.relname = 'push_worker_runs'
         )
     ),
@@ -97,7 +96,7 @@ select ok(
                 and tablename = 'push_worker_runs'
             )
         )
-        and roles && array['anon', 'authenticated']:: name[]
+        and roles && array['anon', 'authenticated']::name []
     ),
     'operational tables expose no client-role RLS policies'
 );
@@ -449,8 +448,9 @@ select throws_ok(
     $rls$
         select *
         from public.push_delivery_failures
-        where token_fingerprint =
+        where token_fingerprint in (
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        )
     $rls$,
     '42501',
     null,
@@ -580,5 +580,5 @@ select is(
     'private.push_worker_runs fixture remains unchanged'
 );
 
-select * from finish();
+select finish();
 rollback;

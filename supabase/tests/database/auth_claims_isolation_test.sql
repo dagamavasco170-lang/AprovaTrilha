@@ -268,5 +268,5 @@ select ok(
 );
 
 reset role;
-select * from finish();
+select finish();
 rollback;
