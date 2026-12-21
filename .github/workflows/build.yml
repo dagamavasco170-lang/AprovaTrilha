@@ -466,6 +466,7 @@ jobs:
       ]
     permissions:
       contents: read
+      statuses: write
     runs-on: ubuntu-latest
     steps:
       - name: Require CI and the correct Supabase production state
@@ -519,3 +520,8 @@ jobs:
 
           echo "::error::Unsupported event for the Vercel production gate."
           exit 1
+      - name: Notify Vercel of the production gate result
+        if: always() && github.event_name == 'push'
+        uses: vercel/repository-dispatch/actions/status@v1
+        with:
+          name: "Vercel - editalradar: Vercel Production Migration & CI Gate"
