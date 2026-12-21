@@ -16,9 +16,11 @@ function getJob(source, name) {
 }
 
 const functionsJob = getJob(workflow, "supabase-functions");
-const deployCommands = [...functionsJob.matchAll(
-  /^\s+run: supabase functions deploy ([a-z0-9-]+)(.*)$/gm,
-)].map((match) => ({ name: match[1], args: match[2] }));
+const deployCommands = [
+  ...functionsJob.matchAll(
+    /^\s+run: supabase functions deploy ([a-z0-9-]+)(.*)$/gm,
+  ),
+].map((match) => ({ name: match[1], args: match[2] }));
 
 test("o deploy manual inclui toda Edge Function versionada no repositório", async () => {
   const directories = await readdir(
@@ -29,7 +31,9 @@ test("o deploy manual inclui toda Edge Function versionada no repositório", asy
     .filter((entry) => entry.isDirectory() && entry.name !== "_shared")
     .map((entry) => entry.name)
     .sort();
-  const deployedFunctions = deployCommands.map((command) => command.name).sort();
+  const deployedFunctions = deployCommands
+    .map((command) => command.name)
+    .sort();
 
   assert.deepEqual(
     deployedFunctions,
@@ -57,9 +61,7 @@ test("o deploy preserva verify_jwt=false somente nas funções com autenticaçã
 });
 
 test("as seis funções com JWT obrigatório recebem probes sem sessão", () => {
-  const probe = functionsJob.match(
-    /for function_name in ([^\n]+); do/,
-  );
+  const probe = functionsJob.match(/for function_name in ([^\n]+); do/);
   assert.ok(probe, "loop de verificação de autenticação existe");
   assert.deepEqual(
     probe[1].trim().split(/\s+/).sort(),
@@ -72,13 +74,21 @@ test("as seis funções com JWT obrigatório recebem probes sem sessão", () => 
       "study-question-explanation",
     ].sort(),
   );
-  assert.ok(functionsJob.includes('function_name" = "study-question-explanation'));
-  assert.ok(functionsJob.includes('"attemptId":"00000000-0000-4000-8000-000000000001"'));
+  assert.ok(
+    functionsJob.includes('function_name" = "study-question-explanation'),
+  );
+  assert.ok(
+    functionsJob.includes(
+      '"attemptId":"00000000-0000-4000-8000-000000000001"',
+    ),
+  );
 });
 
 test("as três funções sem JWT no gateway validam seus próprios controles sem escrita", () => {
   assert.ok(functionsJob.includes("functions/v1/question-factory"));
-  assert.ok(functionsJob.includes('data \'{"mode":"repair_spacing"}\''));
+  assert.ok(
+    functionsJob.includes('data \'{"mode":"repair_spacing"}\''),
+  );
   assert.ok(functionsJob.includes('if [ "$status" != "401" ]'));
   assert.ok(functionsJob.includes("functions/v1/diagnostics-ingest"));
   assert.ok(functionsJob.includes("Origin: https://edge-deploy-probe.invalid"));
