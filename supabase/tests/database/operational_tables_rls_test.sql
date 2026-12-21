@@ -54,15 +54,15 @@ insert into private.push_worker_runs (
     recorded_at, processed
 )
 values (
-    '2000-01-01 00:00:00+00':: timestamptz,
+    '2000-01-01 00:00:00+00'::timestamptz,
     7
 );
 
 select ok(
     (
         select count(*) = 4 and bool_and(c.relrowsecurity)
-        from pg_class as c
-        join pg_namespace as n on n.oid = c.relnamespace
+        from pg_namespace as n
+        join pg_class as c on c.relnamespace = n.oid
         where (
             n.nspname = 'public'
             and c.relname in (
@@ -97,7 +97,7 @@ select ok(
                 and tablename = 'push_worker_runs'
             )
         )
-        and roles && array['anon', 'authenticated']:: name[]
+        and roles && array['anon', 'authenticated']::name[]
     ),
     'operational tables expose no client-role RLS policies'
 );
@@ -294,8 +294,9 @@ select throws_ok(
 select throws_ok(
     $rls$
         delete from public.push_delivery_failures
-        where token_fingerprint =
+        where token_fingerprint in (
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        )
     $rls$,
     '42501',
     null,
@@ -306,7 +307,7 @@ select throws_ok(
     $rls$
         select *
         from private.push_worker_runs
-        where recorded_at = '2000-01-01 00:00:00+00':: timestamptz
+        where recorded_at = '2000-01-01 00:00:00+00'::timestamptz
     $rls$,
     '42501',
     null,
@@ -326,7 +327,7 @@ select throws_ok(
     $rls$
         update private.push_worker_runs
         set processed = 999
-        where recorded_at = '2000-01-01 00:00:00+00':: timestamptz
+        where recorded_at = '2000-01-01 00:00:00+00'::timestamptz
     $rls$,
     '42501',
     null,
@@ -336,7 +337,7 @@ select throws_ok(
 select throws_ok(
     $rls$
         delete from private.push_worker_runs
-        where recorded_at = '2000-01-01 00:00:00+00':: timestamptz
+        where recorded_at = '2000-01-01 00:00:00+00'::timestamptz
     $rls$,
     '42501',
     null,
@@ -498,7 +499,7 @@ select throws_ok(
     $rls$
         select *
         from private.push_worker_runs
-        where recorded_at = '2000-01-01 00:00:00+00':: timestamptz
+        where recorded_at = '2000-01-01 00:00:00+00'::timestamptz
     $rls$,
     '42501',
     null,
@@ -518,7 +519,7 @@ select throws_ok(
     $rls$
         update private.push_worker_runs
         set processed = 999
-        where recorded_at = '2000-01-01 00:00:00+00':: timestamptz
+        where recorded_at = '2000-01-01 00:00:00+00'::timestamptz
     $rls$,
     '42501',
     null,
@@ -528,7 +529,7 @@ select throws_ok(
 select throws_ok(
     $rls$
         delete from private.push_worker_runs
-        where recorded_at = '2000-01-01 00:00:00+00':: timestamptz
+        where recorded_at = '2000-01-01 00:00:00+00'::timestamptz
     $rls$,
     '42501',
     null,
@@ -572,7 +573,7 @@ select is(
     (
         select count(*)
         from private.push_worker_runs
-        where recorded_at = '2000-01-01 00:00:00+00':: timestamptz
+        where recorded_at = '2000-01-01 00:00:00+00'::timestamptz
     ),
     1::bigint,
     'private.push_worker_runs fixture remains unchanged'
