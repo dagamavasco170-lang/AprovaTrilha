@@ -477,8 +477,9 @@ select throws_ok(
     $rls$
         update public.push_delivery_failures
         set error_code = 'UNAUTHORIZED_UPDATE'
-        where token_fingerprint =
+        where token_fingerprint in (
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        )
     $rls$,
     '42501',
     null,
