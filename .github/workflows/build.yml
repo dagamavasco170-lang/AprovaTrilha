@@ -456,7 +456,14 @@ jobs:
           )
         )
       )
-    needs: [test, code-quality, build, supabase-migrations-preflight, supabase-migrations]
+    needs:
+      [
+        test,
+        code-quality,
+        build,
+        supabase-migrations-preflight,
+        supabase-migrations,
+      ]
     permissions:
       contents: read
     runs-on: ubuntu-latest
