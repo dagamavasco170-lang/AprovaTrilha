@@ -77,6 +77,9 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     const overview = screen.getByRole("tab", { name: "Visão geral" });
     const plan = screen.getByRole("tab", { name: "Plano de estudos" });
 
+    overview.focus();
+    expect(document.activeElement).toBe(overview);
+
     fireEvent.keyDown(overview, { key: "Enter" });
 
     expect(overview).toHaveAttribute("aria-selected", "true");
