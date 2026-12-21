@@ -73,12 +73,12 @@ Antes de liberar um item, confirmar:
 - origem, hashes e evidências arquivadas, com rastreabilidade suficiente;
 - fundamento de reutilização aprovado para a fonte e eventuais restrições específicas.
 
-O score de OCR, IA ou qualidade é apenas um sinal auxiliar. Quando um fluxo exigir nota mínima, o mínimo de 90/100 deve ser respeitado, mas a nota nunca substitui a fonte oficial, a integridade do conteúdo, a correspondência do gabarito ou os controles de direitos.
+O score de OCR, IA ou qualidade é apenas um sinal auxiliar. Quando um fluxo estabelecer nota mínima, respeite o limite específico desse fluxo; a rotina SQL de autopublicação exige nota 100/100, além das evidências determinísticas obrigatórias. A nota nunca substitui a fonte oficial, a integridade do conteúdo, a correspondência do gabarito ou os controles de direitos.
 
 ### Etapa C — Encaminhar pelo caminho correto
 
-- **Sem divergências e com todos os gates determinísticos aprovados:** seguir o caminho automático previsto na política de ingestão vigente. Não acrescentar uma segunda revisão manual redundante.
-- **Com OCR incerto, conteúdo visual, gabarito conflitante, item incompleto, anulado, fonte duvidosa ou qualquer outra pendência:** manter somente o item afetado em revisão/quarentena. Não bloquear itens independentes que estejam íntegros.
+- **Elegibilidade automática confirmada explicitamente pelo worker/backend:** seguir a via automática somente quando todos os gates determinísticos do fluxo ativo forem aprovados. A ausência de alertas, isoladamente, não autoriza autopublicação.
+- **Revisão/quarentena obrigatória:** quando o `qualityReview` indicar `autoPublishAllowed=false` ou `humanReviewRequired=true`, ou houver OCR incerto, conteúdo visual, gabarito conflitante, item incompleto, anulado, fonte duvidosa ou outra pendência, manter somente o item afetado em revisão. Não contornar os sinalizadores nem bloquear itens independentes que estejam íntegros.
 - **Revisão humana de exceção:** abrir as páginas arquivadas do PDF e do gabarito, conferir o enunciado e cada alternativa, validar a resposta e registrar uma justificativa descritiva de pelo menos 80 caracteres. A justificativa deve dizer o que foi comparado e apontar a evidência; frases genéricas como “conferido” não bastam.
 
 A revisão por exceção deve ser feita no registro existente. Não reimportar o caderno inteiro para resolver uma pendência isolada.
