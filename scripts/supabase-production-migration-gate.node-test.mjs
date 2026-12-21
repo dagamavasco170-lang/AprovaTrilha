@@ -111,6 +111,7 @@ test("Vercel Git deployment promotion requires CI and a safe Supabase migration 
     ),
   );
   assert.ok(gate.includes('"$RELEASE_PRODUCTION" == "true"'));
+  assert.ok(gate.includes("actions: read"));
   assert.ok(gate.includes("statuses: write"));
   assert.ok(gate.includes("if: always() && github.event_name == 'push'"));
   assert.ok(gate.includes("uses: vercel/repository-dispatch/actions/status@v1"));
