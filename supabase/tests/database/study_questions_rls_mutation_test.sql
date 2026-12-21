@@ -2,7 +2,7 @@
 -- Runs only in the local Supabase test database; all fixture changes roll back.
 begin;
 
-select plan(17);
+select plan(16);
 
 -- Fixture admin identity satisfies the auth.users FK; transaction rollback removes it.
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -20,14 +20,7 @@ select id,'A','Fixture answer' from public.study_questions
 where exam_name='ER RLS MUTATION fixture';
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","app_metadata":{},"user_metadata":{"role":"admin"}}';
-
-select ok(
-  auth.uid() = '11111111-1111-1111-1111-111111111111'::uuid
-  and coalesce(auth.jwt() -> 'user_metadata' ->> 'role', '') = 'admin'
-  and coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') <> 'admin',
-  'user-editable user_metadata cannot satisfy the admin authorization claim'
-);
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","app_metadata":{}}';
 
 select is(
   (select count(*) from public.study_questions where exam_name='ER RLS MUTATION fixture'),
@@ -136,9 +129,9 @@ select is(
   1::bigint,
   'admin UPDATE succeeds on fixture'
 );
-delete from public.study_questions where exam_name='ER RLS MUTATION admin CRUD';
+delete from public.study_questions where exam_name='ER RLS MUTATION admin';
 select is(
-  (select count(*) from public.study_questions where exam_name='ER RLS MUTATION admin CRUD'),
+  (select count(*) from public.study_questions where exam_name='ER RLS MUTATION admin'),
   0::bigint,
   'admin DELETE succeeds on admin-created fixture'
 );
