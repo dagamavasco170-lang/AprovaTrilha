@@ -9,42 +9,42 @@ insert into auth.users (
     raw_app_meta_data, raw_user_meta_data, created_at, updated_at
 )
 values
-    (
-        '22222222-2222-2222-2222-222222222222',
-        'authenticated',
-        'authenticated',
-        'issue-admin@example.test',
-        '',
-        now(),
-        '{}'::jsonb,
-        '{}'::jsonb,
-        now(),
-        now()
-    ),
-    (
-        '33333333-3333-3333-3333-333333333333',
-        'authenticated',
-        'authenticated',
-        'issue-user@example.test',
-        '',
-        now(),
-        '{}'::jsonb,
-        '{}'::jsonb,
-        now(),
-        now()
-    ),
-    (
-        '44444444-4444-4444-4444-444444444444',
-        'authenticated',
-        'authenticated',
-        'issue-second-user@example.test',
-        '',
-        now(),
-        '{}'::jsonb,
-        '{}'::jsonb,
-        now(),
-        now()
-    );
+(
+    '22222222-2222-2222-2222-222222222222',
+    'authenticated',
+    'authenticated',
+    'issue-admin@example.test',
+    '',
+    now(),
+    '{}'::jsonb,
+    '{}'::jsonb,
+    now(),
+    now()
+),
+(
+    '33333333-3333-3333-3333-333333333333',
+    'authenticated',
+    'authenticated',
+    'issue-user@example.test',
+    '',
+    now(),
+    '{}'::jsonb,
+    '{}'::jsonb,
+    now(),
+    now()
+),
+(
+    '44444444-4444-4444-4444-444444444444',
+    'authenticated',
+    'authenticated',
+    'issue-second-user@example.test',
+    '',
+    now(),
+    '{}'::jsonb,
+    '{}'::jsonb,
+    now(),
+    now()
+);
 
 insert into public.study_questions (
     discipline, topic, difficulty, board, exam_name, exam_year,
@@ -113,9 +113,9 @@ insert into public.study_question_issue_reports (
 )
 select
     question_id,
-    '33333333-3333-3333-3333-333333333333',
-    'incorrect_answer',
-    'Primeiro usuário relata um problema na questão de teste.'
+    '33333333-3333-3333-3333-333333333333' as reported_by,
+    'incorrect_answer' as issue_type,
+    'Primeiro usuário relata um problema na questão de teste.' as description
 from issue_claim_fixture;
 
 select is(
@@ -158,9 +158,9 @@ insert into public.study_question_issue_reports (
 )
 select
     question_id,
-    '44444444-4444-4444-4444-444444444444',
-    'statement_error',
-    'Segundo usuário relata um problema na questão de teste.'
+    '44444444-4444-4444-4444-444444444444' as reported_by,
+    'statement_error' as issue_type,
+    'Segundo usuário relata um problema na questão de teste.' as description
 from issue_claim_fixture;
 
 select is(
@@ -264,10 +264,11 @@ select is(
 
 select ok(
     (
-        select bool_and(
-            reviewed_by = '22222222-2222-2222-2222-222222222222'
-            and reviewed_at is not null
-        )
+        select
+            bool_and(
+                reviewed_by = '22222222-2222-2222-2222-222222222222'
+                and reviewed_at is not null
+            )
         from public.study_question_issue_reports
     ),
     'admin review metadata records the authenticated administrator'
