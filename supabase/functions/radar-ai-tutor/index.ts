@@ -5,6 +5,7 @@ import {
   isTutorQuestionEligibleByRights,
   validateTutorCandidate,
 } from "./validation.js";
+import { summarizeTutorError } from "./error-diagnostics.js";
 import { mapReviewedOfficialQuestion } from "../../../src/radar-ai/official-question-db-adapter.js";
 import { consumeStudyQuestionExplanationRateLimit } from "../study-question-explanation/rate-limit.js";
 import {
@@ -592,9 +593,18 @@ Deno.serve(async (req: Request) => {
         "O histórico da conversa não é persistido; somente a resposta candidata, hash da solicitação e snapshot da fonte são armazenados para revisão humana.",
       ],
     });
-  } catch {
+  } catch (error) {
+    const diagnosticId = crypto.randomUUID();
+    const diagnostic = summarizeTutorError(error);
+    console.error("radar-ai-tutor request failed:", {
+      diagnosticId,
+      ...diagnostic,
+    });
     return json(
-      { error: "Falha interna ao preparar a resposta fundamentada." },
+      {
+        error: "Falha interna ao preparar a resposta fundamentada.",
+        diagnosticId,
+      },
       500,
     );
   }
