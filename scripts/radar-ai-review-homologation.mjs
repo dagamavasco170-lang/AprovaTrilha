@@ -257,7 +257,6 @@ async function main() {
     .insert(answerRow);
   assert.ifError(answerError);
 
-
   const { error: publicationError } = await service
     .from("study_questions")
     .update({ published: true })
@@ -299,7 +298,6 @@ async function main() {
         "Fixture sintético de homologação no Supabase descartável; não representa prova ou documento real.",
     });
   assert.ifError(importError);
-
 
   const progress = {
     attempts: [{ questionId: String(questionId), correct: true }],
