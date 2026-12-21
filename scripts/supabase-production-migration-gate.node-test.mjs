@@ -95,7 +95,7 @@ test("Vercel Git deployment promotion requires CI and a safe Supabase migration 
   assert.ok(gate.includes("always()"));
   assert.match(
     gate,
-    /needs:\s*\[test,\s*code-quality,\s*build,\s*supabase-migrations-preflight,\s*supabase-migrations\]/,
+    /needs:\s*\[\s*test,\s*code-quality,\s*build,\s*supabase-migrations-preflight,\s*supabase-migrations,\s*\]/,
   );
   assert.ok(gate.includes("github.event_name == 'pull_request'"));
   assert.ok(gate.includes("github.event_name == 'push'"));
