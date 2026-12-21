@@ -2,7 +2,7 @@
 -- All fixtures are local and rolled back at the end of the test.
 begin;
 
-select plan(10);
+select plan(11);
 
 insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -143,6 +143,24 @@ select is(
     (select count(*) from public.study_question_issue_reports),
     0::bigint,
     'second account cannot read the first account report'
+);
+
+select throws_ok(
+    $rls$
+        insert into public.study_question_issue_reports (
+            question_id, reported_by, issue_type, description
+        )
+        select
+            id,
+            '33333333-3333-3333-3333-333333333333' as reported_by,
+            'other' as issue_type,
+            'Segundo usuário tenta registrar uma denúncia em nome de outra conta.' as description
+        from public.study_questions
+        where exam_name = 'ER issue claims fixture'
+    $rls$,
+    '42501',
+    null,
+    'second account cannot create a report for another account'
 );
 
 insert into public.study_question_issue_reports (
