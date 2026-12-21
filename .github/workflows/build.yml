@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       release_production:
-        description: "Migrations são aplicadas automaticamente após push aprovado na main; autoriza publicação manual das Edge Functions e do GitHub Pages."
+        description: "Aplica migrations de produção somente nesta execução manual quando habilitada; também autoriza publicar Edge Functions e GitHub Pages."
         required: true
         default: false
         type: boolean
@@ -167,10 +167,11 @@ jobs:
 
   supabase-migrations:
     name: Aplicar migrations no Supabase
+    # Alterações no banco de produção exigem acionamento manual explícito.
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' ||
-       (github.event_name == 'workflow_dispatch' && inputs.release_production))
+      github.event_name == 'workflow_dispatch' &&
+      inputs.release_production
     needs: [test, code-quality, supabase-migrations-preflight]
     permissions:
       contents: read
@@ -295,13 +296,13 @@ jobs:
 
   deploy:
     name: Publicar no GitHub Pages
-    # Publica o frontend em todo push validado na main. Migrations e Edge Functions
-    # continuam protegidas pelo workflow_dispatch + release_production.
+    # O site pode ser publicado após o build mesmo quando migrations estiverem ignoradas.
+    # Migrations e Edge Functions continuam protegidas pelo workflow_dispatch + release_production.
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' ||
        (github.event_name == 'workflow_dispatch' && inputs.release_production))
-    needs: [build, supabase-migrations]
+    needs: [build]
     permissions:
       contents: read
       pages: write
