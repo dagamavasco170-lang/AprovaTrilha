@@ -61,8 +61,8 @@ values (
 select ok(
     (
         select count(*) = 4 and bool_and(c.relrowsecurity)
-        from pg_namespace as n
-        join pg_class as c on c.relnamespace = n.oid
+        from pg_class as c
+        join pg_namespace as n on n.oid = c.relnamespace
         where (
             n.nspname = 'public'
             and c.relname in (
@@ -97,7 +97,7 @@ select ok(
                 and tablename = 'push_worker_runs'
             )
         )
-        and roles && array['anon', 'authenticated']::name[]
+        and roles && array['anon', 'authenticated']:: name[]
     ),
     'operational tables expose no client-role RLS policies'
 );
@@ -283,8 +283,9 @@ select throws_ok(
     $rls$
         update public.push_delivery_failures
         set error_code = 'UNAUTHORIZED_UPDATE'
-        where token_fingerprint =
+        where token_fingerprint in (
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        )
     $rls$,
     '42501',
     null,
