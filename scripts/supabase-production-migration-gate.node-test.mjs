@@ -2,53 +2,70 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const workflow = await readFile(
-  new URL("../.github/workflows/build.yml", import.meta.url),
-  "utf8",
-);
+const [webWorkflow, androidWorkflow] = await Promise.all([
+  readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
+  readFile(new URL("../.github/workflows/android-release.yml", import.meta.url), "utf8"),
+]);
 
-function getJob(name) {
-  const start = workflow.indexOf(`  ${name}:\n`);
+function getJob(source, name) {
+  const start = source.indexOf(`  ${name}:\n`);
   assert.notEqual(start, -1, `workflow job "${name}" exists`);
-  const remainder = workflow.slice(start);
+  const remainder = source.slice(start);
   const nextJob = remainder.search(/\n  [a-z0-9_-]+:\n/);
   return nextJob === -1 ? remainder : remainder.slice(0, nextJob);
 }
 
 test("migrations de produção exigem execução manual e opção explicitamente habilitada", () => {
-  const input = workflow.slice(
-    workflow.indexOf("  workflow_dispatch:"),
-    workflow.indexOf("\n\npermissions:"),
+  const input = webWorkflow.slice(
+    webWorkflow.indexOf("  workflow_dispatch:"),
+    webWorkflow.indexOf("\n\npermissions:"),
   );
-  const migrationJob = getJob("supabase-migrations");
+  const migrationJob = getJob(webWorkflow, "supabase-migrations");
 
-  assert.match(input, /release_production:[\s\S]*?default: false/);
-  assert.match(migrationJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(migrationJob, /inputs\.release_production/);
-  assert.doesNotMatch(migrationJob, /github\.event_name == 'push'/);
-  assert.match(migrationJob, /supabase db push --yes/);
+  assert.ok(input.includes("release_production:"));
+  assert.ok(input.includes("default: false"));
+  assert.ok(migrationJob.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(migrationJob.includes("inputs.release_production"));
+  assert.ok(!migrationJob.includes("github.event_name == 'push'"));
+  assert.ok(migrationJob.includes("supabase db push --yes"));
 });
 
-test("push na main mantém pré-validação Supabase estritamente somente leitura", () => {
-  const preflight = getJob("supabase-migrations-preflight");
+test("preflight detecta migrations pendentes em leitura e falha de forma fechada", () => {
+  const preflight = getJob(webWorkflow, "supabase-migrations-preflight");
 
-  assert.match(preflight, /github\.event_name == 'push'/);
-  assert.match(preflight, /supabase db push --dry-run/);
-  assert.doesNotMatch(preflight, /supabase db push --yes/);
+  assert.ok(preflight.includes("steps.detect-pending.outputs.pending"));
+  assert.ok(preflight.includes("supabase db push --dry-run"));
+  assert.ok(preflight.includes("Would push these migrations:"));
+  assert.ok(preflight.includes("Remote database is up to date."));
+  assert.ok(preflight.includes("Resposta inesperada do Supabase CLI"));
+  assert.ok(!preflight.includes("supabase db push --yes"));
 });
 
-test("publicação do GitHub Pages não depende da execução de migrations", () => {
-  const deploy = getJob("deploy");
+test("push na main só publica o GitHub Pages quando não há migrations pendentes", () => {
+  const deploy = getJob(webWorkflow, "deploy");
 
-  assert.match(deploy, /github\.event_name == 'push'/);
-  assert.match(deploy, /needs: \[build\]/);
-  assert.doesNotMatch(deploy, /needs: \[build, supabase-migrations\]/);
+  assert.ok(deploy.includes("needs.supabase-migrations-preflight.outputs.pending == 'false'"));
+  assert.ok(deploy.includes("needs.supabase-migrations.result == 'success'"));
+  assert.ok(deploy.includes("github.event_name == 'push'"));
+  assert.ok(deploy.includes("needs: [build, supabase-migrations-preflight, supabase-migrations]"));
 });
 
-test("publicação das Edge Functions continua condicionada às migrations manuais", () => {
-  const functions = getJob("supabase-functions");
+test("Edge Functions continuam condicionadas à execução manual que aplica migrations", () => {
+  const functions = getJob(webWorkflow, "supabase-functions");
 
-  assert.match(functions, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(functions, /inputs\.release_production/);
-  assert.match(functions, /needs: \[build, supabase-migrations\]/);
+  assert.ok(functions.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(functions.includes("inputs.release_production"));
+  assert.ok(functions.includes("needs: [build, supabase-migrations]"));
+});
+
+test("release Android é bloqueada até o histórico remoto de migrations estar sincronizado", () => {
+  const preflight = getJob(androidWorkflow, "supabase-migrations-preflight");
+  const release = getJob(androidWorkflow, "publish-release");
+
+  assert.ok(preflight.includes("supabase db push --dry-run"));
+  assert.ok(preflight.includes("Would push these migrations:"));
+  assert.ok(preflight.includes("Remote database is up to date."));
+  assert.ok(!preflight.includes("supabase db push --yes"));
+  assert.ok(release.includes("needs.supabase-migrations-preflight.outputs.pending == 'false'"));
+  assert.ok(release.includes("needs: [freshness, android-build, android-smoke, supabase-migrations-preflight]"));
 });
