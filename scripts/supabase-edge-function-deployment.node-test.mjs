@@ -93,9 +93,39 @@ test("as três funções sem JWT no gateway validam seus próprios controles sem
   assert.ok(functionsJob.includes("sem token interno"));
 });
 
-test("publicação das Edge Functions continua atrás da autorização manual e das migrations", () => {
+test("a publicação exclusiva das Edge Functions exige autorização manual e preflight limpo", () => {
+  const preflight = getJob(workflow, "supabase-migrations-preflight");
+
+  assert.ok(workflow.includes("publish_edge_functions:"));
+  assert.ok(workflow.includes("não aplica migrations nem publica o site"));
+  assert.ok(
+    preflight.includes(
+      "inputs.release_production || inputs.publish_edge_functions",
+    ),
+  );
   assert.ok(functionsJob.includes("github.event_name == 'workflow_dispatch'"));
-  assert.ok(functionsJob.includes("inputs.release_production"));
-  assert.ok(functionsJob.includes("needs: [build, supabase-migrations]"));
+  assert.ok(functionsJob.includes("inputs.publish_edge_functions"));
+  assert.ok(functionsJob.includes("needs.build.result == 'success'"));
+  assert.ok(
+    functionsJob.includes(
+      "needs.supabase-migrations-preflight.result == 'success'",
+    ),
+  );
+  assert.ok(
+    functionsJob.includes(
+      "needs.supabase-migrations-preflight.outputs.pending == 'false'",
+    ),
+  );
+  assert.ok(
+    functionsJob.includes(
+      "inputs.release_production && needs.supabase-migrations.result == 'success'",
+    ),
+  );
+  assert.ok(
+    functionsJob.includes(
+      "needs: [build, supabase-migrations-preflight, supabase-migrations]",
+    ),
+  );
   assert.ok(functionsJob.includes("timeout-minutes: 30"));
+  assert.ok(!functionsJob.includes("supabase db push --yes"));
 });

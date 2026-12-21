@@ -37,7 +37,10 @@ test("main deployment publishes the training Edge Function after migrations and 
   const end = buildWorkflow.indexOf("\n  deploy:", start);
   assert.ok(start >= 0 && end > start, "Supabase function deployment job must exist");
   const job = buildWorkflow.slice(start, end);
-  assert.match(job, /needs:\s*\[build,\s*supabase-migrations\]/);
+  assert.match(
+    job,
+    /needs:\s*\[build,\s*supabase-migrations-preflight,\s*supabase-migrations\]/,
+  );
   assert.match(job, /supabase functions deploy radar-ai-training --use-api --yes/);
   assert.ok(job.includes("for function_name in radar-ai-claim-review radar-ai-tutor push-notifications radar-ai-training search-video-lessons study-question-explanation; do"));
 });
