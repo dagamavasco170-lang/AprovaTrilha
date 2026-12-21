@@ -206,8 +206,21 @@ begin
     return new;
   end if;
 
-  if (pg_catalog.to_jsonb(new) - 'updated_at')
-     is not distinct from (pg_catalog.to_jsonb(old) - 'updated_at') then
+  -- Publication/review state transitions are workflow metadata, not edits
+  -- to the question's pedagogical content (for example, source quarantine).
+  if (
+      pg_catalog.to_jsonb(new)
+      - 'updated_at'
+      - 'published'
+      - 'review_status'
+      - 'reviewed_at'
+  ) is not distinct from (
+      pg_catalog.to_jsonb(old)
+      - 'updated_at'
+      - 'published'
+      - 'review_status'
+      - 'reviewed_at'
+  ) then
     return new;
   end if;
 
@@ -347,7 +360,7 @@ as $$
 begin
   if old.published is true then
     raise exception
-      'Questões publicadas não podem ser excluídas; preserve o ID canônico e use o fluxo controlado de correção.'
+      'Questões publicadas não podem ser excluídas diretamente.'
       using errcode = '55000';
   end if;
 

@@ -2,7 +2,7 @@
 -- This test is isolated in a transaction and never changes production data.
 begin;
 
-select plan(15);
+select plan(16);
 
 insert into auth.users (
     id,
@@ -140,17 +140,37 @@ select set_config(
 -- First publication and its answer write are not a new version.
 update public.study_questions
 set published = true
-where exam_name = 'ER VERSION HISTORY fixture';
+where exam_name in (
+    'ER VERSION HISTORY fixture',
+    'ER VERSION HISTORY batch'
+);
 update public.study_question_answers
 set answer = 'b', explanation = 'Gabarito definitivo na primeira publicação.'
-where question_id = (
+where question_id in (
     select id from public.study_questions
-    where exam_name = 'ER VERSION HISTORY fixture'
+    where exam_name in (
+        'ER VERSION HISTORY fixture',
+        'ER VERSION HISTORY batch'
+    )
 );
 select is(
     (select count(*) from public.study_question_versions),
     0::bigint,
     'initial publication, including a batch, creates no versions'
+);
+
+-- Quarantining a published source item changes workflow state only.
+update public.study_questions
+set
+    published = false,
+    review_status = 'manual_review',
+    reviewed_at = now()
+where exam_name = 'ER VERSION HISTORY batch';
+
+select is(
+    (select count(*) from public.study_question_versions),
+    0::bigint,
+    'quarantine metadata changes do not create a question version'
 );
 
 select set_config('editalradar.question_initial_publication_ids', '[]', true);
