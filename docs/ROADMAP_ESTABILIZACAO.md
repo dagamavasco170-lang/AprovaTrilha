@@ -58,6 +58,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 **Prioridade:** P0
 
 ### Checklist
+
 - [ ] Registrar SHA servido pelo GitHub Pages, deployment Vercel e versão das Edge Functions críticas.
 - [ ] Criar matriz de smoke tests para visitante, usuário autenticado e administrador.
 - [ ] Cobrir login, logout, renovação de sessão, troca de conta e isolamento de dados.
@@ -68,6 +69,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Produzir artefato de baseline agregado e sem dados pessoais.
 
 ### Critérios de saída
+
 - [ ] Todos os fluxos críticos possuem roteiro reproduzível.
 - [ ] Cada execução identifica commit, ambiente, versão e resultado.
 - [ ] Logs não expõem credenciais, JWTs, dados pessoais ou conteúdo de formulários.
@@ -77,6 +79,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 **Prioridade:** P0 · **Dependência:** Fase 0
 
 ### 1.1 Diagnosticar HTTP 500
+
 - [ ] Instrumentar autenticação, rate limit, tentativa, leitura da questão, direitos/proveniência, manifesto, gabarito, contexto, chamada Gemini, validação e persistência.
 - [ ] Gerar `incidentId` em erros inesperados e registrar somente etapa, classe/código sanitizado, status do provedor e duração.
 - [ ] Manter resposta externa genérica, incluindo referência do incidente; nunca devolver stack trace ou mensagem interna do banco.
@@ -85,12 +88,14 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Confirmar que erro ao persistir candidata não libera resposta parcial nem duplica registros em retry.
 
 ### 1.2 Limitar requisições
+
 - [ ] Aplicar leitor limitado durante o consumo de `Request.body` em `radar-ai-tutor`.
 - [ ] Aplicar o mesmo padrão em `study-question-explanation` e `radar-ai-claim-review`.
 - [ ] Testar corpo acima do limite com e sem `Content-Length`, stream abortado, JSON inválido e corpo truncado.
 - [ ] Confirmar retorno 413/400 e nenhuma consulta/gravação antes de rejeitar a requisição.
 
 ### 1.3 Reconciliar código publicado
+
 - [ ] Comparar fontes versionadas, configuração `verify_jwt`, versão publicada e commit da `main`.
 - [ ] Identificar causa do drift e registrar funções/arquivos divergentes.
 - [ ] Homologar em projeto descartável: autenticação, rate limit, proveniência, validação e persistência.
@@ -99,6 +104,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Conferir a versão após deploy e executar smoke tests sem gravações de usuário.
 
 ### 1.4 UX de erro
+
 - [ ] Mapear estados para sessão expirada, tentativa obrigatória, questão inelegível, limite temporário, IA indisponível e resposta bloqueada.
 - [ ] Preservar a dúvida digitada em falhas recuperáveis.
 - [ ] Oferecer retry com backoff somente em 429/503/timeouts; não repetir gravações automaticamente.
@@ -106,6 +112,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Testar acessibilidade, foco, teclado e telas pequenas no site e Android.
 
 ### Critérios de saída
+
 - [ ] Ausência de manifesto resulta em bloqueio controlado (ex.: 409), não em 500.
 - [ ] Questão íntegra com tentativa registrada completa o fluxo em homologação.
 - [ ] Falhas simuladas retornam status esperado e geram logs sanitizados.
@@ -116,6 +123,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 **Prioridade:** P0 · **Dependência:** Fase 1 para validar o Tutor
 
 ### 2.1 Inventário
+
 - [ ] Ampliar `scripts/audit-official-question-import-orphans.mjs` para incluir questões publicadas/não publicadas, respostas, manifestos, eventos e histórico.
 - [ ] Gerar snapshots somente leitura antes de remediação.
 - [ ] Incluir ID, origem, status, publicação, banca, concurso, ano, hash, página, número, URL, fingerprint, gabarito e justificativa.
@@ -124,6 +132,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Identificar itens que devem ficar bloqueados para tutoria até revisão; não executar mudança de produção nesta etapa.
 
 ### 2.2 Recuperar IDs 996, 999, 1000 e 1001
+
 - [ ] Conferir enunciado e todas as alternativas com a página original do PDF.
 - [ ] Conferir gabarito com a versão definitiva e caderno correto.
 - [ ] Verificar URLs, SHA-256, página, número, banca, concurso, ano, titularidade e restrições.
@@ -134,6 +143,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Manter o registro bloqueado até conclusão formal da conferência.
 
 ### 2.3 Impedir recorrência
+
 - [ ] Exigir manifesto publicado correspondente para questão `origin = exam_import` publicada.
 - [ ] Validar hash, página, número, banca, concurso, ano, URL, enunciado, alternativas e gabarito.
 - [ ] Exigir evento append-only de aprovação correspondente ao conteúdo exato.
@@ -142,6 +152,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Exibir órfãs publicadas e não publicadas na fila administrativa.
 
 ### 2.4 Testes de integridade
+
 - [ ] PgTAP: publicação sem manifesto.
 - [ ] PgTAP: manifesto de outra questão.
 - [ ] PgTAP: hash, página, número, URL, banca, concurso ou ano divergente.
@@ -151,6 +162,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] E2E do Tutor: questão íntegra e questão bloqueada por proveniência.
 
 ### Critérios de saída
+
 - [ ] Zero questões oficiais publicadas sem manifesto e aprovação correspondentes ao conteúdo.
 - [ ] Órfãs restantes possuem motivo, bloqueio e próximo responsável registrados.
 - [ ] Nenhum conteúdo/gabarito foi alterado sem confronto com PDF e gabarito definitivo.
@@ -161,6 +173,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 **Prioridade:** P1
 
 ### Checklist funcional
+
 - [ ] Playwright: visitante pesquisa, filtra, consulta detalhes e abre fonte oficial.
 - [ ] Playwright: login, logout, sessão expirada, retorno OAuth e recuperação.
 - [ ] Testar favoritos e preferências sincronizados.
@@ -172,6 +185,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Não apresentar lista vazia como resultado válido quando a consulta falhar.
 
 ### Checklist PWA/offline
+
 - [ ] Testar instalação no Chrome/Edge e instruções equivalentes para Safari.
 - [ ] Testar primeiro acesso online e abertura offline posterior.
 - [ ] Testar cache incompleto, falha no precache, cache antigo e atualização.
@@ -180,11 +194,13 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Testar retorno da rede sem duplicar gravações.
 
 ### Checklist visual/acessibilidade
+
 - [ ] Testar celular, tablet, desktop, zoom e modo claro/escuro.
 - [ ] Testar teclado, foco visível, leitores de tela, tabs, diálogos e formulários.
 - [ ] Garantir conteúdo crítico acessível em telas pequenas.
 
 ### Critérios de saída
+
 - [ ] Jornadas críticas passam em Playwright no build de produção.
 - [ ] Deep links, refresh e assets funcionam no GitHub Pages.
 - [ ] PWA abre offline após instalação e atualiza sem corromper cache.
@@ -195,6 +211,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 **Prioridade:** P1
 
 ### Checklist instalação/sessão
+
 - [ ] Testar instalação limpa e atualização sobre versão anterior assinada.
 - [ ] Testar login, restauração de sessão, refresh, logout e troca de conta.
 - [ ] Confirmar armazenamento criptografado com Android Keystore/AES-GCM.
@@ -202,12 +219,14 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Testar retomada após Activity recriada, processo morto, rotação e background.
 
 ### Checklist WebView/navegação
+
 - [ ] Testar origens confiáveis, redirecionamentos, links externos e bloqueio de esquemas perigosos.
 - [ ] Testar TLS inválido, falha HTTP, renderizador encerrado e recuperação da WebView.
 - [ ] Confirmar bridge restrita à origem confiável e aos callbacks previstos.
 - [ ] Testar deep links de push em primeiro plano, segundo plano e app encerrado.
 
 ### Checklist notificações/estudos
+
 - [ ] Testar permissão de notificação concedida, negada e alterada nas configurações.
 - [ ] Testar registro, rotação e remoção de token FCM.
 - [ ] Testar push duplicado, inválido, expirado e destino desconhecido.
@@ -215,6 +234,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Testar questões, progresso e Professor IA no Android.
 
 ### Checklist release
+
 - [ ] Testar Android 10, Android 15 e versão mínima declarada no Gradle.
 - [ ] Rodar testes unitários, instrumentados, lint e build release.
 - [ ] Validar versionCode/versionName monotônicos.
@@ -224,6 +244,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Fazer smoke test em aparelho físico antes de declarar release estável.
 
 ### Critérios de saída
+
 - [ ] Instalação limpa e atualização passam em todos os níveis suportados.
 - [ ] Sessão, WebView, bridge, push e deep links passam após cold start e retomada.
 - [ ] APK/AAB possuem assinatura esperada.
@@ -234,6 +255,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 **Prioridade:** P1/P2
 
 ### Checklist banco/RLS/RPC
+
 - [ ] Triar cada alerta do Supabase Advisor individualmente.
 - [ ] Para cada tabela sem policy, verificar grants, consumidores e intenção backend-only; não criar policy genérica.
 - [ ] Revisar funções `SECURITY DEFINER`: necessidade, `search_path` fixo, privilégios mínimos e validação de papel/identidade.
@@ -245,6 +267,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Manter testes pgTAP de isolamento e RLS como gates.
 
 ### Checklist Auth/segredos
+
 - [ ] Avaliar e habilitar proteção contra senhas comprometidas no Supabase Auth.
 - [ ] Testar cadastro, login, recuperação de senha, OAuth Google e expiração/renovação.
 - [ ] Usar `app_metadata.role` para autorização administrativa; nunca confiar em `user_metadata`.
@@ -252,6 +275,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Garantir permissões mínimas dos workflows e `persist-credentials: false` quando aplicável.
 
 ### Checklist CSP/branch protection
+
 - [ ] Coletar violações CSP e classificar origens necessárias.
 - [ ] Aplicar CSP em etapas, testando login, vídeo, OAuth e recursos externos.
 - [ ] Definir aprovações obrigatórias e revisores da `main`, quando houver mantenedores independentes.
@@ -259,6 +283,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Confirmar regras de Environments para tarefas sensíveis; workflow não cria aprovação obrigatória nem impede auto-review sozinho.
 
 ### Critérios de saída
+
 - [ ] Alertas críticos/altos corrigidos ou com exceção formal, responsável e prazo.
 - [ ] Matriz RLS/grants/RPC testada.
 - [ ] CSP aplicada sem quebrar fluxos legítimos.
@@ -269,12 +294,14 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 **Prioridade:** P2
 
 ### Checklist catálogo/fontes
+
 - [ ] Testar fonte indisponível, mudança HTML/PDF, redirecionamento e URL não confiável.
 - [ ] Manter datas, vagas e inscrições incertas como pendentes.
 - [ ] Testar duplicidade, retificação ambígua e correspondência incompleta de cargo/órgão.
 - [ ] Atualizar automaticamente apenas campos objetivos comprovados.
 
 ### Checklist ingestão de questões
+
 - [ ] Testar PDF corrompido, protegido, digitalizado, OCR e páginas faltantes.
 - [ ] Testar cadernos diferentes e gabarito preliminar versus definitivo.
 - [ ] Testar figuras, tabelas, fórmulas e elementos visuais.
@@ -283,6 +310,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Decidir se questões `ai_generated` publicadas também precisam de histórico imutável e cobrir a regra escolhida com trigger/pgTAP.
 
 ### Checklist vídeos/push
+
 - [ ] Testar vídeo removido, timeout, indisponibilidade e retomada.
 - [ ] Testar troca de conta e cancelamento de operações ao sair da tela.
 - [ ] Preservar testes existentes de payload inválido na fila push.
@@ -291,6 +319,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Evitar logs com token ou conteúdo privado da notificação.
 
 ### Checklist automações
+
 - [ ] Verificar idempotência em reexecuções e concorrência.
 - [ ] Verificar limites de execução, orçamento e consumo de IA.
 - [ ] Testar cancelamento, retomada e rate limit.
@@ -298,6 +327,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Reconciliar contagens de itens processados, rejeitados, pendentes e publicados.
 
 ### Critérios de saída
+
 - [ ] Automações têm estados finais/recuperáveis documentados.
 - [ ] Fonte incerta, questão sem direitos ou gabarito não definitivo não é publicada.
 - [ ] Reexecução não duplica registros nem publica parcialmente.
@@ -308,6 +338,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 **Prioridade:** P1/P2
 
 ### Checklist pipeline
+
 - [ ] Manter testes, qualidade, build web, Playwright, CodeQL, pgTAP e testes Android como gates.
 - [ ] Evitar deploy desnecessário em alterações só de documentação.
 - [ ] Verificar que Pages e Vercel publicam o SHA esperado.
@@ -317,6 +348,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Preservar artefatos Playwright, Android e relatórios de testes.
 
 ### Checklist releases/rollback
+
 - [ ] Definir versão estável e estratégia de versionamento web/Android.
 - [ ] Validar APK/AAB, checksums, assinatura, tag e notas da release.
 - [ ] Conferir domínio, Pages, Vercel e status dos deployments após publicar.
@@ -326,6 +358,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Ensaiar rollback em homologação.
 
 ### Checklist documentação/suporte
+
 - [ ] Alinhar README, `android/README.md`, `ANDROID_SIGNING.md`, tags e notas da release.
 - [ ] Documentar variáveis, secrets, Environments e responsáveis sem expor valores.
 - [ ] Criar runbooks para Auth, Tutor IA, Supabase, Pages/Vercel, Android e FCM.
@@ -334,6 +367,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Validar links de download e instalação.
 
 ### Critérios de saída
+
 - [ ] CI impede promoção insegura e identifica jobs ignorados.
 - [ ] Release identifica commit e artefatos.
 - [ ] Rollback ensaiado em homologação.
@@ -342,23 +376,27 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 ## Definição de estabilidade — checklist final de aceite
 
 ### Site/PWA
+
 - [ ] Jornadas críticas E2E passam em duas execuções consecutivas.
 - [ ] Login, logout, troca de conta e isolamento passam em navegador real.
 - [ ] Deep links e refresh funcionam no domínio publicado.
 - [ ] Instalação/atualização PWA passam; conteúdo offline não é apresentado como atualizado quando está desatualizado.
 
 ### Android
+
 - [ ] Instalação limpa e atualização passam na matriz suportada.
 - [ ] Smoke test de login, estudos, vídeo, push e retomada passa.
 - [ ] APK/AAB publicados têm assinatura e checksums verificados.
 
 ### Tutor/questões
+
 - [ ] Falhas inesperadas do Professor IA geram `incidentId` e diagnóstico sanitizado.
 - [ ] Questões oficiais publicadas têm manifesto, gabarito e aprovação correspondentes.
 - [ ] Questões inelegíveis retornam bloqueio controlado, sem geração sem fonte.
 - [ ] Fluxo completo do Professor IA passa em homologação com questão íntegra.
 
 ### Backend/operação
+
 - [ ] Migrations locais/remotas sincronizadas.
 - [ ] Testes RLS, pgTAP e isolamento passam.
 - [ ] Não há alerta crítico/alto sem correção ou exceção formal.
