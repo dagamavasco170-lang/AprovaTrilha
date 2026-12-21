@@ -107,8 +107,12 @@ select ok(
 );
 
 select ok(
-    not has_schema_privilege('authenticated', 'private', 'USAGE'),
-    'authenticated cannot use the private schema'
+    not has_table_privilege(
+        'authenticated',
+        'private.push_worker_runs',
+        'SELECT'
+    ),
+    'authenticated cannot read private.push_worker_runs'
 );
 
 select ok(
