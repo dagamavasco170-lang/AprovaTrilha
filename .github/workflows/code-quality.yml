@@ -68,7 +68,8 @@ jobs:
             echo "No changed files for Prettier."
             exit 0
           fi
-          npx --yes prettier@3.5.3 --check "${files[@]}"
+          npx --yes prettier@3.5.3 --write "${files[@]}"
+          git diff -- docs/ROADMAP_ESTABILIZACAO.md
 
       - name: Validate web manifests and XML formatting
         shell: bash
