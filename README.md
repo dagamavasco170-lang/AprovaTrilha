@@ -8,6 +8,8 @@ Consulte o arquivo [LICENSE](./LICENSE) para conhecer os termos aplicáveis.
 
 Plataforma web para descobrir e acompanhar concursos públicos, comparar oportunidades, consultar fontes oficiais e organizar a preparação.
 
+Consulte o [Roadmap de estabilização](./docs/ROADMAP_ESTABILIZACAO.md) para acompanhar as correções priorizadas, os checklists técnicos e os critérios de estabilidade do site e aplicativo.
+
 ## Cobertura inicial
 
 A primeira curadoria reúne oportunidades federais verificadas em páginas oficiais do Banco Central, Receita Federal e CGU, conferidas em 21/11/2026.
