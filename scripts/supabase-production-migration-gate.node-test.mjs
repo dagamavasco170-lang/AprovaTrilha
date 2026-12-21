@@ -4,7 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const [webWorkflow, androidWorkflow] = await Promise.all([
   readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
-  readFile(new URL("../.github/workflows/android-release.yml", import.meta.url), "utf8"),
+  readFile(
+    new URL("../.github/workflows/android-release.yml", import.meta.url),
+    "utf8",
+  ),
 ]);
 
 function getJob(source, name) {
@@ -44,10 +47,18 @@ test("preflight detecta migrations pendentes em leitura e falha de forma fechada
 test("push na main só publica o GitHub Pages quando não há migrations pendentes", () => {
   const deploy = getJob(webWorkflow, "deploy");
 
-  assert.ok(deploy.includes("needs.supabase-migrations-preflight.outputs.pending == 'false'"));
+  assert.ok(
+    deploy.includes(
+      "needs.supabase-migrations-preflight.outputs.pending == 'false'",
+    ),
+  );
   assert.ok(deploy.includes("needs.supabase-migrations.result == 'success'"));
   assert.ok(deploy.includes("github.event_name == 'push'"));
-  assert.ok(deploy.includes("needs: [build, supabase-migrations-preflight, supabase-migrations]"));
+  assert.ok(
+    deploy.includes(
+      "needs: [build, supabase-migrations-preflight, supabase-migrations]",
+    ),
+  );
 });
 
 test("Edge Functions continuam condicionadas à execução manual que aplica migrations", () => {
