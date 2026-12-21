@@ -14,13 +14,13 @@ Este padrão consolida o procedimento operacional. Ele não substitui as políti
 
 ## 2. Conceitos que não podem ser confundidos
 
-| Conceito | Significado operacional |
-|---|---|
-| Candidato/importação | Extração ainda não liberada para estudantes. Pode estar pendente ou em quarentena. |
+| Conceito                 | Significado operacional                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Candidato/importação     | Extração ainda não liberada para estudantes. Pode estar pendente ou em quarentena.                           |
 | Revisão/aprovação humana | Conferência registrada com evidências. A aprovação gera um evento auditável vinculado ao conteúdo conferido. |
-| Publicação | Questão efetivamente disponível no catálogo, com gabarito registrado e vínculo com a importação. |
-| Duplicata | Novo candidato que corresponde a uma questão já existente. Não deve gerar uma segunda questão pública. |
-| Remediação | Correção controlada de um item em quarentena, com snapshot do estado anterior. Não equivale a publicar. |
+| Publicação               | Questão efetivamente disponível no catálogo, com gabarito registrado e vínculo com a importação.             |
+| Duplicata                | Novo candidato que corresponde a uma questão já existente. Não deve gerar uma segunda questão pública.       |
+| Remediação               | Correção controlada de um item em quarentena, com snapshot do estado anterior. Não equivale a publicar.      |
 
 **Aprovada não significa necessariamente publicada.** Na fila de exceções, a aprovação humana registra um evento imutável e vinculado a um digest do conteúdo. A publicação só deve ser considerada concluída depois da validação do servidor e da confirmação do estado publicado no catálogo. Uma mensagem no chat, uma nota de qualidade ou o clique de aprovação, isoladamente, não comprovam publicação.
 
@@ -38,14 +38,14 @@ O fingerprint normalizado ajuda a localizar conteúdo igual, mas **não substitu
 
 ### Decisão obrigatória ao encontrar correspondência
 
-| Resultado da busca | Conduta |
-|---|---|
-| Mesmo PDF (mesmo SHA-256), página, número e fingerprint; registro já publicado | Não criar, reimportar, reaprovar nem editar. Reutilizar o ID canônico e encerrar o processamento desse item. |
-| Mesmo PDF, página e número; importação ainda pendente | Continuar a análise no registro existente. Não criar outra importação. |
-| Mesmo PDF, página e número; item em quarentena | Continuar a recuperação/remediação no registro existente, preservando seu histórico. |
-| Mesmo concurso e fingerprint, mas PDF, página ou proveniência diferentes | Tratar como possível duplicata ou nova ocorrência. Comparar as fontes e registrar a decisão; não mesclar nem sobrescrever automaticamente. |
-| Mesma identidade documental, mas fingerprint/conteúdo divergente | Interromper a publicação do item e reconciliar a divergência com o PDF e o gabarito oficiais. Não substituir o conteúdo anterior silenciosamente. |
-| Nenhuma correspondência confiável | Criar um único candidato e seguir o fluxo normal. |
+| Resultado da busca                                                             | Conduta                                                                                                                                           |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mesmo PDF (mesmo SHA-256), página, número e fingerprint; registro já publicado | Não criar, reimportar, reaprovar nem editar. Reutilizar o ID canônico e encerrar o processamento desse item.                                      |
+| Mesmo PDF, página e número; importação ainda pendente                          | Continuar a análise no registro existente. Não criar outra importação.                                                                            |
+| Mesmo PDF, página e número; item em quarentena                                 | Continuar a recuperação/remediação no registro existente, preservando seu histórico.                                                              |
+| Mesmo concurso e fingerprint, mas PDF, página ou proveniência diferentes       | Tratar como possível duplicata ou nova ocorrência. Comparar as fontes e registrar a decisão; não mesclar nem sobrescrever automaticamente.        |
+| Mesma identidade documental, mas fingerprint/conteúdo divergente               | Interromper a publicação do item e reconciliar a divergência com o PDF e o gabarito oficiais. Não substituir o conteúdo anterior silenciosamente. |
+| Nenhuma correspondência confiável                                              | Criar um único candidato e seguir o fluxo normal.                                                                                                 |
 
 O banco já possui restrições de unicidade para a identidade documental (hash do PDF + página + número) e para fingerprints de questões importadas. Essas restrições são uma última barreira contra duplicatas; não substituem a busca prévia nem autorizam contornar conflitos alterando texto, hash ou metadados.
 
