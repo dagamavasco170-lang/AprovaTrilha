@@ -538,10 +538,70 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: bash "$GITHUB_WORKSPACE/scripts/android-emulator-smoke.sh"
 
+  supabase-migrations-preflight:
+    name: Verify production migrations before Android release
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.publish_release))
+    needs: [freshness]
+    outputs:
+      pending: ${{ steps.detect-pending.outputs.pending }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: supabase-production-migrations
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: xrdtqbatynoofkjtjgeq
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate Supabase production credentials
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Configure SUPABASE_ACCESS_TOKEN in GitHub Actions."; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Configure SUPABASE_DB_PASSWORD in GitHub Actions."; exit 1; }
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.4.0
+      - name: Initialize Supabase configuration
+        run: supabase init
+      - name: Validate remote migration history (read-only)
+        run: supabase migration list --remote="$SUPABASE_PROJECT_REF" --password="$SUPABASE_DB_PASSWORD"
+      - name: Detect unapplied production migrations (read-only)
+        id: detect-pending
+        shell: bash
+        run: |
+          set -euo pipefail
+          dry_run_output="$(supabase db push --dry-run --remote="$SUPABASE_PROJECT_REF" --password="$SUPABASE_DB_PASSWORD" 2>&1)" || {
+            printf '%s\n' "$dry_run_output"
+            echo "::error::Unable to verify Supabase production migration state."
+            exit 1
+          }
+          printf '%s\n' "$dry_run_output"
+          if grep -Fq "Would push these migrations:" <<< "$dry_run_output"; then
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Unapplied production migrations detected; Android release is blocked."
+          elif grep -Fq "Remote database is up to date." <<< "$dry_run_output"; then
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+            echo "Production database is current; Android release may continue."
+          else
+            echo "::error::Unexpected Supabase CLI response; Android release is blocked."
+            exit 1
+          fi
+
   publish-release:
     name: Publish signed Android release
-    needs: [freshness, android-build, android-smoke]
-    if: needs.freshness.outputs.eligible == 'true' && github.ref == 'refs/heads/main' && needs.android-build.outputs.release_ready == 'true' && needs.android-smoke.result == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true))
+    needs:
+      [freshness, android-build, android-smoke, supabase-migrations-preflight]
+    if: needs.freshness.outputs.eligible == 'true' && needs.supabase-migrations-preflight.outputs.pending == 'false' && github.ref == 'refs/heads/main' && needs.android-build.outputs.release_ready == 'true' && needs.android-smoke.result == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

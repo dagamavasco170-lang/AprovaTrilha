@@ -766,9 +766,13 @@ test("permissão de instalação usa Activity Result API sem callback legado", (
 
 test("release Android só publica depois de instalação e atualização real em Android 10", () => {
   assert.ok(androidWorkflow.includes("  android-smoke:"));
+  assert.match(
+    androidWorkflow,
+    /needs:\s*\[freshness,\s*android-build,\s*android-smoke,\s*supabase-migrations-preflight\]/,
+  );
   assert.ok(
     androidWorkflow.includes(
-      "needs: [freshness, android-build, android-smoke]",
+      "needs.supabase-migrations-preflight.outputs.pending == 'false'",
     ),
   );
   assert.ok(

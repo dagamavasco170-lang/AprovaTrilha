@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       release_production:
-        description: "Migrations são aplicadas automaticamente após push aprovado na main; autoriza publicação manual das Edge Functions e do GitHub Pages."
+        description: "Aplica migrations de produção somente nesta execução manual quando habilitada; também autoriza publicar Edge Functions e GitHub Pages."
         required: true
         default: false
         type: boolean
@@ -133,6 +133,8 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' ||
        (github.event_name == 'workflow_dispatch' && inputs.release_production))
+    outputs:
+      pending: ${{ steps.detect-pending.outputs.pending }}
     needs: [test, code-quality]
     permissions:
       contents: read
@@ -160,17 +162,37 @@ jobs:
           version: 3.4.0
       - name: Inicializar configuração do Supabase
         run: supabase init
-      - name: Validar histórico e migrations pendentes (somente leitura)
+      - name: Validar histórico remoto de migrations (somente leitura)
+        run: supabase migration list --remote="$SUPABASE_PROJECT_REF" --password="$SUPABASE_DB_PASSWORD"
+      - name: Detectar migrations pendentes sem aplicar alterações
+        id: detect-pending
+        shell: bash
         run: |
-          supabase migration list --remote="$SUPABASE_PROJECT_REF" --password="$SUPABASE_DB_PASSWORD"
-          supabase db push --dry-run --remote="$SUPABASE_PROJECT_REF" --password="$SUPABASE_DB_PASSWORD"
+          set -euo pipefail
+          dry_run_output="$(supabase db push --dry-run --remote="$SUPABASE_PROJECT_REF" --password="$SUPABASE_DB_PASSWORD" 2>&1)" || {
+            printf '%s\n' "$dry_run_output"
+            echo "::error::Não foi possível verificar o estado remoto das migrations."
+            exit 1
+          }
+          printf '%s\n' "$dry_run_output"
+          if grep -Fq "Would push these migrations:" <<< "$dry_run_output"; then
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Existem migrations locais ainda não aplicadas em produção; deploys serão bloqueados."
+          elif grep -Fq "Remote database is up to date." <<< "$dry_run_output"; then
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+            echo "Banco de produção atualizado; deploys podem continuar."
+          else
+            echo "::error::Resposta inesperada do Supabase CLI; deploys bloqueados por segurança."
+            exit 1
+          fi
 
   supabase-migrations:
     name: Aplicar migrations no Supabase
+    # Alterações no banco de produção exigem acionamento manual explícito.
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' ||
-       (github.event_name == 'workflow_dispatch' && inputs.release_production))
+      github.event_name == 'workflow_dispatch' &&
+      inputs.release_production
     needs: [test, code-quality, supabase-migrations-preflight]
     permissions:
       contents: read
@@ -295,13 +317,18 @@ jobs:
 
   deploy:
     name: Publicar no GitHub Pages
-    # Publica o frontend em todo push validado na main. Migrations e Edge Functions
-    # continuam protegidas pelo workflow_dispatch + release_production.
+    # Pushes comuns só publicam quando o banco já está sincronizado.
+    # A execução manual aplica migrations antes de liberar a publicação.
     if: >-
+      always() &&
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' ||
-       (github.event_name == 'workflow_dispatch' && inputs.release_production))
-    needs: [build, supabase-migrations]
+      needs.build.result == 'success' &&
+      needs.supabase-migrations-preflight.result == 'success' &&
+      (
+        (github.event_name == 'push' && needs.supabase-migrations-preflight.outputs.pending == 'false') ||
+        (github.event_name == 'workflow_dispatch' && inputs.release_production && needs.supabase-migrations.result == 'success')
+      )
+    needs: [build, supabase-migrations-preflight, supabase-migrations]
     permissions:
       contents: read
       pages: write
