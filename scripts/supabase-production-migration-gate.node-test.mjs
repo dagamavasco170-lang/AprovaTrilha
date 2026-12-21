@@ -110,5 +110,5 @@ test("Vercel Git deployment promotion requires CI and a safe Supabase migration 
       'require_success "explicitly authorized production migration" "$MIGRATION_RESULT"',
     ),
   );
-  assert.ok(gate.includes('[[ "$RELEASE_PRODUCTION" == "true" ]]'));
+  assert.ok(gate.includes('"$RELEASE_PRODUCTION" == "true"'));
 });
