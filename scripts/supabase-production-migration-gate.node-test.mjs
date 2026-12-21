@@ -99,8 +99,16 @@ test("Vercel Git deployment promotion requires CI and a safe Supabase migration 
   );
   assert.ok(gate.includes("github.event_name == 'pull_request'"));
   assert.ok(gate.includes("github.event_name == 'push'"));
-  assert.ok(gate.includes("PENDING_MIGRATIONS: ${{ needs.supabase-migrations-preflight.outputs.pending }}"));
+  assert.ok(
+    gate.includes(
+      "PENDING_MIGRATIONS: ${{ needs.supabase-migrations-preflight.outputs.pending }}",
+    ),
+  );
   assert.ok(gate.includes('[[ "$PENDING_MIGRATIONS" != "false" ]]'));
-  assert.ok(gate.includes('require_success "explicitly authorized production migration" "$MIGRATION_RESULT"'));
+  assert.ok(
+    gate.includes(
+      'require_success "explicitly authorized production migration" "$MIGRATION_RESULT"',
+    ),
+  );
   assert.ok(gate.includes('[[ "$RELEASE_PRODUCTION" == "true" ]]'));
 });
