@@ -465,7 +465,6 @@ jobs:
         supabase-migrations,
       ]
     permissions:
-      actions: read
       contents: read
       statuses: write
     runs-on: ubuntu-latest
@@ -528,17 +527,32 @@ jobs:
         with:
           script: |
             const gatePassed = '${{ steps.verify-gate.outcome }}' === 'success';
-            const state = gatePassed ? 'pending' : 'failure';
             await github.rest.repos.createCommitStatus({
               owner: context.repo.owner,
               repo: context.repo.repo,
               sha: context.payload.pull_request.head.sha,
-              state,
+              state: gatePassed ? 'pending' : 'failure',
               context: 'Vercel - editalradar: Vercel Production Migration & CI Gate',
               description: gatePassed
                 ? 'Waiting for production migration preflight on main.'
                 : 'Pull request validation failed.',
               target_url: context.payload.pull_request.html_url,
+            });
+      - name: Publish the push result to the Vercel commit status
+        if: always() && github.event_name == 'push'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const gatePassed = '${{ steps.verify-gate.outcome }}' === 'success';
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: context.sha,
+              state: gatePassed ? 'success' : 'failure',
+              context: 'Vercel - editalradar: Vercel Production Migration & CI Gate',
+              description: gatePassed
+                ? 'CI and production migration preflight passed.'
+                : 'Production gate failed; promotion blocked.',
             });
       - name: Publish the manually authorized production result to Vercel
         if: always() && github.event_name == 'workflow_dispatch'
@@ -556,8 +570,3 @@ jobs:
                 ? 'Production migrations completed after manual authorization.'
                 : 'Manual production release checks failed.',
             });
-      - name: Notify Vercel of the production gate result
-        if: always() && github.event_name == 'push'
-        uses: vercel/repository-dispatch/actions/status@v1
-        with:
-          name: "Vercel - editalradar: Vercel Production Migration & CI Gate"
