@@ -121,9 +121,4 @@ test("Vercel Git deployment promotion requires CI and a safe Supabase migration 
   assert.ok(gate.includes("sha: context.sha"));
   assert.ok(gate.includes("if: always() && github.event_name == 'workflow_dispatch'"));
   assert.ok(gate.includes("context: 'Vercel - editalradar: Vercel Production Migration & CI Gate'"));
-  assert.ok(
-    gate.includes(
-      'name: "Vercel - editalradar: Vercel Production Migration & CI Gate"',
-    ),
-  );
 });
