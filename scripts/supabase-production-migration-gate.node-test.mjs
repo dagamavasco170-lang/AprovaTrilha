@@ -87,3 +87,20 @@ test("release Android é bloqueada até o histórico remoto de migrations estar 
     /needs:\s*\[freshness,\s*android-build,\s*android-smoke,\s*supabase-migrations-preflight\]/,
   );
 });
+
+test("Vercel Git deployment promotion requires CI and a safe Supabase migration state", () => {
+  const gate = getJob(webWorkflow, "vercel-production-gate");
+
+  assert.ok(gate.includes("name: Vercel Production Migration & CI Gate"));
+  assert.ok(gate.includes("always()"));
+  assert.match(
+    gate,
+    /needs:\s*\[test,\s*code-quality,\s*build,\s*supabase-migrations-preflight,\s*supabase-migrations\]/,
+  );
+  assert.ok(gate.includes("github.event_name == 'pull_request'"));
+  assert.ok(gate.includes("github.event_name == 'push'"));
+  assert.ok(gate.includes("PENDING_MIGRATIONS: ${{ needs.supabase-migrations-preflight.outputs.pending }}"));
+  assert.ok(gate.includes('[[ "$PENDING_MIGRATIONS" != "false" ]]'));
+  assert.ok(gate.includes('[[ "$MIGRATION_RESULT" != "success" ]]'));
+  assert.ok(gate.includes('[[ "$RELEASE_PRODUCTION" == "true" ]]'));
+});
