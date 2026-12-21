@@ -77,7 +77,9 @@ test("as seis funções com JWT obrigatório recebem probes sem sessão", () => 
   assert.ok(
     functionsJob.includes('function_name" = "study-question-explanation'),
   );
-  assert.ok(functionsJob.includes('"attemptId":"00000000-0000-4000-8000-000000000001"'));
+  assert.ok(
+    functionsJob.includes('"attemptId":"00000000-0000-4000-8000-000000000001"'),
+  );
 });
 
 test("as três funções sem JWT no gateway validam seus próprios controles sem escrita", () => {
