@@ -11,8 +11,12 @@ function createAdminDb({ rpcErrors = {} } = {}) {
     calls,
     async rpc(name, args) {
       calls.push({ kind: "rpc", name, args });
-      if (rpcErrors[name]) return { data: null, error: new Error(rpcErrors[name]) };
-      if (name === "ack_push_delivery_retry") return { data: true, error: null };
+      if (rpcErrors[name]) {
+        return { data: null, error: new Error(rpcErrors[name]) };
+      }
+      if (name === "ack_push_delivery_retry") {
+        return { data: true, error: null };
+      }
       return { data: 1, error: null };
     },
     from(table) {
@@ -22,16 +26,20 @@ function createAdminDb({ rpcErrors = {} } = {}) {
             async eq(column, value) {
               calls.push({ kind: "update", table, values, column, value });
               return { error: null };
-            }
+            },
           };
-        }
+        },
       };
-    }
+    },
   };
   return adminDb;
 }
 
-function job({ message = {}, readCount = 1, enqueuedAt = new Date(NOW - 1000).toISOString() } = {}) {
+function job({
+  message = {},
+  readCount = 1,
+  enqueuedAt = new Date(NOW - 1000).toISOString(),
+} = {}) {
   return {
     msg_id: 73,
     read_ct: readCount,
@@ -43,8 +51,8 @@ function job({ message = {}, readCount = 1, enqueuedAt = new Date(NOW - 1000).to
       url: "/",
       attempt: 1,
       expires_at: EXPIRY,
-      ...message
-    }
+      ...message,
+    },
   };
 }
 
@@ -57,7 +65,7 @@ function options(adminDb, sendMessage, overrides = {}) {
     sendMessage,
     now: () => NOW,
     random: () => 0,
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -74,12 +82,12 @@ describe("integração simulada do worker de notificações", () => {
       { title: "Aviso de teste", body: "Conteúdo sintético", url: "/" },
       "firebase-project-test",
       "fake-access-token",
-      120
+      120,
     );
     expect(db.calls).toContainEqual({
       kind: "rpc",
       name: "ack_push_delivery_retry",
-      args: { p_msg_id: 73 }
+      args: { p_msg_id: 73 },
     });
   });
 
@@ -91,19 +99,29 @@ describe("integração simulada do worker de notificações", () => {
       permanentTokenError: false,
       quotaLimited: false,
       code: "UNAVAILABLE",
-      retryAfter: null
+      retryAfter: null,
     });
 
     const result = await processPushDeliveryJob(options(db, sendMessage));
 
-    expect(result).toMatchObject({ outcome: "rescheduled", error_code: "UNAVAILABLE", attempts: 2 });
-    const retry = db.calls.find(call => call.name === "reschedule_push_delivery_retry");
+    expect(result).toMatchObject({
+      outcome: "rescheduled",
+      error_code: "UNAVAILABLE",
+      attempts: 2,
+    });
+    const retry = db.calls.find(
+      (call) => call.name === "reschedule_push_delivery_retry",
+    );
     expect(retry.args.p_old_msg_id).toBe(73);
     expect(retry.args.p_delay_seconds).toBe(2);
     expect(retry.args.p_message.expires_at).toBe(EXPIRY);
     expect(retry.args.p_message.attempt).toBe(2);
-    expect(db.calls.some(call => call.name === "ack_push_delivery_retry")).toBe(false);
-    expect(db.calls.some(call => call.name === "fail_push_delivery_retry")).toBe(false);
+    expect(
+      db.calls.some((call) => call.name === "ack_push_delivery_retry"),
+    ).toBe(false);
+    expect(
+      db.calls.some((call) => call.name === "fail_push_delivery_retry"),
+    ).toBe(false);
   });
 
   it("não agenda Retry-After que ultrapassa a validade e arquiva a mensagem", async () => {
@@ -114,17 +132,23 @@ describe("integração simulada do worker de notificações", () => {
       permanentTokenError: false,
       quotaLimited: false,
       code: "UNAVAILABLE",
-      retryAfter: "180"
+      retryAfter: "180",
     });
     const nearExpiry = new Date(NOW + 60_000).toISOString();
 
-    const result = await processPushDeliveryJob(options(db, sendMessage, {
-      job: job({ message: { expires_at: nearExpiry } })
-    }));
+    const result = await processPushDeliveryJob(
+      options(db, sendMessage, {
+        job: job({ message: { expires_at: nearExpiry } }),
+      }),
+    );
 
     expect(result).toEqual({ outcome: "expired_before_retry" });
-    expect(db.calls.some(call => call.name === "reschedule_push_delivery_retry")).toBe(false);
-    expect(db.calls.some(call => call.name === "ack_push_delivery_retry")).toBe(true);
+    expect(
+      db.calls.some((call) => call.name === "reschedule_push_delivery_retry"),
+    ).toBe(false);
+    expect(
+      db.calls.some((call) => call.name === "ack_push_delivery_retry"),
+    ).toBe(true);
   });
 
   it("descarta mensagem já vencida sem chamar o Firebase", async () => {
@@ -132,13 +156,17 @@ describe("integração simulada do worker de notificações", () => {
     const sendMessage = vi.fn();
     const expired = new Date(NOW - 1).toISOString();
 
-    const result = await processPushDeliveryJob(options(db, sendMessage, {
-      job: job({ message: { expires_at: expired } })
-    }));
+    const result = await processPushDeliveryJob(
+      options(db, sendMessage, {
+        job: job({ message: { expires_at: expired } }),
+      }),
+    );
 
     expect(result).toEqual({ outcome: "expired" });
     expect(sendMessage).not.toHaveBeenCalled();
-    expect(db.calls.some(call => call.name === "ack_push_delivery_retry")).toBe(true);
+    expect(
+      db.calls.some((call) => call.name === "ack_push_delivery_retry"),
+    ).toBe(true);
   });
 
   it("desativa token permanentemente inválido e confirma a fila", async () => {
@@ -147,15 +175,26 @@ describe("integração simulada do worker de notificações", () => {
       ok: false,
       retryable: false,
       permanentTokenError: true,
-      code: "UNREGISTERED"
+      code: "UNREGISTERED",
     });
 
     const result = await processPushDeliveryJob(options(db, sendMessage));
 
     expect(result).toEqual({ outcome: "disabled_invalid" });
-    expect(db.calls.some(call => call.kind === "update" && call.table === "push_devices" && call.values.enabled === false)).toBe(true);
-    expect(db.calls.some(call => call.name === "ack_push_delivery_retry")).toBe(true);
-    expect(db.calls.some(call => call.name === "fail_push_delivery_retry")).toBe(false);
+    expect(
+      db.calls.some(
+        (call) =>
+          call.kind === "update" &&
+          call.table === "push_devices" &&
+          call.values.enabled === false,
+      ),
+    ).toBe(true);
+    expect(
+      db.calls.some((call) => call.name === "ack_push_delivery_retry"),
+    ).toBe(true);
+    expect(
+      db.calls.some((call) => call.name === "fail_push_delivery_retry"),
+    ).toBe(false);
   });
 
   it("registra erro permanente que não é token como falha terminal", async () => {
@@ -164,14 +203,21 @@ describe("integração simulada do worker de notificações", () => {
       ok: false,
       retryable: false,
       permanentTokenError: false,
-      code: "SENDER_ID_MISMATCH"
+      code: "SENDER_ID_MISMATCH",
     });
 
     const result = await processPushDeliveryJob(options(db, sendMessage));
 
-    expect(result).toMatchObject({ outcome: "dead_letter", error_code: "SENDER_ID_MISMATCH" });
-    expect(db.calls.some(call => call.name === "fail_push_delivery_retry")).toBe(true);
-    expect(db.calls.some(call => call.name === "ack_push_delivery_retry")).toBe(false);
+    expect(result).toMatchObject({
+      outcome: "dead_letter",
+      error_code: "SENDER_ID_MISMATCH",
+    });
+    expect(
+      db.calls.some((call) => call.name === "fail_push_delivery_retry"),
+    ).toBe(true);
+    expect(
+      db.calls.some((call) => call.name === "ack_push_delivery_retry"),
+    ).toBe(false);
   });
 
   it("usa a data original de entrada para calcular expiração de mensagens legadas", async () => {
@@ -181,27 +227,130 @@ describe("integração simulada do worker de notificações", () => {
 
     const legacyJob = job({ enqueuedAt });
     delete legacyJob.message.expires_at;
-    const result = await processPushDeliveryJob(options(db, sendMessage, {
-      job: legacyJob
-    }));
+    const result = await processPushDeliveryJob(
+      options(db, sendMessage, {
+        job: legacyJob,
+      }),
+    );
 
     expect(result).toEqual({ outcome: "expired" });
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
   it("mantém a mensagem sem ACK quando a persistência da retentativa falha", async () => {
-    const db = createAdminDb({ rpcErrors: { reschedule_push_delivery_retry: "database unavailable" } });
+    const db = createAdminDb({
+      rpcErrors: {
+        reschedule_push_delivery_retry: "database unavailable",
+      },
+    });
     const sendMessage = vi.fn().mockResolvedValue({
       ok: false,
       retryable: true,
       permanentTokenError: false,
       quotaLimited: false,
       code: "UNAVAILABLE",
-      retryAfter: null
+      retryAfter: null,
     });
 
-    await expect(processPushDeliveryJob(options(db, sendMessage))).rejects.toThrow(/reagendar/i);
-    expect(db.calls.some(call => call.name === "ack_push_delivery_retry")).toBe(false);
-    expect(db.calls.some(call => call.name === "reschedule_push_delivery_retry")).toBe(true);
+    await expect(
+      processPushDeliveryJob(options(db, sendMessage)),
+    ).rejects.toThrow(/reagendar/i);
+    expect(
+      db.calls.some((call) => call.name === "ack_push_delivery_retry"),
+    ).toBe(false);
+    expect(
+      db.calls.some((call) => call.name === "reschedule_push_delivery_retry"),
+    ).toBe(true);
   });
+
+  it.each([
+    ["payload nulo", null],
+    ["payload em array", []],
+    [
+      "token abaixo do mínimo",
+      {
+        token: "curto",
+        title: "Aviso de teste",
+        body: "Conteúdo sintético",
+        url: "/",
+        expires_at: EXPIRY,
+      },
+    ],
+    [
+      "título vazio",
+      {
+        token: TOKEN,
+        title: "   ",
+        body: "Conteúdo sintético",
+        url: "/",
+        expires_at: EXPIRY,
+      },
+    ],
+    [
+      "corpo vazio",
+      {
+        token: TOKEN,
+        title: "Aviso de teste",
+        body: "   ",
+        url: "/",
+        expires_at: EXPIRY,
+      },
+    ],
+    [
+      "URL absoluta",
+      {
+        token: TOKEN,
+        title: "Aviso de teste",
+        body: "Conteúdo sintético",
+        url: "https://example.com/",
+        expires_at: EXPIRY,
+      },
+    ],
+    [
+      "URL protocol-relative",
+      {
+        token: TOKEN,
+        title: "Aviso de teste",
+        body: "Conteúdo sintético",
+        url: "//example.com/",
+        expires_at: EXPIRY,
+      },
+    ],
+    [
+      "expiração inválida",
+      {
+        token: TOKEN,
+        title: "Aviso de teste",
+        body: "Conteúdo sintético",
+        url: "/",
+        expires_at: "não-é-data",
+      },
+    ],
+  ])(
+    "arquiva payload inválido (%s) sem chamar o Firebase",
+    async (_scenario, message) => {
+      const db = createAdminDb();
+      const sendMessage = vi.fn();
+      const result = await processPushDeliveryJob(
+        options(db, sendMessage, {
+          job: {
+            msg_id: 73,
+            read_ct: 1,
+            enqueued_at: new Date(NOW - 1000).toISOString(),
+            message,
+          },
+        }),
+      );
+
+      expect(result).toEqual({ outcome: "invalid_message" });
+      expect(sendMessage).not.toHaveBeenCalled();
+      expect(db.calls).toEqual([
+        {
+          kind: "rpc",
+          name: "ack_push_delivery_retry",
+          args: { p_msg_id: 73 },
+        },
+      ]);
+    },
+  );
 });
