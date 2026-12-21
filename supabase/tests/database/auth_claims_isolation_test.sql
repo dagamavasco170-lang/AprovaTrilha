@@ -153,7 +153,8 @@ select
     '44444444-4444-4444-4444-444444444444' as reported_by,
     'statement_error' as issue_type,
     'Segundo usuário relata um problema na questão de teste.' as description
-from issue_claim_fixture;
+from public.study_questions
+where exam_name = 'ER issue claims fixture';
 
 select is(
     (
