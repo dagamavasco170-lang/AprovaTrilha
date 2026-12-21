@@ -8,7 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       release_production:
-        description: "Aplica migrations de produção somente nesta execução manual quando habilitada; também autoriza publicar Edge Functions e GitHub Pages."
+        description: "Aplica migrations de produção somente nesta execução manual quando habilitada; também autoriza publicar GitHub Pages."
+        required: true
+        default: false
+        type: boolean
+      publish_edge_functions:
+        description: "Publica somente as Edge Functions quando o banco já estiver sincronizado; não aplica migrations nem publica o site."
         required: true
         default: false
         type: boolean
@@ -132,7 +137,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' ||
-       (github.event_name == 'workflow_dispatch' && inputs.release_production))
+       (github.event_name == 'workflow_dispatch' && (inputs.release_production || inputs.publish_edge_functions)))
     outputs:
       pending: ${{ steps.detect-pending.outputs.pending }}
     needs: [test, code-quality]
@@ -229,11 +234,19 @@ jobs:
 
   supabase-functions:
     name: Publicar Edge Functions no Supabase
+    # A publicação isolada não aplica migrations: só é permitida após preflight limpo.
     if: >-
+      always() &&
       github.event_name == 'workflow_dispatch' &&
-      inputs.release_production &&
-      github.ref == 'refs/heads/main'
-    needs: [build, supabase-migrations]
+      github.ref == 'refs/heads/main' &&
+      needs.build.result == 'success' &&
+      needs.supabase-migrations-preflight.result == 'success' &&
+      (
+        (inputs.release_production && needs.supabase-migrations.result == 'success') ||
+        (inputs.publish_edge_functions &&
+         needs.supabase-migrations-preflight.outputs.pending == 'false')
+      )
+    needs: [build, supabase-migrations-preflight, supabase-migrations]
     permissions:
       contents: read
     runs-on: ubuntu-24.04
