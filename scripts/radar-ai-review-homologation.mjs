@@ -226,7 +226,7 @@ async function main() {
     rights_holder:
       "Fixture sintético local — não corresponde a publicação real",
     license_status: "official_publication",
-    published: true,
+    published: false,
     created_by: admin.id,
     origin: "exam_import",
     review_status: "admin_approved",
@@ -244,6 +244,25 @@ async function main() {
     .single();
   assert.ifError(questionError);
   const questionId = Number(question.id);
+
+  const answerRow = {
+    question_id: questionId,
+    answer: "A",
+    explanation:
+      "O texto de referência vincula a Administração ao princípio da legalidade.",
+    created_by: admin.id,
+  };
+  const { error: answerError } = await service
+    .from("study_question_answers")
+    .insert(answerRow);
+  assert.ifError(answerError);
+
+
+  const { error: publicationError } = await service
+    .from("study_questions")
+    .update({ published: true })
+    .eq("id", questionId);
+  assert.ifError(publicationError);
 
   const { error: importError } = await service
     .from("study_exam_question_imports")
@@ -281,17 +300,6 @@ async function main() {
     });
   assert.ifError(importError);
 
-  const answerRow = {
-    question_id: questionId,
-    answer: "A",
-    explanation:
-      "O texto de referência vincula a Administração ao princípio da legalidade.",
-    created_by: admin.id,
-  };
-  const { error: answerError } = await service
-    .from("study_question_answers")
-    .insert(answerRow);
-  assert.ifError(answerError);
 
   const progress = {
     attempts: [{ questionId: String(questionId), correct: true }],
