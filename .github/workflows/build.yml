@@ -441,3 +441,132 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
+
+  vercel-production-gate:
+    name: Vercel Production Migration & CI Gate
+    if: >-
+      always() &&
+      (
+        github.event_name == 'pull_request' ||
+        (
+          github.ref == 'refs/heads/main' &&
+          (
+            github.event_name == 'push' ||
+            (github.event_name == 'workflow_dispatch' && inputs.release_production)
+          )
+        )
+      )
+    needs:
+      [
+        test,
+        code-quality,
+        build,
+        supabase-migrations-preflight,
+        supabase-migrations,
+      ]
+    permissions:
+      contents: read
+      statuses: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require CI and the correct Supabase production state
+        id: verify-gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TEST_RESULT: ${{ needs.test.result }}
+          QUALITY_RESULT: ${{ needs.code-quality.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          PREFLIGHT_RESULT: ${{ needs.supabase-migrations-preflight.result }}
+          PENDING_MIGRATIONS: ${{ needs.supabase-migrations-preflight.outputs.pending }}
+          MIGRATION_RESULT: ${{ needs.supabase-migrations.result }}
+          RELEASE_PRODUCTION: ${{ inputs.release_production }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          require_success() {
+            local label="$1"
+            local result="$2"
+            if [[ "$result" != "success" ]]; then
+              echo "::error::Vercel production promotion blocked: $label concluded '$result'."
+              exit 1
+            fi
+          }
+
+          require_success "automated tests" "$TEST_RESULT"
+          require_success "static quality checks" "$QUALITY_RESULT"
+          require_success "web build and browser tests" "$BUILD_RESULT"
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            echo "PASS · pull request CI passed; production migration preflight runs after merge."
+            exit 0
+          fi
+
+          require_success "production migration preflight" "$PREFLIGHT_RESULT"
+
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            if [[ "$PENDING_MIGRATIONS" != "false" ]]; then
+              echo "::error::Vercel production promotion blocked: pending or unverified Supabase migrations."
+              exit 1
+            fi
+            echo "PASS · production database is synchronized; Vercel promotion may proceed."
+            exit 0
+          fi
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$RELEASE_PRODUCTION" == "true" ]]; then
+            require_success "explicitly authorized production migration" "$MIGRATION_RESULT"
+            echo "PASS · manually authorized migrations completed; Vercel promotion may proceed."
+            exit 0
+          fi
+
+          echo "::error::Unsupported event for the Vercel production gate."
+          exit 1
+      - name: Register the Vercel status context for the pull request
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const gatePassed = '${{ steps.verify-gate.outcome }}' === 'success';
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: context.payload.pull_request.head.sha,
+              state: gatePassed ? 'pending' : 'failure',
+              context: 'Vercel - editalradar: Vercel Production Migration & CI Gate',
+              description: gatePassed
+                ? 'Waiting for production migration preflight on main.'
+                : 'Pull request validation failed.',
+              target_url: context.payload.pull_request.html_url,
+            });
+      - name: Publish the push result to the Vercel commit status
+        if: always() && github.event_name == 'push'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const gatePassed = '${{ steps.verify-gate.outcome }}' === 'success';
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: context.sha,
+              state: gatePassed ? 'success' : 'failure',
+              context: 'Vercel - editalradar: Vercel Production Migration & CI Gate',
+              description: gatePassed
+                ? 'CI and production migration preflight passed.'
+                : 'Production gate failed; promotion blocked.',
+            });
+      - name: Publish the manually authorized production result to Vercel
+        if: always() && github.event_name == 'workflow_dispatch'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const gatePassed = '${{ steps.verify-gate.outcome }}' === 'success';
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: context.sha,
+              state: gatePassed ? 'success' : 'failure',
+              context: 'Vercel - editalradar: Vercel Production Migration & CI Gate',
+              description: gatePassed
+                ? 'Production migrations completed after manual authorization.'
+                : 'Manual production release checks failed.',
+            });
