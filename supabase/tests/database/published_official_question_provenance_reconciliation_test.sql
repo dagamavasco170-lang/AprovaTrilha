@@ -1,5 +1,5 @@
--- An existing published official question can be reconciled only by an admin,
--- requires verified document hashes and a matching stored answer. All writes roll back.
+-- Published orphan reconciliation requires admin review and matching evidence.
+-- All test writes are rolled back.
 begin;
 
 select plan(10);
@@ -78,10 +78,9 @@ insert into public.study_questions (
     'Perícia médico-legal',
     'Avançada',
     'FGV',
-    'ER PCPR published orphan reconciliation fixture',
+    'PCPR reconciliation fixture',
     2026,
-    'Enunciado oficial de fixture usado para testar a reconciliação ' ||
-        'da proveniência sem alterar o conteúdo publicado.',
+    'Enunciado de teste para reconciliar questão oficial publicada.',
     '[
     {"id":"a","text":"Alternativa A de teste."},
     {"id":"b","text":"Alternativa B de teste."},
@@ -89,10 +88,8 @@ insert into public.study_questions (
     {"id":"d","text":"Alternativa D de teste."},
     {"id":"e","text":"Alternativa E de teste."}
   ]'::jsonb,
-    'Explicação original que precisa permanecer idêntica após reconciliar ' ||
-        'a proveniência.',
-    'https://conhecimento.fgv.br/sites/default/files/concursos/' ||
-        'fixture-prova.pdf',
+    'Explicação original que deve permanecer inalterada.',
+    'https://conhecimento.fgv.br/fixture-prova.pdf',
     'FGV',
     'official_publication',
     true,
@@ -111,9 +108,12 @@ insert into public.study_question_answers (question_id, answer, explanation)
 select
     id as question_id,
     'd' as answer,
-    'Justificativa original do gabarito oficial, preservada pela reconciliação.' as explanation
+    concat(
+        'Justificativa original do gabarito oficial, ',
+        'preservada pela reconciliação.'
+    ) as explanation
 from public.study_questions
-where exam_name = 'ER PCPR published orphan reconciliation fixture';
+where exam_name = 'PCPR reconciliation fixture';
 
 create temporary table _reconciliation_original on commit drop as
 select
@@ -128,7 +128,7 @@ from public.study_questions as question_row
 inner join public.study_question_answers as answer_row
     on question_row.id = answer_row.question_id
 where
-    question_row.exam_name = 'ER PCPR published orphan reconciliation fixture';
+    question_row.exam_name = 'PCPR reconciliation fixture';
 
 grant select on _reconciliation_original to authenticated;
 
@@ -154,20 +154,22 @@ select throws_ok(
     $sql$
     select public.reconcile_published_official_exam_question_provenance(
       (select id from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
+        where exam_name = 'PCPR reconciliation fixture'),
       'https://conhecimento.fgv.br/concursos/fixture',
       (select source_document_sha256 from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
-      'https://conhecimento.fgv.br/sites/default/files/concursos/gabarito-fixture.pdf',
+        where exam_name = 'PCPR reconciliation fixture'),
+      'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'd',
-      'Revisão manual de fixture com mais de oitenta caracteres para conferir a autorização.',
+      'Conferi manualmente o PDF, caderno, questão, gabarito definitivo e direitos.',
       true
     )
   $sql$,
     '42501',
-    'Apenas administradores podem reconciliar a proveniência ' ||
-        'de questões oficiais.',
+    concat(
+        'Apenas administradores podem reconciliar a proveniência ',
+        'de questões oficiais.'
+    ),
     'non-admin users cannot reconcile published official questions'
 );
 
@@ -192,20 +194,22 @@ select throws_ok(
     $sql$
     select public.reconcile_published_official_exam_question_provenance(
       (select id from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
+        where exam_name = 'PCPR reconciliation fixture'),
       'https://conhecimento.fgv.br/concursos/fixture',
       (select source_document_sha256 from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
-      'https://conhecimento.fgv.br/sites/default/files/concursos/gabarito-fixture.pdf',
+        where exam_name = 'PCPR reconciliation fixture'),
+      'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'd',
-      'Revisão manual de fixture com mais de oitenta caracteres para conferir a autorização.',
+      'Conferi manualmente o PDF, caderno, questão, gabarito definitivo e direitos.',
       false
     )
   $sql$,
     '22023',
-    'A conferência humana do PDF, do gabarito definitivo e dos direitos ' ||
-        'precisa ser confirmada.',
+    concat(
+        'A conferência humana do PDF, do gabarito definitivo e dos direitos ',
+        'precisa ser confirmada.'
+    ),
     'reconciliation requires an explicit human confirmation'
 );
 
@@ -213,19 +217,21 @@ select throws_ok(
     $sql$
     select public.reconcile_published_official_exam_question_provenance(
       (select id from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
+        where exam_name = 'PCPR reconciliation fixture'),
       'https://conhecimento.fgv.br/concursos/fixture',
       repeat('0', 64),
-      'https://conhecimento.fgv.br/sites/default/files/concursos/gabarito-fixture.pdf',
+      'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'd',
-      'Revisão manual de fixture com mais de oitenta caracteres para conferir a autorização.',
+      'Conferi manualmente o PDF, caderno, questão, gabarito definitivo e direitos.',
       true
     )
   $sql$,
     '23514',
-    'A questão armazenada não possui conteúdo, localização ou hash ' ||
-        'de prova suficientes para reconciliação.',
+    concat(
+        'A questão armazenada não possui conteúdo, localização ou hash ',
+        'de prova suficientes para reconciliação.'
+    ),
     'the uploaded exam PDF must match the stored source SHA-256'
 );
 
@@ -233,20 +239,22 @@ select throws_ok(
     $sql$
     select public.reconcile_published_official_exam_question_provenance(
       (select id from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
+        where exam_name = 'PCPR reconciliation fixture'),
       'https://conhecimento.fgv.br/concursos/fixture',
       (select source_document_sha256 from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
-      'https://conhecimento.fgv.br/sites/default/files/concursos/gabarito-fixture.pdf',
+        where exam_name = 'PCPR reconciliation fixture'),
+      'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'a',
-      'Revisão manual de fixture com mais de oitenta caracteres para conferir a autorização.',
+      'Conferi manualmente o PDF, caderno, questão, gabarito definitivo e direitos.',
       true
     )
   $sql$,
     '23514',
-    'A resposta escolhida não corresponde ao gabarito armazenado ' ||
-        'ou às alternativas da questão.',
+    concat(
+        'A resposta escolhida não corresponde ao gabarito armazenado ',
+        'ou às alternativas da questão.'
+    ),
     'the selected answer must match both the stored answer and an option'
 );
 
@@ -254,19 +262,21 @@ select lives_ok(
     $sql$
     select public.reconcile_published_official_exam_question_provenance(
       (select id from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
+        where exam_name = 'PCPR reconciliation fixture'),
       'https://conhecimento.fgv.br/concursos/fixture',
       (select source_document_sha256 from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
-      'https://conhecimento.fgv.br/sites/default/files/concursos/gabarito-fixture.pdf',
+        where exam_name = 'PCPR reconciliation fixture'),
+      'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'd',
       'Conferi o PDF oficial e a paginação; a questão 100 corresponde literalmente ao enunciado e às cinco alternativas armazenadas. Comparei o tipo do caderno e o gabarito definitivo vigente, que indica a alternativa D. Confirmei o domínio oficial e registrei o fundamento de direitos aplicável.',
       true
     )
   $sql$,
-    'admin can atomically link a reviewed manifest to an existing ' ||
+    concat(
+        'admin can atomically link a reviewed manifest to an existing ',
         'published question'
+    )
 );
 
 select is(
@@ -277,7 +287,7 @@ select is(
             on import_row.published_question_id = question_row.id
         where
             question_row.exam_name
-            = 'ER PCPR published orphan reconciliation fixture'
+            = 'PCPR reconciliation fixture'
             and import_row.status = 'published'
             and import_row.rights_review_status = 'accepted'
             and import_row.reviewed_by = '88888888-8888-4888-8888-888888888888'
@@ -287,8 +297,10 @@ select is(
             )
     ),
     1::bigint,
-    'one published import manifest links the question with reviewed ' ||
+    concat(
+        'one published import manifest links the question with reviewed ',
         'rights and answer-key hash'
+    )
 );
 
 select ok(
@@ -301,7 +313,7 @@ select ok(
             on event_row.question_id = question_row.id
         where
             question_row.exam_name
-            = 'ER PCPR published orphan reconciliation fixture'
+            = 'PCPR reconciliation fixture'
             and event_row.actor_id = '88888888-8888-4888-8888-888888888888'
             and event_row.content_sha256
             = encode(
@@ -314,8 +326,10 @@ select ok(
             = 'published-orphan-provenance'
             and event_row.content_payload ->> 'questionVersionId' is not null
     ),
-    'the immutable approval event records the exact content digest ' ||
+    concat(
+        'the immutable approval event records the exact content digest ',
         'and question version'
+    )
 );
 
 select is(
@@ -326,12 +340,14 @@ select is(
             on version_row.question_id = question_row.id
         where
             question_row.exam_name
-            = 'ER PCPR published orphan reconciliation fixture'
+            = 'PCPR reconciliation fixture'
             and version_row.change_source = 'study_questions'
     ),
     1::bigint,
-    'the published question version trigger stores the ' ||
+    concat(
+        'the published question version trigger stores the ',
         'pre-reconciliation snapshot'
+    )
 );
 
 select ok(
@@ -354,28 +370,32 @@ select ok(
                 question_row.prompt, question_row.options
             )
     ),
-    'question text, options, answer, explanation and publication ' ||
+    concat(
+        'question text, options, answer, explanation and publication ',
         'remain unchanged'
+    )
 );
 
 select throws_ok(
     $sql$
     select public.reconcile_published_official_exam_question_provenance(
       (select id from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
+        where exam_name = 'PCPR reconciliation fixture'),
       'https://conhecimento.fgv.br/concursos/fixture',
       (select source_document_sha256 from public.study_questions
-        where exam_name = 'ER PCPR published orphan reconciliation fixture'),
-      'https://conhecimento.fgv.br/sites/default/files/concursos/gabarito-fixture.pdf',
+        where exam_name = 'PCPR reconciliation fixture'),
+      'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'd',
-      'Revisão manual de fixture com mais de oitenta caracteres para conferir a autorização.',
+      'Conferi manualmente o PDF, caderno, questão, gabarito definitivo e direitos.',
       true
     )
   $sql$,
     '23514',
-    'A questão já possui fingerprint; esta operação aceita somente ' ||
-        'registros órfãos sem fingerprint.',
+    concat(
+        'A questão já possui fingerprint; esta operação aceita somente ',
+        'registros órfãos sem fingerprint.'
+    ),
     'the same published question cannot be reconciled twice'
 );
 
