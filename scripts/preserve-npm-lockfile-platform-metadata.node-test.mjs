@@ -172,9 +172,9 @@ test(
         '"$RUNNER_TEMP/package-lock.before.json"',
         restoreIndex,
       );
-      const baselinePathReferences = workflow.source.match(
-        /"\\$RUNNER_TEMP\\/package-lock\\.before\\.json"/g,
-      ) || [];
+      const baselinePathReferences = workflow.source.split(
+        '"$RUNNER_TEMP/package-lock.before.json"',
+      ).length - 1;
       const ciIndex = workflow.source.lastIndexOf(
         "npm ci --no-audit --no-fund",
       );
