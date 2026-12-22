@@ -56,6 +56,11 @@ jobs:
           EXPECTED_APP_COMMIT: ${{ github.sha }}
         run: npm run test:e2e
 
+  code-quality:
+    name: Validar formatação, lint e workflows
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production == 'deploy'
+    uses: ./.github/workflows/code-quality.yml
+
   supabase-preflight:
     name: Confirmar que o Supabase não tem migrations pendentes
     if: github.ref == 'refs/heads/main' && inputs.confirm_production == 'deploy'
@@ -110,8 +115,9 @@ jobs:
       github.ref == 'refs/heads/main' &&
       inputs.confirm_production == 'deploy' &&
       needs.checks.result == 'success' &&
+      needs.code-quality.result == 'success' &&
       needs.supabase-preflight.result == 'success'
-    needs: [checks, supabase-preflight]
+    needs: [checks, code-quality, supabase-preflight]
     environment:
       name: vercel-production
     runs-on: ubuntu-latest
