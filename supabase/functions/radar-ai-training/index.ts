@@ -165,8 +165,9 @@ async function listCandidates(service: any) {
   const ids = rows.map((row: any) => row.id);
   const answerMap = new Map<number, any>();
   const curated = new Set<number>();
+  let privateExplanations = new Map<number, string>();
   if (ids.length) {
-    const [answers, examples, privateExplanations] = await Promise.all([
+    const [answers, examples, explanations] = await Promise.all([
       service
         .from("study_question_answers")
         .select("question_id,answer,explanation")
@@ -177,6 +178,7 @@ async function listCandidates(service: any) {
         .in("source_question_id", ids),
       loadPrivateQuestionExplanations(service, ids),
     ]);
+    privateExplanations = explanations;
     if (answers.error) throw answers.error;
     if (examples.error) throw examples.error;
     for (const row of answers.data || [])

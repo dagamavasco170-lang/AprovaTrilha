@@ -23,7 +23,9 @@ export async function loadPrivateQuestionExplanation(
     throw error;
   }
 
-  return typeof data?.explanation === "string" ? data.explanation : null;
+  return typeof data?.explanation === "string"
+    ? data.explanation
+    : null;
 }
 
 export async function loadPrivateQuestionExplanations(
@@ -47,12 +49,15 @@ export async function loadPrivateQuestionExplanations(
     throw error;
   }
 
-  return new Map(
-    (data || []).flatMap((row: any) =>
-      Number.isSafeInteger(Number(row.question_id)) &&
-        typeof row.explanation === "string"
-        ? [[Number(row.question_id), row.explanation]]
-        : [],
-    ),
-  );
+  const explanations = new Map<number, string>();
+  for (const row of data || []) {
+    const questionId = Number(row.question_id);
+    if (
+      Number.isSafeInteger(questionId) &&
+      typeof row.explanation === "string"
+    ) {
+      explanations.set(questionId, row.explanation);
+    }
+  }
+  return explanations;
 }
