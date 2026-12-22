@@ -1,0 +1,34 @@
+name: Temporary format PR 711
+
+on:
+  push:
+    branches:
+      - fix/auditable-published-question-reconciliation
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/auditable-published-question-reconciliation
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply repository Prettier version
+        run: npx --yes prettier@3.5.3 --write src/OfficialExamImportAdmin.jsx src/lib/official-pdf-evidence.js src/lib/official-pdf-evidence.test.js
+      - name: Commit formatted files to the PR branch
+        run: |
+          if [[ -z "$(git status --porcelain -- src/OfficialExamImportAdmin.jsx src/lib/official-pdf-evidence.js src/lib/official-pdf-evidence.test.js)" ]]; then
+            echo "Files already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/OfficialExamImportAdmin.jsx src/lib/official-pdf-evidence.js src/lib/official-pdf-evidence.test.js
+          git commit -m "style(admin): apply repository Prettier formatting"
+          git push origin HEAD:fix/auditable-published-question-reconciliation
