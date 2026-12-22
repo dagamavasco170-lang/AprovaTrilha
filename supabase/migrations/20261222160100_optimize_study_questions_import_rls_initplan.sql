@@ -37,10 +37,10 @@ with check (
                         array['quarantined'::text, 'pending'::text]
                     )
                     and linked_import.source_document_sha256
-                        = study_questions.source_document_sha256
+                    = study_questions.source_document_sha256
                     and linked_import.source_page = study_questions.source_page
                     and linked_import.source_question_number
-                        = study_questions.source_question_number
+                    = study_questions.source_question_number
                     and linked_import.board = study_questions.board
                     and linked_import.exam_name = study_questions.exam_name
                     and linked_import.exam_year = study_questions.exam_year
