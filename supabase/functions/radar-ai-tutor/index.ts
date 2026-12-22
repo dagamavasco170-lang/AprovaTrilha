@@ -184,11 +184,12 @@ export async function handleTutorRequest(req: Request) {
   }
 
   try {
-    const { data: progressRow, error: progressError } = await actor.authenticated
-      .from("user_data")
-      .select("question_progress")
-      .eq("user_id", actor.userId)
-      .maybeSingle();
+    const { data: progressRow, error: progressError } =
+      await actor.authenticated
+        .from("user_data")
+        .select("question_progress")
+        .eq("user_id", actor.userId)
+        .maybeSingle();
     if (progressError) throw progressError;
     const hasAttempt = hasQuestionAttempt(
       progressRow?.question_progress,
