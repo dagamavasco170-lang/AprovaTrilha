@@ -76,9 +76,7 @@ Deno.test(
   "responde 401 e correlaciona a falha real de autenticação",
   async () => {
     const result = await invokeWithMocks(async (input) => {
-      const url = new URL(
-        input instanceof Request ? input.url : String(input),
-      );
+      const url = new URL(input instanceof Request ? input.url : String(input));
       if (url.pathname === "/auth/v1/user") {
         return Response.json(
           {
@@ -130,9 +128,7 @@ Deno.test(
   "responde 500 e omite a mensagem privada de uma falha PostgREST",
   async () => {
     const result = await invokeWithMocks(async (input) => {
-      const url = new URL(
-        input instanceof Request ? input.url : String(input),
-      );
+      const url = new URL(input instanceof Request ? input.url : String(input));
 
       if (url.pathname === "/auth/v1/user") {
         return Response.json({
