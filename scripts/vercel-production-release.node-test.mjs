@@ -2,12 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [
-  workflow,
-  buildWorkflow,
-  vercelConfigSource,
-  viteConfigSource,
-] = await Promise.all([
+const [workflow, buildWorkflow, vercelConfigSource, viteConfigSource] =
+  await Promise.all([
   readFile(
     new URL(
       "../.github/workflows/vercel-production-release.yml",
@@ -175,7 +171,10 @@ test("secrets ficam restritos aos steps necessários", () => {
     /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
   );
   assert.doesNotMatch(
-    getStep(deploy, "Executar suíte Playwright completa no deployment staged"),
+    getStep(
+      deploy,
+      "Executar suíte Playwright completa no deployment staged",
+    ),
     /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
   );
 
