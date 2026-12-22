@@ -25,6 +25,7 @@ describe("tutor error diagnostics", () => {
       "sb_secret_abcdefghijklmnop",
       "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signature",
       "user=123e4567-e89b-42d3-a456-426614174000",
+      "line\nbreak",
     ].join(" ");
     const summary = summarizeTutorError(new Error(secret));
 
@@ -35,6 +36,8 @@ describe("tutor error diagnostics", () => {
     expect(summary.message).not.toContain("sb_secret_");
     expect(summary.message).not.toContain("eyJhbGci");
     expect(summary.message).not.toContain("123e4567");
+    expect(summary.message).not.toContain("\n");
+    expect(summary.message).toContain("line break");
     expect(summary.message).toContain("Bearer [redacted]");
     expect(summary.message).toContain("[redacted-google-key]");
     expect(summary.message).toContain("[redacted-supabase-key]");
