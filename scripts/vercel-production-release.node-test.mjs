@@ -110,11 +110,15 @@ test("o deployment staged é testado antes da promoção", () => {
   const freshnessIndex = promotionStep.indexOf(
     'gh api "repos/${GITHUB_REPOSITORY}/branches/main"',
   );
-  const shaCheckIndex = promotionStep.indexOf('[[ "$current_sha" != "$TARGET_SHA" ]]');
+  const shaCheckIndex = promotionStep.indexOf(
+    '[[ "$current_sha" != "$TARGET_SHA" ]]',
+  );
   const promoteIndex = promotionStep.indexOf('vercel promote "$DEPLOYMENT_URL"');
   assert.ok(stageIndex >= 0);
   assert.ok(testIndex > stageIndex);
-  assert.ok(deploy.indexOf("Revalidar main e promover deployment aprovado") > testIndex);
+  assert.ok(
+    deploy.indexOf("Revalidar main e promover deployment aprovado") > testIndex,
+  );
   assert.ok(freshnessIndex >= 0);
   assert.ok(shaCheckIndex > freshnessIndex);
   assert.ok(promoteIndex > shaCheckIndex);
