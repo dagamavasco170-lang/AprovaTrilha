@@ -56,5 +56,4 @@ describe("tutor error diagnostics", () => {
       name: "UnknownError",
     });
   });
-
 });
