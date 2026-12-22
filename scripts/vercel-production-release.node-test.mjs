@@ -4,16 +4,19 @@ import { readFile } from "node:fs/promises";
 
 const [workflow, buildWorkflow, vercelConfigSource, viteConfigSource] =
   await Promise.all([
-  readFile(
-    new URL(
-      "../.github/workflows/vercel-production-release.yml",
-      import.meta.url,
+    readFile(
+      new URL(
+        "../.github/workflows/vercel-production-release.yml",
+        import.meta.url,
+      ),
+      "utf8",
     ),
-    "utf8",
-  ),
-  readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
-  readFile(new URL("../vercel.json", import.meta.url), "utf8"),
-  readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
+    readFile(
+      new URL("../.github/workflows/build.yml", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+    readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
 ]);
 const vercelConfig = JSON.parse(vercelConfigSource);
 
