@@ -39,7 +39,12 @@ test("a publicação exige acionamento manual e confirmação explícita", () =>
 });
 
 test("os jobs de publicação exigem main e a opção deploy", () => {
-  for (const jobName of ["checks", "code-quality", "supabase-preflight", "deploy"]) {
+  for (const jobName of [
+    "checks",
+    "code-quality",
+    "supabase-preflight",
+    "deploy",
+  ]) {
     const job = getJob(workflow, jobName);
     assert.ok(job.includes("github.ref == 'refs/heads/main'"));
     assert.ok(job.includes("inputs.confirm_production == 'deploy'"));
