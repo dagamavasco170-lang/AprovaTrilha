@@ -65,7 +65,9 @@ describe("tutor error diagnostics", () => {
 
   it("keeps correlation IDs and generic client responses", () => {
     expect(tutorSource.split("summarizeTutorError(error)")).toHaveLength(3);
-    expect(tutorSource.split("const diagnosticId = crypto.randomUUID()")).toHaveLength(3);
+    expect(
+      tutorSource.split("const diagnosticId = crypto.randomUUID()"),
+    ).toHaveLength(3);
     expect(tutorSource).toContain(
       'console.error("Authentication failed in radar-ai-tutor:", {',
     );
