@@ -1,4 +1,4 @@
--- Keep pedagogical explanations out of publicly readable question rows.
+-- Keep question explanations private from public Data API reads.
 -- Store them independently from the answer key, including questions without answers.
 
 create table if not exists public.study_question_explanations (
