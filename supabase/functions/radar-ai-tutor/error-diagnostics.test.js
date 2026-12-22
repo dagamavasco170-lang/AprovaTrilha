@@ -9,11 +9,10 @@ const tutorSource = await readFile(
 
 describe("tutor error diagnostics", () => {
   it("preserves useful error metadata", () => {
-    expect(
-      summarizeTutorError(
-        new TypeError("Cannot read property from null"),
-      ),
-    ).toEqual({
+    const error = new TypeError("Cannot read property from null");
+    const summary = summarizeTutorError(error);
+
+    expect(summary).toEqual({
       name: "TypeError",
       message: "Cannot read property from null",
     });
@@ -44,23 +43,22 @@ describe("tutor error diagnostics", () => {
   });
 
   it("handles unknown errors and bounds message length", () => {
-    expect(summarizeTutorError("unexpected failure")).toEqual({
+    const unknown = summarizeTutorError("unexpected failure");
+    const longMessage = summarizeTutorError(new Error("x".repeat(900)));
+
+    expect(unknown).toEqual({
       name: "UnknownError",
       message: "unexpected failure",
     });
-    expect(
-      summarizeTutorError(new Error("x".repeat(900))).message,
-    ).toHaveLength(500);
+    expect(longMessage.message).toHaveLength(500);
   });
 
-  it("logs sanitized details and returns only a correlation ID", () => {
+  it("logs sanitized details and returns a correlation ID", () => {
     expect(tutorSource).toContain("summarizeTutorError(error)");
     expect(tutorSource).toContain(
       'console.error("radar-ai-tutor request failed:"',
     );
-    expect(tutorSource).toContain(
-      "const diagnosticId = crypto.randomUUID()",
-    );
+    expect(tutorSource).toContain("const diagnosticId = crypto.randomUUID()");
     expect(tutorSource).toContain(
       'error: "Falha interna ao preparar a resposta fundamentada."',
     );
