@@ -64,11 +64,19 @@ begin
     v_previous_explanation := null;
   end if;
 
-  select pg_catalog.to_jsonb(question_row), question_row.published
-    into v_question_snapshot, v_question_published
-    from public.study_questions question_row
-   where question_row.id = v_question_id
-   for update;
+  if pg_catalog.pg_trigger_depth() = 1 then
+    select pg_catalog.to_jsonb(question_row), question_row.published
+      into v_question_snapshot, v_question_published
+      from public.study_questions question_row
+     where question_row.id = v_question_id
+     for update;
+  else
+    -- A question-row trigger already holds this row lock in nested calls.
+    select pg_catalog.to_jsonb(question_row), question_row.published
+      into v_question_snapshot, v_question_published
+      from public.study_questions question_row
+     where question_row.id = v_question_id;
+  end if;
 
   if not found or v_question_published is not true then
     if tg_op = 'DELETE' then
@@ -134,16 +142,23 @@ begin
     end if;
 
     if v_question_explanation is not null then
-      insert into public.study_question_explanations (
-          question_id, explanation, updated_at
-      ) values (
-          new.id, v_question_explanation, now()
-      )
-      on conflict (question_id) do update
-         set explanation = excluded.explanation,
-             updated_at = excluded.updated_at
-       where public.study_question_explanations.explanation
-             is distinct from excluded.explanation;
+      update public.study_question_explanations
+         set explanation = v_question_explanation,
+             updated_at = now()
+       where question_id = new.id
+         and explanation is distinct from v_question_explanation;
+
+      if not found and not exists (
+        select 1
+          from public.study_question_explanations
+         where question_id = new.id
+      ) then
+        insert into public.study_question_explanations (
+            question_id, explanation
+        ) values (
+            new.id, v_question_explanation
+        );
+      end if;
     end if;
 
     new.explanation := '';
