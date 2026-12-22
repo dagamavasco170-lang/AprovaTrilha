@@ -53,7 +53,7 @@ test("os jobs de publicação exigem main e a opção deploy", () => {
   assert.ok(deploy.includes("name: vercel-production"));
 });
 
-test("o preflight Supabase é somente leitura e bloqueia estado desconhecido", () => {
+test("o preflight Supabase bloqueia migrations pendentes", () => {
   const preflight = getJob(workflow, "supabase-preflight");
   assert.ok(preflight.includes("supabase migration list --remote="));
   assert.ok(preflight.includes("supabase db push --dry-run"));

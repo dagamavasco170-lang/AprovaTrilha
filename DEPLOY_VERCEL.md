@@ -55,22 +55,33 @@ O projeto detecta o ambiente de build: mantém `/editalradar/` no GitHub Pages e
 
 ## 5. Publicação manual e protegida na Vercel
 
-A branch `main` não inicia mais deploy automático na Vercel. Para publicar uma versão:
+A branch `main` não inicia mais deploy automático na Vercel. Os previews de Pull Requests continuam habilitados.
 
-1. No GitHub, abra **Settings → Environments** e crie o ambiente `vercel-production`.
-2. Configure **Required reviewers** nesse ambiente para exigir aprovação antes do job de publicação. Restrinja também as branches de implantação a `main`.
-3. No ambiente `vercel-production`, cadastre:
-   - Secret `VERCEL_TOKEN`: token de acesso da Vercel com permissão para o projeto.
-   - Variable `VERCEL_ORG_ID`: `team_9ASbHCL5Ry0pA0MsCySdjRWI`.
-   - Variable `VERCEL_PROJECT_ID`: `prj_zL9jS7T8Ohal0SMglycjbLAlpoMl`.
-4. Mantenha `SUPABASE_ACCESS_TOKEN` e `SUPABASE_DB_PASSWORD` cadastrados como secrets do repositório, pois o preflight remoto usa essas credenciais somente para leitura.
-5. Abra **Actions → Manual Vercel production release → Run workflow**, selecione a branch `main` e escolha `deploy` na confirmação. O valor padrão é `no` e não inicia a publicação.
+### Proteger o ambiente de produção
 
-O workflow executa os testes automatizados, validação estática, build e testes de navegador; consulta o histórico do Supabase e executa somente `supabase db push --dry-run`. Se houver migrations pendentes, se o estado remoto não puder ser confirmado ou se qualquer verificação falhar, a publicação é bloqueada. O workflow nunca aplica migrations.
+No GitHub, abra **Settings → Environments** e crie o ambiente `vercel-production`. Configure **Required reviewers** para exigir aprovação antes da publicação e restrinja as branches permitidas a `main`.
 
-Quando os gates passam, a Vercel cria primeiro um deployment de produção sem associar os domínios (`--skip-domain`). O teste de versão é executado nesse deployment isolado. Somente após o teste passar e a branch `main` continuar no mesmo commit, o workflow promove o deployment validado para os domínios de produção. Assim, falhas na validação não substituem a versão atualmente publicada.
+### Configurar as credenciais
 
-A configuração de `vercel.json` mantém os previews de Pull Requests e desativa somente o deploy Git automático da branch `main`. A publicação manual requer o token `VERCEL_TOKEN`; sem essa credencial o job falha antes de iniciar qualquer deploy.
+Cadastre `VERCEL_TOKEN` como secret do ambiente `vercel-production`. Use um token com acesso ao projeto EditalRadar.
+
+Cadastre também `VERCEL_ORG_ID` como variável do ambiente com o valor `team_9ASbHCL5Ry0pA0MsCySdjRWI`, e `VERCEL_PROJECT_ID` com o valor `prj_zL9jS7T8Ohal0SMglycjbLAlpoMl`.
+
+Mantenha `SUPABASE_ACCESS_TOKEN` e `SUPABASE_DB_PASSWORD` como secrets do repositório. O preflight do Supabase usa essas credenciais somente para leitura.
+
+### Iniciar a publicação
+
+Abra **Actions → Manual Vercel production release → Run workflow**, selecione a branch `main` e escolha `deploy` na confirmação. O padrão é `no` e não inicia a publicação.
+
+O workflow executa testes automatizados, validação estática, build e testes de navegador. Depois consulta o histórico do Supabase e executa somente `supabase db push --dry-run`. Migrations pendentes, estado remoto desconhecido ou qualquer verificação reprovada bloqueiam a publicação. Esse workflow nunca aplica migrations.
+
+### Promoção segura
+
+Quando os gates passam, a Vercel cria primeiro um deployment de produção sem associar os domínios (`--skip-domain`). O teste de versão valida o SHA nesse deployment isolado.
+
+Somente após o teste passar e a branch `main` continuar no mesmo commit, o workflow promove o deployment validado para os domínios de produção. Assim, uma falha de validação não substitui a versão atualmente publicada.
+
+Sem o secret `VERCEL_TOKEN` ou as variáveis de identificação do projeto, o job falha antes de iniciar o deploy.
 
 ## 6. Plano gratuito
 
