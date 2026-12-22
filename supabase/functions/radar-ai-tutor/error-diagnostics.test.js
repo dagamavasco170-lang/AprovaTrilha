@@ -19,6 +19,23 @@ describe("tutor error diagnostics", () => {
     });
   });
 
+  it("preserves allowlisted network and PostgREST codes", () => {
+    const networkError = new Error("connection failed");
+    Object.assign(networkError, { code: "ECONNRESET", statusCode: 429 });
+    const postgrestError = new Error("request failed");
+    Object.assign(postgrestError, { code: "PGRST116" });
+
+    expect(summarizeTutorError(networkError)).toEqual({
+      name: "Error",
+      code: "ECONNRESET",
+      status: 429,
+    });
+    expect(summarizeTutorError(postgrestError)).toEqual({
+      name: "Error",
+      code: "PGRST116",
+    });
+  });
+
   it("never emits arbitrary exception messages or stacks", () => {
     const error = new Error(
       "student@example.com CPF 123.456.789-00 " +
