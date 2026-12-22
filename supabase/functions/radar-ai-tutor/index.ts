@@ -104,7 +104,7 @@ async function authenticate(req: Request) {
   };
 }
 
-Deno.serve(async (req: Request) => {
+export async function handleTutorRequest(req: Request) {
   if (req.method === "OPTIONS")
     return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST")
@@ -618,4 +618,8 @@ Deno.serve(async (req: Request) => {
       500,
     );
   }
-});
+}
+
+if (import.meta.main) {
+  Deno.serve(handleTutorRequest);
+}
