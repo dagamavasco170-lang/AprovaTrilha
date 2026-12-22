@@ -1,0 +1,154 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [workflow, buildWorkflow, vercelConfigSource] = await Promise.all([
+  readFile(
+    new URL(
+      "../.github/workflows/vercel-production-release.yml",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+  readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
+  readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+]);
+const vercelConfig = JSON.parse(vercelConfigSource);
+
+function getStep(source, name) {
+  const start = source.indexOf(`      - name: ${name}\n`);
+  assert.notEqual(start, -1, `workflow step "${name}" exists`);
+  const remainder = source.slice(start);
+  const nextStep = remainder.search(/\n      - name: /);
+  return nextStep === -1 ? remainder : remainder.slice(0, nextStep);
+}
+
+function getJob(source, name) {
+  const start = source.indexOf(`  ${name}:\n`);
+  assert.notEqual(start, -1, `workflow job "${name}" exists`);
+  const remainder = source.slice(start);
+  const nextJob = remainder.search(/\n  [a-z0-9_-]+:\n/);
+  return nextJob === -1 ? remainder : remainder.slice(0, nextJob);
+}
+
+test("main não inicia deploy Git e os previews continuam ativos", () => {
+  assert.equal(vercelConfig.git.deploymentEnabled.main, false);
+  assert.notEqual(vercelConfig.git.deploymentEnabled, false);
+});
+
+test("a publicação exige acionamento manual e confirmação explícita", () => {
+  const triggers = workflow.slice(0, workflow.indexOf("\npermissions:"));
+  assert.ok(triggers.includes("workflow_dispatch:"));
+  assert.ok(triggers.includes("confirm_production:"));
+  assert.ok(triggers.includes("default: no"));
+  assert.ok(triggers.includes("- no"));
+  assert.ok(triggers.includes("- deploy"));
+  assert.doesNotMatch(triggers, /^\s+(push|pull_request):/m);
+});
+
+test("os jobs de publicação exigem main e a opção deploy", () => {
+  for (const jobName of [
+    "checks",
+    "code-quality",
+    "supabase-preflight",
+    "deploy",
+  ]) {
+    const job = getJob(workflow, jobName);
+    assert.ok(job.includes("github.ref == 'refs/heads/main'"));
+    assert.ok(job.includes("inputs.confirm_production == 'deploy'"));
+  }
+  const deploy = getJob(workflow, "deploy");
+  assert.match(deploy, /needs:\s*\[checks, code-quality, supabase-preflight\]/);
+  assert.ok(deploy.includes("environment:"));
+  assert.ok(deploy.includes("name: vercel-production"));
+});
+
+test("o preflight Supabase bloqueia migrations pendentes", () => {
+  const preflight = getJob(workflow, "supabase-preflight");
+  assert.ok(preflight.includes("supabase migration list --remote="));
+  assert.ok(preflight.includes("supabase db push --dry-run"));
+  assert.ok(preflight.includes("Would push these migrations:"));
+  assert.ok(preflight.includes("Remote database is up to date."));
+  assert.ok(!preflight.includes("supabase db push --yes"));
+  assert.ok(!preflight.includes("supabase migration repair"));
+});
+
+test("o deployment staged é testado antes da promoção", () => {
+  const deploy = getJob(workflow, "deploy");
+  const stageIndex = deploy.indexOf(
+    "vercel deploy --prebuilt --prod --skip-domain",
+  );
+  const testIndex = deploy.indexOf("run: npm run test:e2e");
+  const freshnessIndex = deploy.indexOf(
+    "Confirmar que main não avançou durante a publicação",
+  );
+  const promoteIndex = deploy.indexOf('vercel promote "$DEPLOYMENT_URL"');
+  assert.ok(stageIndex >= 0);
+  assert.ok(testIndex > stageIndex);
+  assert.ok(freshnessIndex > testIndex);
+  assert.ok(promoteIndex > freshnessIndex);
+  assert.ok(deploy.includes('GITHUB_ACTIONS: "false"'));
+  assert.ok(deploy.includes("GITHUB_SHA: ${{ github.sha }}"));
+  assert.ok(deploy.includes("run: npm run test:e2e"));
+  assert.ok(
+    deploy.includes("PLAYWRIGHT_BASE_URL: ${{ steps.stage.outputs.url }}"),
+  );
+});
+
+test("as credenciais Vercel vêm do ambiente protegido", () => {
+  const deploy = getJob(workflow, "deploy");
+  assert.ok(deploy.includes("secrets.VERCEL_TOKEN"));
+  assert.ok(deploy.includes("vars.VERCEL_ORG_ID"));
+  assert.ok(deploy.includes("vars.VERCEL_PROJECT_ID"));
+  assert.ok(deploy.includes("Configure VERCEL_TOKEN"));
+  assert.ok(deploy.includes("timeout-minutes: 30"));
+});
+
+test("as credenciais de produção ficam restritas aos steps que precisam delas", () => {
+  const preflight = getJob(workflow, "supabase-preflight");
+  assert.doesNotMatch(preflight, /\n    env:\n      SUPABASE_ACCESS_TOKEN:/);
+  for (const stepName of [
+    "Validar credenciais do Supabase",
+    "Consultar histórico remoto",
+    "Bloquear publicação se houver migrations pendentes",
+  ]) {
+    const step = getStep(preflight, stepName);
+    assert.ok(step.includes("secrets.SUPABASE_ACCESS_TOKEN"));
+    assert.ok(step.includes("secrets.SUPABASE_DB_PASSWORD"));
+  }
+  assert.doesNotMatch(
+    getStep(preflight, "Instalar Supabase CLI"),
+    /SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD/,
+  );
+
+  const deploy = getJob(workflow, "deploy");
+  assert.doesNotMatch(deploy, /\n    env:\n      VERCEL_TOKEN:/);
+  for (const stepName of [
+    "Validar credenciais da Vercel",
+    "Obter configurações e variáveis de produção",
+    "Gerar build Vercel para a raiz do domínio",
+    "Criar deployment staged sem trocar os domínios de produção",
+    "Promover somente o deployment validado",
+  ]) {
+    assert.ok(getStep(deploy, stepName).includes("secrets.VERCEL_TOKEN"));
+  }
+  assert.doesNotMatch(
+    getStep(deploy, "Instalar dependências"),
+    /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
+  );
+  assert.doesNotMatch(
+    getStep(deploy, "Executar suíte Playwright completa no deployment staged"),
+    /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
+  );
+
+  const buildIndex = deploy.indexOf("run: vercel build");
+  const cleanupIndex = deploy.indexOf("rm -f .vercel/.env*.local");
+  const testIndex = deploy.indexOf("run: npm run test:e2e");
+  assert.ok(cleanupIndex > buildIndex);
+  assert.ok(testIndex > cleanupIndex);
+});
+
+test("a CI normal não aguarda mais um deploy Git automático da Vercel", () => {
+  assert.ok(!buildWorkflow.includes("vercel-production-test:"));
+  assert.ok(!buildWorkflow.includes("vercel-production-gate:"));
+});
