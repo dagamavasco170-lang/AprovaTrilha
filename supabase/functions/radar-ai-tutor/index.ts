@@ -140,8 +140,18 @@ Deno.serve(async (req: Request) => {
   try {
     actor = await authenticate(req);
   } catch (error) {
-    console.error("Authentication failed in radar-ai-tutor:", error);
-    return json({ error: "Não foi possível autenticar a solicitação." }, 401);
+    const diagnosticId = crypto.randomUUID();
+    console.error("Authentication failed in radar-ai-tutor:", {
+      diagnosticId,
+      ...summarizeTutorError(error),
+    });
+    return json(
+      {
+        error: "Não foi possível autenticar a solicitação.",
+        diagnosticId,
+      },
+      401,
+    );
   }
   const rateLimit = await consumeStudyQuestionExplanationRateLimit(
     actor.service,
