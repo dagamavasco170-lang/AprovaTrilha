@@ -98,6 +98,7 @@ async function authenticate(req: Request) {
   if (error || !data?.user) throw new Error("Sessão inválida ou expirada.");
   return {
     userId: data.user.id,
+    authenticated: authClient,
     service: createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     }),
@@ -136,7 +137,11 @@ export async function handleTutorRequest(req: Request) {
       400,
     );
 
-  let actor: { userId: string; service: ReturnType<typeof createClient<any>> };
+  let actor: {
+    userId: string;
+    authenticated: ReturnType<typeof createClient<any>>;
+    service: ReturnType<typeof createClient<any>>;
+  };
   try {
     actor = await authenticate(req);
   } catch (error) {
@@ -179,11 +184,12 @@ export async function handleTutorRequest(req: Request) {
   }
 
   try {
-    const { data: progressRow, error: progressError } = await actor.service
-      .from("user_data")
-      .select("question_progress")
-      .eq("user_id", actor.userId)
-      .maybeSingle();
+    const { data: progressRow, error: progressError } =
+      await actor.authenticated
+        .from("user_data")
+        .select("question_progress")
+        .eq("user_id", actor.userId)
+        .maybeSingle();
     if (progressError) throw progressError;
     const hasAttempt = hasQuestionAttempt(
       progressRow?.question_progress,

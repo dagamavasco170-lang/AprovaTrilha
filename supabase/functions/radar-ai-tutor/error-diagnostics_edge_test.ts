@@ -126,10 +126,14 @@ Deno.test(
 );
 
 Deno.test(
-  "responde 500 e omite a mensagem privada de uma falha PostgREST",
+  "usa o JWT do estudante em user_data e mantém diagnóstico para falha PostgREST posterior",
   async () => {
-    const result = await invokeWithMocks((input) => {
-      const url = new URL(input instanceof Request ? input.url : String(input));
+    let userDataAuthorization = "";
+    let userDataApiKey = "";
+    const result = await invokeWithMocks((input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      const url = new URL(request.url);
 
       if (url.pathname === "/auth/v1/user") {
         return Promise.resolve(
@@ -153,6 +157,18 @@ Deno.test(
       }
 
       if (url.pathname === "/rest/v1/user_data") {
+        userDataAuthorization = request.headers.get("authorization") || "";
+        userDataApiKey = request.headers.get("apikey") || "";
+        return Promise.resolve(
+          Response.json({
+            question_progress: {
+              attempts: [{ questionId: 1001, correct: true }],
+            },
+          }),
+        );
+      }
+
+      if (url.pathname === "/rest/v1/study_questions") {
         return Promise.resolve(
           Response.json(
             {
@@ -172,6 +188,16 @@ Deno.test(
     });
 
     assertEquals(result.status, 500, "HTTP status");
+    assertEquals(
+      userDataAuthorization,
+      "Bearer " + TEST_USER_TOKEN,
+      "user_data deve ser lida com o JWT do próprio estudante",
+    );
+    assertEquals(
+      userDataApiKey,
+      TEST_ENVIRONMENT.SUPABASE_ANON_KEY,
+      "user_data deve usar a chave pública, não service_role",
+    );
     assertEquals(
       result.body.error,
       "Falha interna ao preparar a resposta fundamentada.",
