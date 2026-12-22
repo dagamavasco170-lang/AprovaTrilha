@@ -68,10 +68,6 @@ jobs:
             echo "No changed files for Prettier."
             exit 0
           fi
-          if [[ -f supabase/functions/radar-ai-tutor/error-diagnostics_edge_test.ts ]]; then
-            npx --yes prettier@3.5.3 supabase/functions/radar-ai-tutor/error-diagnostics_edge_test.ts > "$RUNNER_TEMP/formatted-edge-test.ts"
-            diff -u supabase/functions/radar-ai-tutor/error-diagnostics_edge_test.ts "$RUNNER_TEMP/formatted-edge-test.ts" || true
-          fi
           npx --yes prettier@3.5.3 --check "${files[@]}"
 
       - name: Validate web manifests and XML formatting
