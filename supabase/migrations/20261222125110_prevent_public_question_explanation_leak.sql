@@ -194,8 +194,6 @@ select set_config(
     true
 );
 
-
-
 -- Keep the orphan-reconciliation RPC compatible with private explanations.
 do $compat$
 declare
