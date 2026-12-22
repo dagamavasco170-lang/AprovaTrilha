@@ -5,17 +5,13 @@ import { readFile } from "node:fs/promises";
 const readProjectFile = (path) =>
   readFile(new URL(path, import.meta.url), "utf8");
 
-const [
-  androidWorkflow,
-  webWorkflow,
-  androidSmokeScript,
-  vercelWorkflow,
-] = await Promise.all([
-  readProjectFile("../.github/workflows/android-release.yml"),
-  readProjectFile("../.github/workflows/build.yml"),
-  readProjectFile("./android-emulator-smoke.sh"),
-  readProjectFile("../.github/workflows/vercel-production-release.yml"),
-]);
+const [androidWorkflow, webWorkflow, androidSmokeScript, vercelWorkflow] =
+  await Promise.all([
+    readProjectFile("../.github/workflows/android-release.yml"),
+    readProjectFile("../.github/workflows/build.yml"),
+    readProjectFile("./android-emulator-smoke.sh"),
+    readProjectFile("../.github/workflows/vercel-production-release.yml"),
+  ]);
 
 const assertIncludes = (source, fragments) => {
   for (const fragment of fragments) {
