@@ -115,7 +115,9 @@ select is(
         select question_row.explanation
         from public.study_questions as question_row
         where
-            question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+            question_row.exam_name = (
+                'ER PUBLIC QUESTION EXPLANATION SECURITY''
+            )
     ),
     '',
     'anonymous users cannot read the explanation'
@@ -154,7 +156,9 @@ select is(
         select question_row.explanation
         from public.study_questions as question_row
         where
-            question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+            question_row.exam_name = (
+                'ER PUBLIC QUESTION EXPLANATION SECURITY''
+            )
     ),
     '',
     'students see an empty public explanation'
@@ -168,7 +172,9 @@ select is(
             select question_row.id
             from public.study_questions as question_row
             where
-                question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+                question_row.exam_name = (
+                    'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                )
         )
     ),
     0::bigint,
@@ -183,7 +189,9 @@ select is(
             select question_row.id
             from public.study_questions as question_row
             where
-                question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+                question_row.exam_name = (
+                    'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                )
         )
     ),
     0::bigint,
@@ -216,7 +224,9 @@ select is(
             select question_row.id
             from public.study_questions as question_row
             where
-                question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+                question_row.exam_name = (
+                    'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                )
         )
     ),
     'Explicação pedagógica privada que não pode aparecer na linha pública.',
@@ -231,7 +241,9 @@ select is(
             select question_row.id
             from public.study_questions as question_row
             where
-                question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+                question_row.exam_name = (
+                    'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                )
         )
     ),
     'Explicação do gabarito protegida e preservada.',
@@ -269,7 +281,9 @@ select is(
             select question_row.id
             from public.study_questions as question_row
             where
-                question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+                question_row.exam_name = (
+                    'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                )
         )
     ),
     'Nova explicação pedagógica que também deve permanecer privada.',
@@ -285,7 +299,9 @@ select is(
                 select question_row.id
                 from public.study_questions as question_row
                 where
-                    question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+                    question_row.exam_name = (
+                        'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                    )
             )
         order by version_row.version_number desc
         limit 1
@@ -331,7 +347,9 @@ select is(
             select question_row.id
             from public.study_questions as question_row
             where
-                question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER'
+                question_row.exam_name = (
+                    'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER''
+                )
         )
     ),
     'Explicação preservada sem depender da existência de gabarito.',
