@@ -20,7 +20,6 @@ permissions:
 
 jobs:
   format-sql:
-    if: github.ref == 'refs/heads/fix/prevent-public-question-explanation-leak'
     runs-on: ubuntu-latest
     steps:
       - name: Check out the branch
