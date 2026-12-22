@@ -26,13 +26,17 @@ with check (
         or (
             origin = 'exam_import'
             and (
-                select current_setting('editalradar.official_import_write', true)
+                select current_setting(
+                    'editalradar.official_import_write',
+                    true
+                )
             ) = any(array['remediation'::text, 'approval'::text])
             and exists (
                 select 1
                 from public.study_exam_question_imports AS linked_import
                 where
-                    linked_import.published_question_id = study_questions.id -- noqa: RF01
+                    linked_import.published_question_id
+                        = study_questions.id -- noqa: RF01
                     and linked_import.status = any(
                         array['quarantined'::text, 'pending'::text]
                     )
