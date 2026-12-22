@@ -8,6 +8,7 @@ import {
 import { summarizeTutorError } from "./error-diagnostics.js";
 import { mapReviewedOfficialQuestion } from "../../../src/radar-ai/official-question-db-adapter.js";
 import { consumeStudyQuestionExplanationRateLimit } from "../study-question-explanation/rate-limit.js";
+import { loadPrivateQuestionExplanation } from "../_shared/private-question-explanation.ts";
 import {
   buildOfficialQuestionContext,
   buildOfficialQuestionTutorInstructions,
@@ -216,6 +217,15 @@ export async function handleTutorRequest(req: Request) {
     if (questionError) throw questionError;
     if (!question)
       return json({ error: "Questão não encontrada ou não publicada." }, 404);
+
+    if (!String(question.explanation || "").trim()) {
+      const privateExplanation = await loadPrivateQuestionExplanation(
+        actor.service,
+        questionId,
+      );
+      if (privateExplanation !== null)
+        question.explanation = privateExplanation;
+    }
 
     // This endpoint reads through service_role, so repeat the public question-read
     // license/review gate explicitly instead of relying on RLS to filter rows.

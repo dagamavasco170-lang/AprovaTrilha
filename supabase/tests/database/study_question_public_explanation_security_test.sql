@@ -2,7 +2,7 @@
 -- Administrators retain access in a separate table, without an answer row.
 begin;
 
-select plan(13);
+select plan(15);
 
 insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -337,7 +337,57 @@ insert into public.study_questions (
     'a1111111-1111-4111-8111-111111111111'
 );
 
+insert into public.study_questions (
+    discipline, topic, difficulty, board, exam_name, exam_year,
+    prompt, options, explanation, source_url, rights_holder,
+    license_status, published, origin, review_status, created_by
+) values (
+    'Direito',
+    'Explicação composta por espaços',
+    'Fácil',
+    'Fixture',
+    'ER PUBLIC QUESTION EXPLANATION WHITESPACE',
+    2026,
+    'Enunciado para testar a preservação de uma explicação em branco.',
+    jsonb_build_array(
+        jsonb_build_object('id', 'a', 'text', 'Opção A'),
+        jsonb_build_object('id', 'b', 'text', 'Opção B')
+    ),
+    '   ',
+    'https://example.test/prova-whitespace.pdf',
+    'Conteúdo de teste',
+    'public_domain',
+    true,
+    'manual',
+    'not_required',
+    'a1111111-1111-4111-8111-111111111111'
+);
+
 set constraints study_question_explanations_question_id_fkey immediate;
+
+select is(
+    (
+        select explanation
+        from public.study_questions
+        where exam_name = 'ER PUBLIC QUESTION EXPLANATION WHITESPACE'
+    ),
+    '',
+    'whitespace-only explanations are cleared from public rows'
+);
+
+select is(
+    (
+        select private_explanation.explanation
+        from public.study_question_explanations as private_explanation
+        where private_explanation.question_id = (
+            select question_row.id
+            from public.study_questions as question_row
+            where exam_name = 'ER PUBLIC QUESTION EXPLANATION WHITESPACE'
+        )
+    ),
+    '   ',
+    'whitespace-only explanations are preserved privately'
+);
 
 select is(
     (

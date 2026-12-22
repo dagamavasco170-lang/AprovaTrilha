@@ -136,11 +136,11 @@ declare
 begin
   if new.published is true then
     if new.explanation is not null
-       and char_length(btrim(new.explanation)) > 0 then
+       and new.explanation <> '' then
       v_question_explanation := new.explanation;
     elsif tg_op = 'UPDATE'
        and old.explanation is not null
-       and char_length(btrim(old.explanation)) > 0 then
+       and old.explanation <> '' then
       -- Preserve the old text while the backfill clears the public column.
       v_question_explanation := old.explanation;
     end if;
@@ -259,7 +259,7 @@ set
     updated_at = now()
 where
     published is true
-    and char_length(btrim(coalesce(explanation, ''))) > 0;
+    and coalesce(explanation, '') <> '';
 
 alter table public.study_questions
 add constraint study_questions_published_explanation_empty_check

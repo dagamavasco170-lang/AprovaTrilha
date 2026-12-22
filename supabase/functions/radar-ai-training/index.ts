@@ -4,6 +4,10 @@ import {
   PayloadTooLargeError,
   readBoundedJsonBody,
 } from "../_shared/request-body.ts";
+import {
+  loadPrivateQuestionExplanation,
+  loadPrivateQuestionExplanations,
+} from "../_shared/private-question-explanation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -128,6 +132,14 @@ async function fetchQuestion(service: any, questionId: number) {
   if (error) throw error;
   if (!question || question.published !== true)
     throw new Error("Questão não encontrada ou não publicada.");
+  if (!String(question.explanation || "").trim()) {
+    const privateExplanation = await loadPrivateQuestionExplanation(
+      service,
+      questionId,
+    );
+    if (privateExplanation !== null)
+      question.explanation = privateExplanation;
+  }
   const { data: answer, error: answerError } = await service
     .from("study_question_answers")
     .select("answer,explanation")
@@ -154,7 +166,7 @@ async function listCandidates(service: any) {
   const answerMap = new Map<number, any>();
   const curated = new Set<number>();
   if (ids.length) {
-    const [answers, examples] = await Promise.all([
+    const [answers, examples, privateExplanations] = await Promise.all([
       service
         .from("study_question_answers")
         .select("question_id,answer,explanation")
@@ -163,6 +175,7 @@ async function listCandidates(service: any) {
         .from("radar_ai_training_examples")
         .select("source_question_id")
         .in("source_question_id", ids),
+      loadPrivateQuestionExplanations(service, ids),
     ]);
     if (answers.error) throw answers.error;
     if (examples.error) throw examples.error;
@@ -182,7 +195,9 @@ async function listCandidates(service: any) {
         String(answer?.answer || "").toLowerCase(),
     );
     const explanation = csvSafeText(
-      answer?.explanation || row.explanation,
+      answer?.explanation ||
+        privateExplanations.get(Number(row.id)) ||
+        row.explanation,
       5000,
     );
     const suggestedTarget =
@@ -511,7 +526,12 @@ async function _curateOfficialCorpus(service: any, user: any) {
         .filter(Number.isSafeInteger),
     ),
   ];
-  const [questionsResult, answersResult, existingResult] = await Promise.all([
+  const [
+    questionsResult,
+    answersResult,
+    existingResult,
+    privateExplanations,
+  ] = await Promise.all([
     service
       .from("study_questions")
       .select(
@@ -527,6 +547,7 @@ async function _curateOfficialCorpus(service: any, user: any) {
       .from("radar_ai_training_examples")
       .select("source_question_id,example_key,curation_method,review_status")
       .in("source_question_id", questionIds),
+    loadPrivateQuestionExplanations(service, questionIds),
   ]);
   if (questionsResult.error) throw questionsResult.error;
   if (answersResult.error) throw answersResult.error;
@@ -540,7 +561,12 @@ async function _curateOfficialCorpus(service: any, user: any) {
     Record<string, any>
   >;
   const questionMap = new Map<number, Record<string, any>>();
-  for (const row of questionRows) questionMap.set(Number(row.id), row);
+  for (const row of questionRows) {
+    const privateExplanation = privateExplanations.get(Number(row.id));
+    if (privateExplanation !== undefined)
+      row.explanation = privateExplanation;
+    questionMap.set(Number(row.id), row);
+  }
   const answerMap = new Map<number, Record<string, any>>();
   for (const row of answerRows) answerMap.set(Number(row.question_id), row);
   const existingByQuestion = new Map<number, Record<string, any>>();
