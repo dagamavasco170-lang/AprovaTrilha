@@ -17,7 +17,7 @@ const [workflow, buildWorkflow, vercelConfigSource, viteConfigSource] =
     ),
     readFile(new URL("../vercel.json", import.meta.url), "utf8"),
     readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
-]);
+  ]);
 const vercelConfig = JSON.parse(vercelConfigSource);
 
 function getStep(source, name) {
