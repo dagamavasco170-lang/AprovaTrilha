@@ -72,18 +72,22 @@ async function invokeWithMocks(fetchMock: typeof fetch) {
 Deno.test(
   "responde 401 e correlaciona a falha real de autenticação",
   async () => {
-    const result = await invokeWithMocks(async (input) => {
+    const result = await invokeWithMocks((input) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
       if (url.pathname === "/auth/v1/user") {
-        return Response.json(
-          {
-            code: "bad_jwt",
-            message: PRIVATE_MARKER,
-          },
-          { status: 401 },
+        return Promise.resolve(
+          Response.json(
+            {
+              code: "bad_jwt",
+              message: PRIVATE_MARKER,
+            },
+            { status: 401 },
+          ),
         );
       }
-      return new Response("Unexpected request", { status: 404 });
+      return Promise.resolve(
+        new Response("Unexpected request", { status: 404 }),
+      );
     });
 
     assertEquals(result.status, 401, "HTTP status");
@@ -124,41 +128,47 @@ Deno.test(
 Deno.test(
   "responde 500 e omite a mensagem privada de uma falha PostgREST",
   async () => {
-    const result = await invokeWithMocks(async (input) => {
+    const result = await invokeWithMocks((input) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
 
       if (url.pathname === "/auth/v1/user") {
-        return Response.json({
-          id: "11111111-1111-4111-8111-111111111111",
-          aud: "authenticated",
-          role: "authenticated",
-          email: "student@example.test",
-          app_metadata: {},
-          user_metadata: {},
-          created_at: "2026-01-01T00:00:00.000Z",
-        });
+        return Promise.resolve(
+          Response.json({
+            id: "11111111-1111-4111-8111-111111111111",
+            aud: "authenticated",
+            role: "authenticated",
+            email: "student@example.test",
+            app_metadata: {},
+            user_metadata: {},
+            created_at: "2026-01-01T00:00:00.000Z",
+          }),
+        );
       }
 
       if (
         url.pathname ===
         "/rest/v1/rpc/consume_study_question_explanation_rate_limit"
       ) {
-        return Response.json(true);
+        return Promise.resolve(Response.json(true));
       }
 
       if (url.pathname === "/rest/v1/user_data") {
-        return Response.json(
-          {
-            code: "XX000",
-            message: PRIVATE_MARKER,
-            details: "private details",
-            hint: "private hint",
-          },
-          { status: 500 },
+        return Promise.resolve(
+          Response.json(
+            {
+              code: "XX000",
+              message: PRIVATE_MARKER,
+              details: "private details",
+              hint: "private hint",
+            },
+            { status: 500 },
+          ),
         );
       }
 
-      return new Response("Unexpected request", { status: 404 });
+      return Promise.resolve(
+        new Response("Unexpected request", { status: 404 }),
+      );
     });
 
     assertEquals(result.status, 500, "HTTP status");
