@@ -10,10 +10,7 @@ const [workflow, buildWorkflow, vercelConfigSource] = await Promise.all([
     ),
     "utf8",
   ),
-  readFile(
-    new URL("../.github/workflows/build.yml", import.meta.url),
-    "utf8",
-  ),
+  readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
   readFile(new URL("../vercel.json", import.meta.url), "utf8"),
 ]);
 const vercelConfig = JSON.parse(vercelConfigSource);
