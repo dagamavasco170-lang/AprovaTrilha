@@ -41,19 +41,19 @@ with check (
                         array['quarantined'::text, 'pending'::text]
                     )
                     and linked_import.source_document_sha256
-                        = study_questions.source_document_sha256 -- noqa: RF01
+                    = study_questions.source_document_sha256 -- noqa: RF01
                     and linked_import.source_page
-                        = study_questions.source_page -- noqa: RF01
+                    = study_questions.source_page -- noqa: RF01
                     and linked_import.source_question_number
-                        = study_questions.source_question_number -- noqa: RF01
+                    = study_questions.source_question_number -- noqa: RF01
                     and linked_import.board
-                        = study_questions.board -- noqa: RF01
+                    = study_questions.board -- noqa: RF01
                     and linked_import.exam_name
-                        = study_questions.exam_name -- noqa: RF01
+                    = study_questions.exam_name -- noqa: RF01
                     and linked_import.exam_year
-                        = study_questions.exam_year -- noqa: RF01
+                    = study_questions.exam_year -- noqa: RF01
                     and linked_import.exam_pdf_url
-                        = study_questions.source_url -- noqa: RF01
+                    = study_questions.source_url -- noqa: RF01
             )
         )
     )
