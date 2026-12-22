@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [workflow, buildWorkflow, vercelConfigSource] = await Promise.all([
+const [workflow, buildWorkflow, vercelConfigSource, viteConfigSource] = await Promise.all([
   readFile(
     new URL(
       "../.github/workflows/vercel-production-release.yml",
@@ -12,8 +12,10 @@ const [workflow, buildWorkflow, vercelConfigSource] = await Promise.all([
   ),
   readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
   readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+  readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
 ]);
 const vercelConfig = JSON.parse(vercelConfigSource);
+
 
 function getStep(source, name) {
   const start = source.indexOf(`      - name: ${name}\n`);
@@ -79,15 +81,23 @@ test("o deployment staged é testado antes da promoção", () => {
     "vercel deploy --prebuilt --prod --skip-domain",
   );
   const testIndex = deploy.indexOf("run: npm run test:e2e");
-  const freshnessIndex = deploy.indexOf(
-    "Confirmar que main não avançou durante a publicação",
+  const promotionStep = getStep(
+    deploy,
+    "Revalidar main e promover deployment aprovado",
   );
-  const promoteIndex = deploy.indexOf('vercel promote "$DEPLOYMENT_URL"');
+  const freshnessIndex = promotionStep.indexOf(
+    'gh api "repos/${GITHUB_REPOSITORY}/branches/main"',
+  );
+  const shaCheckIndex = promotionStep.indexOf('[[ "$current_sha" != "$TARGET_SHA" ]]');
+  const promoteIndex = promotionStep.indexOf('vercel promote "$DEPLOYMENT_URL"');
   assert.ok(stageIndex >= 0);
   assert.ok(testIndex > stageIndex);
-  assert.ok(freshnessIndex > testIndex);
-  assert.ok(promoteIndex > freshnessIndex);
-  assert.ok(deploy.includes('GITHUB_ACTIONS: "false"'));
+  assert.ok(deploy.indexOf("Revalidar main e promover deployment aprovado") > testIndex);
+  assert.ok(freshnessIndex >= 0);
+  assert.ok(shaCheckIndex > freshnessIndex);
+  assert.ok(promoteIndex > shaCheckIndex);
+  assert.ok(promotionStep.includes("GH_TOKEN: ${{ github.token }}"));
+  assert.ok(deploy.includes('VITE_BASE_PATH: "/"'));
   assert.ok(deploy.includes("GITHUB_SHA: ${{ github.sha }}"));
   assert.ok(deploy.includes("run: npm run test:e2e"));
   assert.ok(
@@ -128,7 +138,7 @@ test("as credenciais de produção ficam restritas aos steps que precisam delas"
     "Obter configurações e variáveis de produção",
     "Gerar build Vercel para a raiz do domínio",
     "Criar deployment staged sem trocar os domínios de produção",
-    "Promover somente o deployment validado",
+    "Revalidar main e promover deployment aprovado",
   ]) {
     assert.ok(getStep(deploy, stepName).includes("secrets.VERCEL_TOKEN"));
   }
