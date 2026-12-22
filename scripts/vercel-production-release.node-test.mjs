@@ -16,10 +16,10 @@ const [workflow, buildWorkflow, vercelConfigSource] = await Promise.all([
 const vercelConfig = JSON.parse(vercelConfigSource);
 
 function getStep(source, name) {
-  const start = source.indexOf(`      - name: ${name}\\n`);
+  const start = source.indexOf(`      - name: ${name}\n`);
   assert.notEqual(start, -1, `workflow step "${name}" exists`);
   const remainder = source.slice(start);
-  const nextStep = remainder.search(/\\n      - name: /);
+  const nextStep = remainder.search(/\n      - name: /);
   return nextStep === -1 ? remainder : remainder.slice(0, nextStep);
 }
 
@@ -106,7 +106,7 @@ test("as credenciais Vercel vêm do ambiente protegido", () => {
 
 test("as credenciais de produção ficam restritas aos steps que precisam delas", () => {
   const preflight = getJob(workflow, "supabase-preflight");
-  assert.doesNotMatch(preflight, /\\n    env:\\n      SUPABASE_ACCESS_TOKEN:/);
+  assert.doesNotMatch(preflight, /\n    env:\n      SUPABASE_ACCESS_TOKEN:/);
   for (const stepName of [
     "Validar credenciais do Supabase",
     "Consultar histórico remoto",
@@ -116,10 +116,13 @@ test("as credenciais de produção ficam restritas aos steps que precisam delas"
     assert.ok(step.includes("secrets.SUPABASE_ACCESS_TOKEN"));
     assert.ok(step.includes("secrets.SUPABASE_DB_PASSWORD"));
   }
-  assert.doesNotMatch(getStep(preflight, "Instalar Supabase CLI"), /SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD/);
+  assert.doesNotMatch(
+    getStep(preflight, "Instalar Supabase CLI"),
+    /SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD/,
+  );
 
   const deploy = getJob(workflow, "deploy");
-  assert.doesNotMatch(deploy, /\\n    env:\\n      VERCEL_TOKEN:/);
+  assert.doesNotMatch(deploy, /\n    env:\n      VERCEL_TOKEN:/);
   for (const stepName of [
     "Validar credenciais da Vercel",
     "Obter configurações e variáveis de produção",
@@ -129,8 +132,14 @@ test("as credenciais de produção ficam restritas aos steps que precisam delas"
   ]) {
     assert.ok(getStep(deploy, stepName).includes("secrets.VERCEL_TOKEN"));
   }
-  assert.doesNotMatch(getStep(deploy, "Instalar dependências"), /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/);
-  assert.doesNotMatch(getStep(deploy, "Executar suíte Playwright completa no deployment staged"), /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/);
+  assert.doesNotMatch(
+    getStep(deploy, "Instalar dependências"),
+    /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
+  );
+  assert.doesNotMatch(
+    getStep(deploy, "Executar suíte Playwright completa no deployment staged"),
+    /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
+  );
 
   const buildIndex = deploy.indexOf("run: vercel build");
   const cleanupIndex = deploy.indexOf("rm -f .vercel/.env*.local");
