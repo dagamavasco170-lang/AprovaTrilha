@@ -19,7 +19,7 @@ Não altere o `Site URL` do Supabase nem os retornos OAuth para a Vercel enquant
 6. Em **Environment Variables**, cadastre os mesmos valores já usados no GitHub:
    - `VITE_SUPABASE_URL`: Project URL do seu projeto Supabase.
    - `VITE_SUPABASE_PUBLISHABLE_KEY`: Publishable key do Supabase.
-   Selecione Production, Preview e Development para as duas variáveis.
+     Selecione Production, Preview e Development para as duas variáveis.
 7. Clique em **Deploy**.
 
 A Vercel atribui um endereço gratuito terminado em `.vercel.app`. O endereço exato depende da disponibilidade do nome escolhido na sua conta; não considere `editalradar.vercel.app` garantido até a Vercel aceitá-lo.
@@ -96,6 +96,7 @@ A Vercel Hobby é gratuita para projetos pessoais e não comerciais e tem limite
 5. Abra a mesma conta em outro navegador/aparelho e confirme se os dados aparecem.
 
 Documentação oficial:
+
 - https://vercel.com/docs/git
 - https://vercel.com/docs/frameworks/frontend/vite
 - https://vercel.com/docs/plans/hobby
