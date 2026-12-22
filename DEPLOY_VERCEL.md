@@ -77,7 +77,7 @@ O workflow executa testes automatizados, validação estática, build e testes d
 
 ### Promoção segura
 
-Quando os gates passam, a Vercel cria primeiro um deployment de produção sem associar os domínios (`--skip-domain`). O teste de versão valida o SHA nesse deployment isolado.
+Quando os gates passam, a Vercel cria primeiro um deployment de produção sem associar os domínios (`--skip-domain`). A suíte Playwright completa valida o SHA, as rotas, os assets e o comportamento do aplicativo nesse deployment isolado. O build injeta explicitamente o SHA do GitHub para que a verificação de versão seja determinística.
 
 Somente após o teste passar e a branch `main` continuar no mesmo commit, o workflow promove o deployment validado para os domínios de produção. Assim, uma falha de validação não substitui a versão atualmente publicada.
 
