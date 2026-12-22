@@ -2,22 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [workflow, buildWorkflow, vercelConfigSource, viteConfigSource] =
-  await Promise.all([
-    readFile(
-      new URL(
-        "../.github/workflows/vercel-production-release.yml",
-        import.meta.url,
-      ),
-      "utf8",
+const [
+  workflow,
+  buildWorkflow,
+  vercelConfigSource,
+  viteConfigSource,
+] = await Promise.all([
+  readFile(
+    new URL(
+      "../.github/workflows/vercel-production-release.yml",
+      import.meta.url,
     ),
-    readFile(
-      new URL("../.github/workflows/build.yml", import.meta.url),
-      "utf8",
-    ),
-    readFile(new URL("../vercel.json", import.meta.url), "utf8"),
-    readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
-  ]);
+    "utf8",
+  ),
+  readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
+  readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+  readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
+]);
 const vercelConfig = JSON.parse(vercelConfigSource);
 
 function getStep(source, name) {
@@ -118,7 +119,7 @@ test("o deployment staged é testado antes da promoção", () => {
   assert.ok(stageIndex >= 0);
   assert.ok(testIndex > stageIndex);
   assert.ok(
-    deploy.indexOf("Revalidar main e promover deployment aprovado") > testIndex,
+  deploy.indexOf("Revalidar main e promover deployment aprovado") > testIndex,
   );
   assert.ok(freshnessIndex >= 0);
   assert.ok(shaCheckIndex > freshnessIndex);
@@ -174,10 +175,7 @@ test("secrets ficam restritos aos steps necessários", () => {
     /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
   );
   assert.doesNotMatch(
-    getStep(
-      deploy,
-      "Executar suíte Playwright completa no deployment staged",
-    ),
+    getStep(deploy, "Executar suíte Playwright completa no deployment staged"),
     /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
   );
 
