@@ -65,7 +65,8 @@ async function main() {
 
   const entryLabel = restored.length === 1 ? "entry" : "entries";
   console.log(
-    `Restored libc metadata for ${restored.length} existing package ${entryLabel}.`,
+    `Restored libc metadata for ${restored.length} existing package`,
+    `${entryLabel}.`,
   );
 }
 
