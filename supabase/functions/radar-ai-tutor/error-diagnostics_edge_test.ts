@@ -29,10 +29,7 @@ function assertEquals(actual: unknown, expected: unknown, message: string) {
 }
 
 function assertUuid(value: unknown, message: string) {
-  assert(
-    typeof value === "string" && UUID_PATTERN.test(value),
-    message,
-  );
+  assert(typeof value === "string" && UUID_PATTERN.test(value), message);
 }
 
 function createTutorRequest() {
