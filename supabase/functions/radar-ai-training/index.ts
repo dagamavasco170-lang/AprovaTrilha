@@ -529,23 +529,23 @@ async function _curateOfficialCorpus(service: any, user: any) {
   ];
   const [questionsResult, answersResult, existingResult, privateExplanations] =
     await Promise.all([
-    service
-      .from("study_questions")
-      .select(
-        "id,discipline,topic,difficulty,board,exam_name,exam_year,prompt,options,explanation,source_url,rights_holder,license_status,license_proof_url,origin,review_status,source_license,source_attribution,content_license,rights_basis",
-      )
-      .in("id", questionIds)
-      .eq("published", true),
-    service
-      .from("study_question_answers")
-      .select("question_id,answer,explanation")
-      .in("question_id", questionIds),
-    service
-      .from("radar_ai_training_examples")
-      .select("source_question_id,example_key,curation_method,review_status")
-      .in("source_question_id", questionIds),
-    loadPrivateQuestionExplanations(service, questionIds),
-  ]);
+      service
+        .from("study_questions")
+        .select(
+          "id,discipline,topic,difficulty,board,exam_name,exam_year,prompt,options,explanation,source_url,rights_holder,license_status,license_proof_url,origin,review_status,source_license,source_attribution,content_license,rights_basis",
+        )
+        .in("id", questionIds)
+        .eq("published", true),
+      service
+        .from("study_question_answers")
+        .select("question_id,answer,explanation")
+        .in("question_id", questionIds),
+      service
+        .from("radar_ai_training_examples")
+        .select("source_question_id,example_key,curation_method,review_status")
+        .in("source_question_id", questionIds),
+      loadPrivateQuestionExplanations(service, questionIds),
+    ]);
   if (questionsResult.error) throw questionsResult.error;
   if (answersResult.error) throw answersResult.error;
   if (existingResult.error) throw existingResult.error;
