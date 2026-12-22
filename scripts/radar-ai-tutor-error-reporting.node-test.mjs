@@ -57,9 +57,10 @@ test("logs redacted diagnostics and returns a correlation ID", () => {
     /console\.error\("radar-ai-tutor request failed:"/,
   );
   assert.match(tutorSource, /const diagnosticId = crypto\.randomUUID\(\)/);
-  assert.match(
-    tutorSource,
-    /error: "Falha interna ao preparar a resposta fundamentada\.?",
+  assert.ok(
+    tutorSource.includes(
+      'error: "Falha interna ao preparar a resposta fundamentada."',
+    ),
   );
   assert.match(tutorSource, /diagnosticId,/);
 });
