@@ -1,5 +1,5 @@
--- Published question explanations must never be readable from public question rows.
--- They remain available to administrators in a dedicated table, independent of answer rows.
+-- Published question explanations must not be publicly readable.
+-- Administrators retain access in a separate table, without an answer row.
 begin;
 
 select plan(13);
@@ -47,8 +47,8 @@ insert into public.study_questions (
     'Fixture',
     'ER PUBLIC QUESTION EXPLANATION SECURITY',
     2026,
-    'Enunciado de teste para proteção da explicação pedagógica publicada.',
-    '[{"id":"a","text":"Alternativa A"},{"id":"b","text":"Alternativa B"}]'::jsonb,
+    'Enunciado de teste para proteger a explicação pedagógica.',
+    '[{"id":"a","text":"Opção A"},{"id":"b","text":"Opção B"}]'::jsonb,
     'Explicação pedagógica privada que não pode aparecer na linha pública.',
     'https://example.test/prova.pdf',
     'Conteúdo de teste',
@@ -63,12 +63,12 @@ insert into public.study_question_answers (
     question_id, answer, explanation, created_by
 )
 select
-    id,
-    'a',
-    'Explicação do gabarito protegida e preservada.',
-    'a1111111-1111-4111-8111-111111111111'
-from public.study_questions
-where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY';
+    question_row.id as question_id,
+    'a' as answer,
+    'Explicação do gabarito protegida e preservada.' as explanation,
+    'a1111111-1111-4111-8111-111111111111' as created_by
+from public.study_questions as question_row
+where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY';
 
 update public.study_questions
 set
@@ -101,19 +101,19 @@ select ok(
             = 'study_questions_published_explanation_empty_check'
             and constraint_row.convalidated
     ),
-    'the private table, protection trigger, and validated check constraint are installed'
+    'private table, trigger and constraint are installed'
 );
 
 set local role anon;
 
 select is(
     (
-        select explanation
-        from public.study_questions
-        where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+        select question_row.explanation
+        from public.study_questions as question_row
+        where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
     ),
     '',
-    'anonymous visitors can read the published question but not its explanation'
+    'anonymous users cannot read the explanation'
 );
 
 select ok(
@@ -123,7 +123,7 @@ select ok(
     and not has_table_privilege(
         'anon', 'public.study_question_answers', 'SELECT'
     ),
-    'anonymous visitors cannot read either private explanation or answer tables'
+    'anonymous users cannot read private tables'
 );
 
 reset role;
@@ -146,40 +146,40 @@ select set_config(
 
 select is(
     (
-        select explanation
-        from public.study_questions
-        where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+        select question_row.explanation
+        from public.study_questions as question_row
+        where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
     ),
     '',
-    'authenticated students also receive an empty public explanation column'
+    'students see an empty public explanation'
 );
 
 select is(
     (
         select count(*)
-        from public.study_question_explanations
-        where question_id = (
-            select id
-            from public.study_questions
-            where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+        from public.study_question_explanations as private_explanation
+        where private_explanation.question_id = (
+            select question_row.id
+            from public.study_questions as question_row
+            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
         )
     ),
     0::bigint,
-    'authenticated students cannot read the protected question explanation'
+    'students cannot read the private question explanation'
 );
 
 select is(
     (
         select count(*)
-        from public.study_question_answers
-        where question_id = (
-            select id
-            from public.study_questions
-            where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+        from public.study_question_answers as answer_row
+        where answer_row.question_id = (
+            select question_row.id
+            from public.study_questions as question_row
+            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
         )
     ),
     0::bigint,
-    'authenticated students cannot read the protected answer or its explanation'
+    'students cannot read the private answer or explanation'
 );
 
 reset role;
@@ -202,35 +202,35 @@ select set_config(
 
 select is(
     (
-        select explanation
-        from public.study_question_explanations
-        where question_id = (
-            select id
-            from public.study_questions
-            where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+        select private_explanation.explanation
+        from public.study_question_explanations as private_explanation
+        where private_explanation.question_id = (
+            select question_row.id
+            from public.study_questions as question_row
+            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
         )
     ),
     'Explicação pedagógica privada que não pode aparecer na linha pública.',
-    'administrators can retrieve the exact original question-specific explanation'
+    'admins can read the original question explanation'
 );
 
 select is(
     (
-        select explanation
-        from public.study_question_answers
-        where question_id = (
-            select id
-            from public.study_questions
-            where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+        select answer_row.explanation
+        from public.study_question_answers as answer_row
+        where answer_row.question_id = (
+            select question_row.id
+            from public.study_questions as question_row
+            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
         )
     ),
     'Explicação do gabarito protegida e preservada.',
-    'the answer-key explanation remains separate and unchanged'
+    'the answer-key explanation remains unchanged'
 );
 
 select set_config(
     'editalradar.question_change_reason',
-    'Atualização de teste para confirmar o armazenamento privado da explicação publicada.',
+    'Teste: atualizar a explicação privada da questão publicada.',
     true
 );
 
@@ -248,7 +248,7 @@ select is(
         where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
     ),
     '',
-    'attempts to update a published public explanation are cleared before storage'
+    'public explanation updates are redirected to private storage'
 );
 
 select is(
@@ -262,27 +262,27 @@ select is(
         )
     ),
     'Nova explicação pedagógica que também deve permanecer privada.',
-    'updated question explanations are redirected to the private table'
+    'updated explanations are redirected to private storage'
 );
 
 select is(
     (
-        select snapshot #>> '{answer,question_explanation}'
-        from public.study_question_versions
+        select version_row.snapshot #>> '{answer,question_explanation}'
+        from public.study_question_versions as version_row
         where
-            question_id = (
-                select id
-                from public.study_questions
-                where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+            version_row.question_id = (
+                select question_row.id
+                from public.study_questions as question_row
+                where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
             )
-        order by version_number desc
+        order by version_row.version_number desc
         limit 1
     ),
     'Explicação pedagógica privada que não pode aparecer na linha pública.',
-    'version history preserves the previous protected explanation before edits'
+    'version history keeps the previous private explanation'
 );
 
--- A published question can be created with an explanation even without an answer row.
+-- A published question without an answer must keep its explanation private.
 insert into public.study_questions (
     discipline, topic, difficulty, board, exam_name, exam_year,
     prompt, options, explanation, source_url, rights_holder,
@@ -294,7 +294,7 @@ insert into public.study_questions (
     'Fixture',
     'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER',
     2026,
-    'Enunciado para preservar uma explicação mesmo sem resposta cadastrada.',
+    'Enunciado para preservar explicação sem resposta cadastrada.',
     '[{"id":"a","text":"Alternativa A"},{"id":"b","text":"Alternativa B"}]'::jsonb,
     'Explicação preservada sem depender da existência de gabarito.',
     'https://example.test/prova-sem-gabarito.pdf',
@@ -310,16 +310,16 @@ set constraints study_question_explanations_question_id_fkey immediate;
 
 select is(
     (
-        select explanation
-        from public.study_question_explanations
-        where question_id = (
-            select id
-            from public.study_questions
-            where exam_name = 'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER'
+        select private_explanation.explanation
+        from public.study_question_explanations as private_explanation
+        where private_explanation.question_id = (
+            select question_row.id
+            from public.study_questions as question_row
+            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER'
         )
     ),
     'Explicação preservada sem depender da existência de gabarito.',
-    'published questions without an answer row still retain their explanation privately'
+    'questions without answers retain the private explanation'
 );
 
 select ok(
@@ -332,10 +332,10 @@ select ok(
             question_row.exam_name
             = 'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER'
     ),
-    'storing a private question explanation does not fabricate an answer or gabarito'
+    'no answer is fabricated for this question'
 );
 
 reset role;
 
-select * from finish();
+select * from finish(); -- noqa: AM04
 rollback;
