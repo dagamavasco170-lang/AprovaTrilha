@@ -109,45 +109,8 @@ test("release Android é bloqueada até o histórico remoto de migrations estar 
   );
 });
 
-test("Vercel Git deployment promotion requires CI and a safe Supabase migration state", () => {
-  const gate = getJob(webWorkflow, "vercel-production-gate");
 
-  assert.ok(gate.includes("name: Vercel Production Migration & CI Gate"));
-  assert.ok(gate.includes("always()"));
-  assert.match(
-    gate,
-    /needs:\s*\[\s*test,\s*code-quality,\s*build,\s*supabase-migrations-preflight,\s*supabase-migrations,\s*\]/,
-  );
-  assert.ok(gate.includes("github.event_name == 'pull_request'"));
-  assert.ok(gate.includes("github.event_name == 'push'"));
-  assert.ok(
-    gate.includes(
-      "PENDING_MIGRATIONS: ${{ needs.supabase-migrations-preflight.outputs.pending }}",
-    ),
-  );
-  assert.ok(gate.includes('[[ "$PENDING_MIGRATIONS" != "false" ]]'));
-  assert.ok(
-    gate.includes(
-      'require_success "explicitly authorized production migration" "$MIGRATION_RESULT"',
-    ),
-  );
-  assert.ok(gate.includes('"$RELEASE_PRODUCTION" == "true"'));
-  assert.ok(gate.includes("statuses: write"));
-  assert.ok(gate.includes("id: verify-gate"));
-  assert.ok(gate.includes("uses: actions/github-script@v7"));
-  assert.ok(
-    gate.includes("if: always() && github.event_name == 'pull_request'"),
-  );
-  assert.ok(gate.includes("sha: context.payload.pull_request.head.sha"));
-  assert.ok(gate.includes("state: gatePassed ? 'pending' : 'failure'"));
-  assert.ok(gate.includes("if: always() && github.event_name == 'push'"));
-  assert.ok(gate.includes("sha: context.sha"));
-  assert.ok(
-    gate.includes("if: always() && github.event_name == 'workflow_dispatch'"),
-  );
-  assert.ok(
-    gate.includes(
-      "context: 'Vercel - editalradar: Vercel Production Migration & CI Gate'",
-    ),
-  );
+test("a CI principal não aguarda mais uma implantação automática da Vercel", () => {
+  assert.ok(!webWorkflow.includes("vercel-production-test:"));
+  assert.ok(!webWorkflow.includes("vercel-production-gate:"));
 });

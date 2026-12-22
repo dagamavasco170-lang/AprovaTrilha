@@ -1,6 +1,6 @@
 # Vercel como hospedagem alternativa do EditalRadar
 
-O repositório continua sendo o GitHub (`dagamavasco170-lang/editalradar`). **A produção principal definida pelo workflow atual é o GitHub Pages**: `.github/workflows/build.yml` compila, publica e testa `https://dagamavasco170-lang.github.io/editalradar/`. A Vercel é uma hospedagem secundária opcional; o workflow verifica o endereço Vercel configurado, mas não depende dele para considerar a publicação principal válida.
+O repositório continua sendo o GitHub (`dagamavasco170-lang/editalradar`). **A produção principal definida pelo workflow atual é o GitHub Pages**: `.github/workflows/build.yml` compila, publica e testa `https://dagamavasco170-lang.github.io/editalradar/`. A Vercel é uma hospedagem secundária opcional. A configuração do projeto desabilita deploys Git automáticos somente para a branch `main`; previews de Pull Requests continuam disponíveis. A produção Vercel passa a ser atualizada somente pelo fluxo manual descrito abaixo.
 
 Não altere o `Site URL` do Supabase nem os retornos OAuth para a Vercel enquanto o GitHub Pages continuar sendo o endereço canônico. Para migrar a produção para a Vercel, faça uma mudança coordenada e valide autenticação, links de retorno, Service Worker e versão publicada antes de trocar o endereço principal.
 
@@ -53,11 +53,30 @@ O Client Secret continua apenas no Supabase, nunca na Vercel como variável púb
 
 O projeto detecta o ambiente de build: mantém `/editalradar/` no GitHub Pages e usa `/` na Vercel. O arquivo `vercel.json` encaminha rotas do aplicativo para o React.
 
-## 5. Plano gratuito
+## 5. Publicação manual e protegida na Vercel
+
+A branch `main` não inicia mais deploy automático na Vercel. Para publicar uma versão:
+
+1. No GitHub, abra **Settings → Environments** e crie o ambiente `vercel-production`.
+2. Configure **Required reviewers** nesse ambiente para exigir aprovação antes do job de publicação. Restrinja também as branches de implantação a `main`.
+3. No ambiente `vercel-production`, cadastre:
+   - Secret `VERCEL_TOKEN`: token de acesso da Vercel com permissão para o projeto.
+   - Variable `VERCEL_ORG_ID`: `team_9ASbHCL5Ry0pA0MsCySdjRWI`.
+   - Variable `VERCEL_PROJECT_ID`: `prj_zL9jS7T8Ohal0SMglycjbLAlpoMl`.
+4. Mantenha `SUPABASE_ACCESS_TOKEN` e `SUPABASE_DB_PASSWORD` cadastrados como secrets do repositório, pois o preflight remoto usa essas credenciais somente para leitura.
+5. Abra **Actions → Manual Vercel production release → Run workflow**, selecione a branch `main` e escolha `deploy` na confirmação. O valor padrão é `no` e não inicia a publicação.
+
+O workflow executa os testes automatizados, validação estática, build e testes de navegador; consulta o histórico do Supabase e executa somente `supabase db push --dry-run`. Se houver migrations pendentes, se o estado remoto não puder ser confirmado ou se qualquer verificação falhar, a publicação é bloqueada. O workflow nunca aplica migrations.
+
+Quando os gates passam, a Vercel cria primeiro um deployment de produção sem associar os domínios (`--skip-domain`). O teste de versão é executado nesse deployment isolado. Somente após o teste passar e a branch `main` continuar no mesmo commit, o workflow promove o deployment validado para os domínios de produção. Assim, falhas na validação não substituem a versão atualmente publicada.
+
+A configuração de `vercel.json` mantém os previews de Pull Requests e desativa somente o deploy Git automático da branch `main`. A publicação manual requer o token `VERCEL_TOKEN`; sem essa credencial o job falha antes de iniciar qualquer deploy.
+
+## 6. Plano gratuito
 
 A Vercel Hobby é gratuita para projetos pessoais e não comerciais e tem limites mensais de uso. Confira as condições atuais antes de usar o serviço para uma atividade comercial: https://vercel.com/docs/plans/hobby
 
-## 6. Teste após a publicação
+## 7. Teste após a publicação
 
 1. Abra o novo endereço `.vercel.app`.
 2. Confirme se a página inicial carrega e se os arquivos de estilo funcionam.
