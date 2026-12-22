@@ -32,7 +32,14 @@ const REDACTION_PATTERNS = [
 ];
 
 function sanitizeDiagnosticText(value, maxLength) {
-  let result = String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ");
+  let result = [...String(value ?? "")]
+    .map((character) => {
+      const codePoint = character.codePointAt(0) ?? 0;
+      return codePoint < 0x20 || (codePoint >= 0x7f && codePoint <= 0x9f)
+        ? " "
+        : character;
+    })
+    .join("");
   for (const [pattern, replacement] of REDACTION_PATTERNS) {
     result = result.replace(pattern, replacement);
   }
