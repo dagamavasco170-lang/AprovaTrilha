@@ -190,7 +190,7 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = systemBarStyle,
             navigationBarStyle = systemBarStyle
         )
-        // Release lint requires Fragment 1.3+ with Activity Result; module pins 1.9.1.
+        // Release lint requires Fragment 1.3+ with Activity Result; module pins 1.9.2.
         notificationPermissionLauncher = registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { granted ->
