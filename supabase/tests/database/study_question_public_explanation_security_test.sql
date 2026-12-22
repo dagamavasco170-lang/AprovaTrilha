@@ -48,7 +48,10 @@ insert into public.study_questions (
     'ER PUBLIC QUESTION EXPLANATION SECURITY',
     2026,
     'Enunciado de teste para proteger a explicação pedagógica.',
-    '[{"id":"a","text":"Opção A"},{"id":"b","text":"Opção B"}]'::jsonb,
+    jsonb_build_array(
+        jsonb_build_object('id', 'a', 'text', 'Opção A'),
+        jsonb_build_object('id', 'b', 'text', 'Opção B')
+    ),
     'Explicação pedagógica privada que não pode aparecer na linha pública.',
     'https://example.test/prova.pdf',
     'Conteúdo de teste',
@@ -68,7 +71,8 @@ select
     'Explicação do gabarito protegida e preservada.' as explanation,
     'a1111111-1111-4111-8111-111111111111' as created_by
 from public.study_questions as question_row
-where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY';
+where question_row.exam_name
+                = 'ER PUBLIC QUESTION EXPLANATION SECURITY';
 
 update public.study_questions
 set
@@ -110,7 +114,8 @@ select is(
     (
         select question_row.explanation
         from public.study_questions as question_row
-        where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+        where question_row.exam_name
+                = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
     ),
     '',
     'anonymous users cannot read the explanation'
@@ -148,7 +153,8 @@ select is(
     (
         select question_row.explanation
         from public.study_questions as question_row
-        where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+        where question_row.exam_name
+                = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
     ),
     '',
     'students see an empty public explanation'
@@ -161,7 +167,8 @@ select is(
         where private_explanation.question_id = (
             select question_row.id
             from public.study_questions as question_row
-            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+            where question_row.exam_name
+                = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
         )
     ),
     0::bigint,
@@ -175,7 +182,8 @@ select is(
         where answer_row.question_id = (
             select question_row.id
             from public.study_questions as question_row
-            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+            where question_row.exam_name
+                = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
         )
     ),
     0::bigint,
@@ -207,7 +215,8 @@ select is(
         where private_explanation.question_id = (
             select question_row.id
             from public.study_questions as question_row
-            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+            where question_row.exam_name
+                = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
         )
     ),
     'Explicação pedagógica privada que não pode aparecer na linha pública.',
@@ -221,7 +230,8 @@ select is(
         where answer_row.question_id = (
             select question_row.id
             from public.study_questions as question_row
-            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+            where question_row.exam_name
+                = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
         )
     ),
     'Explicação do gabarito protegida e preservada.',
@@ -273,7 +283,8 @@ select is(
             version_row.question_id = (
                 select question_row.id
                 from public.study_questions as question_row
-                where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+                where question_row.exam_name
+                = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
             )
         order by version_row.version_number desc
         limit 1
@@ -315,7 +326,8 @@ select is(
         where private_explanation.question_id = (
             select question_row.id
             from public.study_questions as question_row
-            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER'
+            where question_row.exam_name
+                = 'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER'
         )
     ),
     'Explicação preservada sem depender da existência de gabarito.',
