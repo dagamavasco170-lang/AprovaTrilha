@@ -82,23 +82,20 @@ test("o preflight Supabase bloqueia migrations pendentes", () => {
   assert.ok(!preflight.includes("supabase migration repair"));
 });
 
-test(
-  "Vercel pode selecionar explicitamente o caminho raiz sem alterar a variável do runner",
-  () => {
-    assert.ok(viteConfigSource.includes("base: appBasePath,"));
-    assert.ok(viteConfigSource.includes("process.env.VITE_BASE_PATH ||"));
-    assert.ok(
-      viteConfigSource.includes('process.env.GITHUB_ACTIONS === "true"'),
-    );
+test("Vercel usa base raiz por variável própria", () => {
+  assert.ok(viteConfigSource.includes("base: appBasePath,"));
+  assert.ok(viteConfigSource.includes("process.env.VITE_BASE_PATH ||"));
+  assert.ok(
+    viteConfigSource.includes('process.env.GITHUB_ACTIONS === "true"'),
+  );
 
-    const buildStep = getStep(
-      getJob(workflow, "deploy"),
-      "Gerar build Vercel para a raiz do domínio",
-    );
-    assert.ok(buildStep.includes('VITE_BASE_PATH: "/"'));
-    assert.doesNotMatch(buildStep, /GITHUB_ACTIONS:/);
-  },
-);
+  const buildStep = getStep(
+    getJob(workflow, "deploy"),
+    "Gerar build Vercel para a raiz do domínio",
+  );
+  assert.ok(buildStep.includes('VITE_BASE_PATH: "/"'));
+  assert.doesNotMatch(buildStep, /GITHUB_ACTIONS:/);
+});
 
 test("o deployment staged é testado antes da promoção", () => {
   const deploy = getJob(workflow, "deploy");
@@ -145,50 +142,48 @@ test("as credenciais Vercel vêm do ambiente protegido", () => {
   assert.ok(deploy.includes("timeout-minutes: 30"));
 });
 
-test(
-  "as credenciais de produção ficam restritas aos steps que precisam delas",
-  () => {
-  const preflight = getJob(workflow, "supabase-preflight");
-  assert.doesNotMatch(preflight, /\n    env:\n      SUPABASE_ACCESS_TOKEN:/);
-  for (const stepName of [
-    "Validar credenciais do Supabase",
-    "Consultar histórico remoto",
-    "Bloquear publicação se houver migrations pendentes",
-  ]) {
-    const step = getStep(preflight, stepName);
-    assert.ok(step.includes("secrets.SUPABASE_ACCESS_TOKEN"));
-    assert.ok(step.includes("secrets.SUPABASE_DB_PASSWORD"));
-  }
-  assert.doesNotMatch(
-    getStep(preflight, "Instalar Supabase CLI"),
-    /SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD/,
-  );
-
-  const deploy = getJob(workflow, "deploy");
-  assert.doesNotMatch(deploy, /\n    env:\n      VERCEL_TOKEN:/);
-  for (const stepName of [
-    "Validar credenciais da Vercel",
-    "Obter configurações e variáveis de produção",
-    "Gerar build Vercel para a raiz do domínio",
-    "Criar deployment staged sem trocar os domínios de produção",
-    "Revalidar main e promover deployment aprovado",
-  ]) {
-    assert.ok(getStep(deploy, stepName).includes("secrets.VERCEL_TOKEN"));
-  }
-  assert.doesNotMatch(
-    getStep(deploy, "Instalar dependências"),
-    /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
-  );
-  assert.doesNotMatch(
-    getStep(deploy, "Executar suíte Playwright completa no deployment staged"),
-    /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
-  );
-
-  const buildIndex = deploy.indexOf("run: vercel build");
-  const cleanupIndex = deploy.indexOf("rm -f .vercel/.env*.local");
-  const testIndex = deploy.indexOf("run: npm run test:e2e");
-  assert.ok(cleanupIndex > buildIndex);
-  assert.ok(testIndex > cleanupIndex);
+test("secrets ficam restritos aos steps necessários", () => {
+    const preflight = getJob(workflow, "supabase-preflight");
+    assert.doesNotMatch(preflight, /\n    env:\n      SUPABASE_ACCESS_TOKEN:/);
+    for (const stepName of [
+      "Validar credenciais do Supabase",
+      "Consultar histórico remoto",
+      "Bloquear publicação se houver migrations pendentes",
+    ]) {
+      const step = getStep(preflight, stepName);
+      assert.ok(step.includes("secrets.SUPABASE_ACCESS_TOKEN"));
+      assert.ok(step.includes("secrets.SUPABASE_DB_PASSWORD"));
+    }
+    assert.doesNotMatch(
+      getStep(preflight, "Instalar Supabase CLI"),
+      /SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD/,
+    );
+  
+    const deploy = getJob(workflow, "deploy");
+    assert.doesNotMatch(deploy, /\n    env:\n      VERCEL_TOKEN:/);
+    for (const stepName of [
+      "Validar credenciais da Vercel",
+      "Obter configurações e variáveis de produção",
+      "Gerar build Vercel para a raiz do domínio",
+      "Criar deployment staged sem trocar os domínios de produção",
+      "Revalidar main e promover deployment aprovado",
+    ]) {
+      assert.ok(getStep(deploy, stepName).includes("secrets.VERCEL_TOKEN"));
+    }
+    assert.doesNotMatch(
+      getStep(deploy, "Instalar dependências"),
+      /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
+    );
+    assert.doesNotMatch(
+      getStep(deploy, "Executar suíte Playwright completa no deployment staged"),
+      /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/,
+    );
+  
+    const buildIndex = deploy.indexOf("run: vercel build");
+    const cleanupIndex = deploy.indexOf("rm -f .vercel/.env*.local");
+    const testIndex = deploy.indexOf("run: npm run test:e2e");
+    assert.ok(cleanupIndex > buildIndex);
+    assert.ok(testIndex > cleanupIndex);
 });
 
 test("a CI normal não aguarda mais um deploy Git automático da Vercel", () => {
