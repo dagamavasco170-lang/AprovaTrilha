@@ -4,6 +4,8 @@ const TEST_ENVIRONMENT = {
   SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
   GEMINI_API_KEY: "test-gemini-key",
 };
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 for (const [key, value] of Object.entries(TEST_ENVIRONMENT)) {
   Deno.env.set(key, value);
@@ -21,40 +23,30 @@ function assert(condition: unknown, message: string): asserts condition {
 function assertEquals(actual: unknown, expected: unknown, message: string) {
   if (actual !== expected) {
     throw new Error(
-      message +
-        ": expected " +
-        String(expected) +
-        ", received " +
-        String(actual),
+      `${message}: expected ${String(expected)}, received ${String(actual)}`,
     );
   }
 }
 
 function assertUuid(value: unknown, message: string) {
   assert(
-    typeof value === "string" &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        value,
-      ),
+    typeof value === "string" && UUID_PATTERN.test(value),
     message,
   );
 }
 
 function createTutorRequest() {
-  return new Request(
-    "https://edge.test/functions/v1/radar-ai-tutor",
-    {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + TEST_USER_TOKEN,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        questionId: 1001,
-        message: "Explique a justificativa cadastrada.",
-      }),
+  return new Request("https://edge.test/functions/v1/radar-ai-tutor", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + TEST_USER_TOKEN,
+      "Content-Type": "application/json",
     },
-  );
+    body: JSON.stringify({
+      questionId: 1001,
+      message: "Explique a justificativa cadastrada.",
+    }),
+  });
 }
 
 async function invokeWithMocks(fetchMock: typeof fetch) {
@@ -117,8 +109,8 @@ Deno.test(
       result.body.diagnosticId,
       "o log e a resposta devem compartilhar o ID de correlação",
     );
-    assertEquals(diagnostic.name, "AuthApiError", "classe de erro permitida");
-    assertEquals(diagnostic.status, 401, "status técnico");
+    assertEquals(diagnostic.name, "Error", "classe de erro sanitizada");
+    assert(!("status" in diagnostic), "não deve inventar status da exceção");
     assert(
       !("message" in diagnostic),
       "mensagem de exceção não deve ser registrada",
@@ -194,8 +186,9 @@ Deno.test(
       result.body.diagnosticId,
       "o log e a resposta devem compartilhar o ID de correlação",
     );
-    assertEquals(diagnostic.name, "PostgrestError", "classe de erro permitida");
+    assertEquals(diagnostic.name, "UnknownError", "classe de erro segura");
     assertEquals(diagnostic.code, "XX000", "código SQLSTATE");
+    assert(!("status" in diagnostic), "não deve inventar status da exceção");
     assert(
       !("message" in diagnostic),
       "mensagem de exceção não deve ser registrada",
