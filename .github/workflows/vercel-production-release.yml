@@ -154,7 +154,10 @@ jobs:
       - name: Obter configurações e variáveis de produção
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
       - name: Gerar build Vercel para a raiz do domínio
-        run: env GITHUB_ACTIONS=false vercel build --prod --token="$VERCEL_TOKEN"
+        env:
+          GITHUB_ACTIONS: "false"
+          GITHUB_SHA: ${{ github.sha }}
+        run: vercel build --prod --token="$VERCEL_TOKEN"
       - name: Criar deployment staged sem trocar os domínios de produção
         id: stage
         shell: bash
@@ -170,11 +173,11 @@ jobs:
           echo "url=$deployment_url" >> "$GITHUB_OUTPUT"
       - name: Instalar Chromium para validar o deployment staged
         run: npx playwright install --with-deps chromium
-      - name: Validar que o deployment staged contém o commit solicitado
+      - name: Executar suíte Playwright completa no deployment staged
         env:
           PLAYWRIGHT_BASE_URL: ${{ steps.stage.outputs.url }}
           EXPECTED_APP_COMMIT: ${{ github.sha }}
-        run: npx playwright test e2e/version.spec.js
+        run: npm run test:e2e
       - name: Confirmar que main não avançou durante a publicação
         uses: actions/github-script@v8
         env:
