@@ -51,6 +51,8 @@ export function buildOrphanedQuestionReviewRows(questions, imports, answerQuesti
         board: question.board || "",
         exam_name: question.exam_name || "",
         exam_year: examYear,
+        published: question.published === true,
+        review_status: String(question.review_status || ""),
         discipline: question.discipline || "",
         topic: question.topic || "",
         source_url: question.source_url || "",
