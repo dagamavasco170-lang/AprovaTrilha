@@ -1,20 +1,12 @@
--- Published question explanations must never be readable from the public question row.
--- The original question-specific text remains in the administrator-protected answer table.
+-- Published question explanations must never be readable from public question rows.
+-- They remain available to administrators in a dedicated table, independent of answer rows.
 begin;
 
-select plan(10);
+select plan(12);
 
 insert into auth.users (
-    id,
-    aud,
-    role,
-    email,
-    encrypted_password,
-    email_confirmed_at,
-    raw_app_meta_data,
-    raw_user_meta_data,
-    created_at,
-    updated_at
+    id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at
 ) values (
     'a1111111-1111-4111-8111-111111111111',
     'authenticated',
@@ -29,16 +21,8 @@ insert into auth.users (
 );
 
 insert into auth.users (
-    id,
-    aud,
-    role,
-    email,
-    encrypted_password,
-    email_confirmed_at,
-    raw_app_meta_data,
-    raw_user_meta_data,
-    created_at,
-    updated_at
+    id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at
 ) values (
     'a2222222-2222-4222-8222-222222222222',
     'authenticated',
@@ -53,22 +37,9 @@ insert into auth.users (
 );
 
 insert into public.study_questions (
-    discipline,
-    topic,
-    difficulty,
-    board,
-    exam_name,
-    exam_year,
-    prompt,
-    options,
-    explanation,
-    source_url,
-    rights_holder,
-    license_status,
-    published,
-    origin,
-    review_status,
-    created_by
+    discipline, topic, difficulty, board, exam_name, exam_year,
+    prompt, options, explanation, source_url, rights_holder,
+    license_status, published, origin, review_status, created_by
 ) values (
     'Direito',
     'Proteção de explicações',
@@ -89,10 +60,7 @@ insert into public.study_questions (
 );
 
 insert into public.study_question_answers (
-    question_id,
-    answer,
-    explanation,
-    created_by
+    question_id, answer, explanation, created_by
 )
 select
     id,
@@ -108,7 +76,12 @@ update public.study_questions
  where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY';
 
 select ok(
-    exists (
+    (
+      select relrowsecurity
+        from pg_class
+       where oid = 'public.study_question_explanations'::regclass
+    )
+    and exists (
         select 1
           from pg_trigger trigger_row
          where trigger_row.tgrelid = 'public.study_questions'::regclass
@@ -123,7 +96,7 @@ select ok(
            and constraint_row.conname = 'study_questions_published_explanation_empty_check'
            and constraint_row.convalidated
     ),
-    'the explanation-protection trigger and validated check constraint are installed'
+    'the private table, protection trigger, and validated check constraint are installed'
 );
 
 set local role anon;
@@ -135,16 +108,13 @@ select is(
          where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
     ),
     '',
-    'anonymous visitors can read the published question but not its pedagogical explanation'
+    'anonymous visitors can read the published question but not its explanation'
 );
 
 select ok(
-    not has_table_privilege(
-        'anon',
-        'public.study_question_answers',
-        'SELECT'
-    ),
-    'anonymous visitors cannot read the protected answer table'
+    not has_table_privilege('anon', 'public.study_question_explanations', 'SELECT')
+    and not has_table_privilege('anon', 'public.study_question_answers', 'SELECT'),
+    'anonymous visitors cannot read either private explanation or answer tables'
 );
 
 reset role;
@@ -178,6 +148,20 @@ select is(
 select is(
     (
         select count(*)
+          from public.study_question_explanations
+         where question_id = (
+             select id
+               from public.study_questions
+              where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+         )
+    ),
+    0::bigint,
+    'authenticated students cannot read the protected question explanation'
+);
+
+select is(
+    (
+        select count(*)
           from public.study_question_answers
          where question_id = (
              select id
@@ -186,7 +170,7 @@ select is(
          )
     ),
     0::bigint,
-    'authenticated students cannot read the protected answer or supplemental explanation'
+    'authenticated students cannot read the protected answer or its explanation'
 );
 
 reset role;
@@ -209,8 +193,8 @@ select set_config(
 
 select is(
     (
-        select question_explanation
-          from public.study_question_answers
+        select explanation
+          from public.study_question_explanations
          where question_id = (
              select id
                from public.study_questions
@@ -218,7 +202,7 @@ select is(
          )
     ),
     'Explicação pedagógica privada que não pode aparecer na linha pública.',
-    'administrators can still retrieve the exact original question explanation'
+    'administrators can retrieve the exact original question-specific explanation'
 );
 
 select is(
@@ -258,8 +242,8 @@ select is(
 
 select is(
     (
-        select question_explanation
-          from public.study_question_answers
+        select explanation
+          from public.study_question_explanations
          where question_id = (
              select id
                from public.study_questions
@@ -267,53 +251,77 @@ select is(
          )
     ),
     'Nova explicação pedagógica que também deve permanecer privada.',
-    'updated question explanations are redirected to the protected answer table'
+    'updated question explanations are redirected to the private table'
+);
+
+select is(
+    (
+        select snapshot #>> '{answer,question_explanation}'
+          from public.study_question_versions
+         where question_id = (
+             select id
+               from public.study_questions
+              where exam_name = 'ER PUBLIC QUESTION EXPLANATION SECURITY'
+         )
+         order by version_number desc
+         limit 1
+    ),
+    'Explicação pedagógica privada que não pode aparecer na linha pública.',
+    'version history preserves the previous protected explanation before edits'
+);
+
+-- A published question can be created with an explanation even without an answer row.
+insert into public.study_questions (
+    discipline, topic, difficulty, board, exam_name, exam_year,
+    prompt, options, explanation, source_url, rights_holder,
+    license_status, published, origin, review_status, created_by
+) values (
+    'Direito',
+    'Proteção sem gabarito',
+    'Fácil',
+    'Fixture',
+    'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER',
+    2026,
+    'Enunciado para preservar uma explicação mesmo sem resposta cadastrada.',
+    '[{"id":"a","text":"Alternativa A"},{"id":"b","text":"Alternativa B"}]'::jsonb,
+    'Explicação preservada sem depender da existência de gabarito.',
+    'https://example.test/prova-sem-gabarito.pdf',
+    'Conteúdo de teste',
+    'public_domain',
+    true,
+    'manual',
+    'not_required',
+    'a1111111-1111-4111-8111-111111111111'
+);
+
+set constraints study_question_explanations_question_id_fkey immediate;
+
+select is(
+    (
+        select explanation
+          from public.study_question_explanations
+         where question_id = (
+             select id
+               from public.study_questions
+              where exam_name = 'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER'
+         )
+    ),
+    'Explicação preservada sem depender da existência de gabarito.',
+    'published questions without an answer row still retain their explanation privately'
+);
+
+select ok(
+    not exists (
+        select 1
+          from public.study_question_answers answer_row
+          join public.study_questions question_row
+            on question_row.id = answer_row.question_id
+         where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER'
+    ),
+    'storing a private question explanation does not fabricate an answer or gabarito'
 );
 
 reset role;
-
-select throws_ok(
-    $statement$
-        insert into public.study_questions (
-            discipline,
-            topic,
-            difficulty,
-            board,
-            exam_name,
-            exam_year,
-            prompt,
-            options,
-            explanation,
-            source_url,
-            rights_holder,
-            license_status,
-            published,
-            origin,
-            review_status,
-            created_by
-        ) values (
-            'Direito',
-            'Proteção de explicações',
-            'Fácil',
-            'Fixture',
-            'ER PUBLIC QUESTION EXPLANATION FAIL CLOSED',
-            2026,
-            'Enunciado para impedir publicação sem resposta protegida.',
-            '[{"id":"a","text":"Alternativa A"},{"id":"b","text":"Alternativa B"}]'::jsonb,
-            'Esta explicação não pode ser descartada nem publicada.',
-            'https://example.test/prova.pdf',
-            'Conteúdo de teste',
-            'public_domain',
-            true,
-            'manual',
-            'not_required',
-            'a1111111-1111-4111-8111-111111111111'
-        )
-    $statement$,
-    '23514',
-    'A explicação da questão precisa estar armazenada na resposta protegida antes da publicação.',
-    'publishing a question with a public explanation and no protected answer fails closed'
-);
 
 select * from finish();
 rollback;
