@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [workflow, buildWorkflow, vercelConfigSource, viteConfigSource] =\n  await Promise.all([
+const [
+  workflow,
+  buildWorkflow,
+  vercelConfigSource,
+  viteConfigSource,
+] = await Promise.all([
   readFile(
     new URL(
       "../.github/workflows/vercel-production-release.yml",
@@ -15,7 +20,6 @@ const [workflow, buildWorkflow, vercelConfigSource, viteConfigSource] =\n  await
   readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
 ]);
 const vercelConfig = JSON.parse(vercelConfigSource);
-
 
 function getStep(source, name) {
   const start = source.indexOf(`      - name: ${name}\n`);
@@ -75,18 +79,23 @@ test("o preflight Supabase bloqueia migrations pendentes", () => {
   assert.ok(!preflight.includes("supabase migration repair"));
 });
 
-test("Vercel pode selecionar explicitamente o caminho raiz sem alterar a variável do runner", () => {
-  const baseConfiguration = viteConfigSource.match(/^\\s*base: (.+),$/m)?.[1] || "";
-  assert.match(baseConfiguration, /process\\.env\\.VITE_BASE_PATH \\|\\|/);
-  assert.match(baseConfiguration, /process\\.env\\.GITHUB_ACTIONS/);
+test(
+  "Vercel pode selecionar explicitamente o caminho raiz sem alterar a variável do runner",
+  () => {
+    assert.ok(viteConfigSource.includes("base: appBasePath,"));
+    assert.ok(viteConfigSource.includes("process.env.VITE_BASE_PATH ||"));
+    assert.ok(
+      viteConfigSource.includes('process.env.GITHUB_ACTIONS === "true"'),
+    );
 
-  const buildStep = getStep(
-    getJob(workflow, "deploy"),
-    "Gerar build Vercel para a raiz do domínio",
-  );
-  assert.ok(buildStep.includes('VITE_BASE_PATH: "/"'));
-  assert.doesNotMatch(buildStep, /GITHUB_ACTIONS:/);
-});
+    const buildStep = getStep(
+      getJob(workflow, "deploy"),
+      "Gerar build Vercel para a raiz do domínio",
+    );
+    assert.ok(buildStep.includes('VITE_BASE_PATH: "/"'));
+    assert.doesNotMatch(buildStep, /GITHUB_ACTIONS:/);
+  },
+);
 
 test("o deployment staged é testado antes da promoção", () => {
   const deploy = getJob(workflow, "deploy");
