@@ -1,5 +1,5 @@
 -- An existing published official question can be reconciled only by an admin,
--- with verified document hashes and a matching stored answer. All writes roll back.
+-- requires verified document hashes and a matching stored answer. All writes roll back.
 begin;
 
 select plan(10);
@@ -80,7 +80,8 @@ insert into public.study_questions (
     'FGV',
     'ER PCPR published orphan reconciliation fixture',
     2026,
-    'Enunciado oficial de fixture usado para testar a reconciliação de proveniência sem alterar o conteúdo publicado.',
+    'Enunciado oficial de fixture usado para testar a reconciliação ' ||
+        'da proveniência sem alterar o conteúdo publicado.',
     '[
     {"id":"a","text":"Alternativa A de teste."},
     {"id":"b","text":"Alternativa B de teste."},
@@ -88,8 +89,10 @@ insert into public.study_questions (
     {"id":"d","text":"Alternativa D de teste."},
     {"id":"e","text":"Alternativa E de teste."}
   ]'::jsonb,
-    'Explicação original que precisa permanecer idêntica após reconciliar a proveniência.',
-    'https://conhecimento.fgv.br/sites/default/files/concursos/fixture-prova.pdf',
+    'Explicação original que precisa permanecer idêntica após reconciliar ' ||
+        'a proveniência.',
+    'https://conhecimento.fgv.br/sites/default/files/concursos/' ||
+        'fixture-prova.pdf',
     'FGV',
     'official_publication',
     true,
@@ -106,9 +109,9 @@ insert into public.study_questions (
 
 insert into public.study_question_answers (question_id, answer, explanation)
 select
-    id,
-    'd',
-    'Justificativa original do gabarito oficial, preservada pela reconciliação.'
+    id as question_id,
+    'd' as answer,
+    'Justificativa original do gabarito oficial, preservada pela reconciliação.' as explanation
 from public.study_questions
 where exam_name = 'ER PCPR published orphan reconciliation fixture';
 
@@ -163,7 +166,8 @@ select throws_ok(
     )
   $sql$,
     '42501',
-    'Apenas administradores podem reconciliar a proveniência de questões oficiais.',
+    'Apenas administradores podem reconciliar a proveniência ' ||
+        'de questões oficiais.',
     'non-admin users cannot reconcile published official questions'
 );
 
@@ -200,7 +204,8 @@ select throws_ok(
     )
   $sql$,
     '22023',
-    'A conferência humana do PDF, do gabarito definitivo e dos direitos precisa ser confirmada.',
+    'A conferência humana do PDF, do gabarito definitivo e dos direitos ' ||
+        'precisa ser confirmada.',
     'reconciliation requires an explicit human confirmation'
 );
 
@@ -219,7 +224,8 @@ select throws_ok(
     )
   $sql$,
     '23514',
-    'A questão armazenada não possui conteúdo, localização ou hash de prova suficientes para reconciliação.',
+    'A questão armazenada não possui conteúdo, localização ou hash ' ||
+        'de prova suficientes para reconciliação.',
     'the uploaded exam PDF must match the stored source SHA-256'
 );
 
@@ -239,7 +245,8 @@ select throws_ok(
     )
   $sql$,
     '23514',
-    'A resposta escolhida não corresponde ao gabarito armazenado ou às alternativas da questão.',
+    'A resposta escolhida não corresponde ao gabarito armazenado ' ||
+        'ou às alternativas da questão.',
     'the selected answer must match both the stored answer and an option'
 );
 
@@ -258,7 +265,8 @@ select lives_ok(
       true
     )
   $sql$,
-    'admin can atomically link a reviewed manifest to an existing published question'
+    'admin can atomically link a reviewed manifest to an existing ' ||
+        'published question'
 );
 
 select is(
@@ -279,7 +287,8 @@ select is(
             )
     ),
     1::bigint,
-    'one published import manifest links the question with reviewed rights and answer-key hash'
+    'one published import manifest links the question with reviewed ' ||
+        'rights and answer-key hash'
 );
 
 select ok(
@@ -305,7 +314,8 @@ select ok(
             = 'published-orphan-provenance'
             and event_row.content_payload ->> 'questionVersionId' is not null
     ),
-    'the immutable approval event records the exact content digest and question version'
+    'the immutable approval event records the exact content digest ' ||
+        'and question version'
 );
 
 select is(
@@ -320,7 +330,8 @@ select is(
             and version_row.change_source = 'study_questions'
     ),
     1::bigint,
-    'the published question version trigger stores the pre-reconciliation snapshot'
+    'the published question version trigger stores the ' ||
+        'pre-reconciliation snapshot'
 );
 
 select ok(
@@ -343,7 +354,8 @@ select ok(
                 question_row.prompt, question_row.options
             )
     ),
-    'question text, options, answer, explanation and publication remain unchanged'
+    'question text, options, answer, explanation and publication ' ||
+        'remain unchanged'
 );
 
 select throws_ok(
@@ -362,10 +374,11 @@ select throws_ok(
     )
   $sql$,
     '23514',
-    'A questão já possui fingerprint; esta operação aceita somente registros órfãos sem fingerprint.',
+    'A questão já possui fingerprint; esta operação aceita somente ' ||
+        'registros órfãos sem fingerprint.',
     'the same published question cannot be reconciled twice'
 );
 
 reset role;
-select * from finish();
+select finish() as test_results;
 rollback;
