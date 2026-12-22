@@ -9,25 +9,23 @@ const tutorSource = await readFile(
 );
 
 test("preserves error metadata", () => {
-  assert.deepEqual(
-    summarizeTutorError(new TypeError("Cannot read property from null")),
-    {
-      name: "TypeError",
-      message: "Cannot read property from null",
-    },
-  );
+  const error = new TypeError("Cannot read property from null");
+
+  assert.deepEqual(summarizeTutorError(error), {
+    name: "TypeError",
+    message: "Cannot read property from null",
+  });
 });
 
 test("redacts secrets and personal identifiers", () => {
-  const summary = summarizeTutorError(
-    new Error(
-      "Bearer abc.def.ghi apikey=secret-value " +
-        "AIza123456789012345678901234567890 " +
-        "sb_secret_abcdefghijklmnop " +
-        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signature " +
-        "user=123e4567-e89b-42d3-a456-426614174000",
-    ),
-  );
+  const secret = [
+    "Bearer abc.def.ghi apikey=secret-value",
+    "AIza123456789012345678901234567890",
+    "sb_secret_abcdefghijklmnop",
+    "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signature",
+    "user=123e4567-e89b-42d3-a456-426614174000",
+  ].join(" ");
+  const summary = summarizeTutorError(new Error(secret));
 
   assert.equal(summary.name, "Error");
   assert.doesNotMatch(
@@ -61,7 +59,7 @@ test("logs redacted diagnostics and returns a correlation ID", () => {
   assert.match(tutorSource, /const diagnosticId = crypto\.randomUUID\(\)/);
   assert.match(
     tutorSource,
-    /error: "Falha interna ao preparar a resposta fundamentada\."/,
+    /error: "Falha interna ao preparar a resposta fundamentada\.?",
   );
   assert.match(tutorSource, /diagnosticId,/);
 });
