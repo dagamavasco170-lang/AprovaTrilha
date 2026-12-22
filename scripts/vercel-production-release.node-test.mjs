@@ -64,7 +64,10 @@ test("os jobs de publicação exigem main e a opção deploy", () => {
     assert.ok(job.includes("inputs.confirm_production == 'deploy'"));
   }
   const deploy = getJob(workflow, "deploy");
-  assert.match(deploy, /needs:\s*\[checks, code-quality, supabase-preflight\]/);
+  assert.match(
+    deploy,
+    /needs:\s*\[checks, code-quality, supabase-preflight\]/,
+  );
   assert.ok(deploy.includes("environment:"));
   assert.ok(deploy.includes("name: vercel-production"));
 });
@@ -113,7 +116,9 @@ test("o deployment staged é testado antes da promoção", () => {
   const shaCheckIndex = promotionStep.indexOf(
     '[[ "$current_sha" != "$TARGET_SHA" ]]',
   );
-  const promoteIndex = promotionStep.indexOf('vercel promote "$DEPLOYMENT_URL"');
+  const promoteIndex = promotionStep.indexOf(
+    'vercel promote "$DEPLOYMENT_URL"',
+  );
   assert.ok(stageIndex >= 0);
   assert.ok(testIndex > stageIndex);
   assert.ok(
@@ -140,7 +145,9 @@ test("as credenciais Vercel vêm do ambiente protegido", () => {
   assert.ok(deploy.includes("timeout-minutes: 30"));
 });
 
-test("as credenciais de produção ficam restritas aos steps que precisam delas", () => {
+test(
+  "as credenciais de produção ficam restritas aos steps que precisam delas",
+  () => {
   const preflight = getJob(workflow, "supabase-preflight");
   assert.doesNotMatch(preflight, /\n    env:\n      SUPABASE_ACCESS_TOKEN:/);
   for (const stepName of [
