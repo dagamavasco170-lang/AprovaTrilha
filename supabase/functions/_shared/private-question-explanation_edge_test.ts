@@ -26,9 +26,9 @@ function fakeService(reply: Record<string, unknown>) {
             return {
               eq(column: string, value: number) {
                 return {
-                  maybeSingle: async () => {
+                  maybeSingle: () => {
                     calls.push({ table, columns, column, value });
-                    return reply;
+                    return Promise.resolve(reply);
                   },
                 };
               },
