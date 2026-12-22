@@ -41,7 +41,7 @@ jobs:
         run: |
           sqlfluff fix --dialect postgres \
             supabase/migrations/20261222125110_prevent_public_question_explanation_leak.sql \
-            supabase/tests/database/study_question_public_explanation_security_test.sql
+            supabase/tests/database/study_question_public_explanation_security_test.sql || true
 
       - name: Commit formatting changes when needed
         run: |
