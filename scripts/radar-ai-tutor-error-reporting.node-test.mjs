@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { summarizeTutorError } from "../supabase/functions/radar-ai-tutor/error-diagnostics.js";
+
+const { summarizeTutorError } = await import(
+  "../supabase/functions/radar-ai-tutor/error-diagnostics.js",
+);
 
 const tutorSource = await readFile(
   new URL("../supabase/functions/radar-ai-tutor/index.ts", import.meta.url),
