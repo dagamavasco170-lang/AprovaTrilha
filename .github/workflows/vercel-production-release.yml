@@ -169,7 +169,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-          GITHUB_ACTIONS: "false"
+          VITE_BASE_PATH: "/"
           GITHUB_SHA: ${{ github.sha }}
         run: vercel build --prod --token="$VERCEL_TOKEN"
       - name: Remover variáveis locais de produção antes dos testes
@@ -198,27 +198,21 @@ jobs:
           PLAYWRIGHT_BASE_URL: ${{ steps.stage.outputs.url }}
           EXPECTED_APP_COMMIT: ${{ github.sha }}
         run: npm run test:e2e
-      - name: Confirmar que main não avançou durante a publicação
-        uses: actions/github-script@v8
+      - name: Revalidar main e promover deployment aprovado
         env:
+          GH_TOKEN: ${{ github.token }}
           TARGET_SHA: ${{ github.sha }}
-        with:
-          script: |
-            const expectedSha = String(process.env.TARGET_SHA || "").trim();
-            if (!expectedSha) throw new Error("SHA da publicação ausente.");
-            const branch = await github.rest.repos.getBranch({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              branch: "main"
-            });
-            if (branch.data.commit.sha !== expectedSha) {
-              throw new Error("A branch main avançou durante a publicação; o deployment staged não será promovido.");
-            }
-            core.info("main continua no commit validado " + expectedSha + ".");
-      - name: Promover somente o deployment validado
-        env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
-        run: vercel promote "$DEPLOYMENT_URL" --yes --timeout=5m --token="$VERCEL_TOKEN"
+        shell: bash
+        run: |
+          set -euo pipefail
+          current_sha="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq '.commit.sha')"
+          if [[ "$current_sha" != "$TARGET_SHA" ]]; then
+            echo "::error::A branch main avançou durante a publicação; o deployment staged não será promovido."
+            exit 1
+          fi
+          echo "main continua no commit validado $TARGET_SHA."
+          vercel promote "$DEPLOYMENT_URL" --yes --timeout=5m --token="$VERCEL_TOKEN"
