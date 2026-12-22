@@ -23,9 +23,7 @@ export async function loadPrivateQuestionExplanation(
     throw error;
   }
 
-  return typeof data?.explanation === "string"
-    ? data.explanation
-    : null;
+  return typeof data?.explanation === "string" ? data.explanation : null;
 }
 
 export async function loadPrivateQuestionExplanations(
