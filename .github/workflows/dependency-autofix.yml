@@ -35,9 +35,13 @@ jobs:
           node-version: 22
       - name: Instalar dependências existentes
         run: npm ci --no-audit --no-fund
+      - name: Guardar metadados de plataforma existentes
+        run: cp package-lock.json "$RUNNER_TEMP/package-lock.before.json"
       - name: Aplicar apenas correções compatíveis indicadas pelo npm
         run: |
           npm audit fix --package-lock-only --ignore-scripts --no-fund || echo "::warning::Há vulnerabilidades sem correção compatível automática; seguindo com validação das alterações seguras."
+      - name: Restaurar metadados libc das dependências nativas
+        run: node scripts/preserve-npm-lockfile-platform-metadata.mjs "$RUNNER_TEMP/package-lock.before.json"
       - name: Preservar a ordem canônica das dependências raiz
         run: |
           node <<'NODE'
@@ -56,6 +60,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Testar
         run: npm test
+      - name: Testar automações e regressões do lockfile
+        run: npm run test:monitor
       - name: Compilar
         run: npm run build
       - name: Abrir PR se houver atualizações
