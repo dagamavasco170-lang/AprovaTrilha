@@ -5,10 +5,16 @@ import { readFile } from "node:fs/promises";
 const readProjectFile = (path) =>
   readFile(new URL(path, import.meta.url), "utf8");
 
-const [androidWorkflow, webWorkflow, androidSmokeScript] = await Promise.all([
+const [
+  androidWorkflow,
+  webWorkflow,
+  androidSmokeScript,
+  vercelWorkflow,
+] = await Promise.all([
   readProjectFile("../.github/workflows/android-release.yml"),
   readProjectFile("../.github/workflows/build.yml"),
   readProjectFile("./android-emulator-smoke.sh"),
+  readProjectFile("../.github/workflows/vercel-production-release.yml"),
 ]);
 
 const assertIncludes = (source, fragments) => {
@@ -58,17 +64,20 @@ test("Android gera APK/AAB em cada push e publica release com assinatura pronta"
   ]);
 });
 
-test("Vercel é validada automaticamente em cada push na main", () => {
-  assertIncludes(webWorkflow, [
-    "Verificar produção na Vercel automaticamente",
-    "github.event_name == 'push'",
-    "Detect web app changes",
-    "web_deploy_required",
-    "needs.build.outputs.web_deploy_required",
-    "npx playwright test e2e/version.spec.js",
-    "curl --fail --location --connect-timeout 10",
+test("Vercel production é manual e valida deployment staged", () => {
+  assertIncludes(vercelWorkflow, [
+    "workflow_dispatch:",
+    "confirm_production:",
+    "default: no",
+    "inputs.confirm_production == 'deploy'",
+    "vercel deploy --prebuilt --prod --skip-domain",
+    'vercel promote "$DEPLOYMENT_URL"',
   ]);
-  assertExcludes(webWorkflow, ["Verificar produção na Vercel (opcional)"]);
+  assertExcludes(webWorkflow, [
+    "Verificar produção na Vercel automaticamente",
+    "vercel-production-test:",
+    "vercel-production-gate:",
+  ]);
 });
 
 test("release smoke autentica a API sem expor token em URLs", () => {
