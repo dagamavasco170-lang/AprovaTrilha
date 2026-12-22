@@ -1,29 +1,29 @@
 const REDACTION_PATTERNS = [
-  [/\\bBearer\\s+[^\\s"'\\x60]+/gi, "Bearer [redacted]"],
-  [/\\bAIza[0-9A-Za-z_-]{20,}\\b/g, "[redacted-google-key]"],
-  [/\\bsb_(?:secret|publishable)_[A-Za-z0-9_-]+\\b/gi, "[redacted-supabase-key]"],
-  [/\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\b/g, "[redacted-jwt]"],
-  [/(https?:\\/\\/)[^/@\\s]+:[^/@\\s]+@/gi, "$1[redacted]@"],
+  [/\bBearer\s+[^\s"'\x60]+/gi, "Bearer [redacted]"],
+  [/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[redacted-google-key]"],
+  [/\bsb_(?:secret|publishable)_[A-Za-z0-9_-]+\b/gi, "[redacted-supabase-key]"],
+  [/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted-jwt]"],
+  [/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, "$1[redacted]@"],
   [
     new RegExp(
       [
-        String.raw`(\\b[A-Za-z0-9_-]*(?:api[_-]?key|access[_-]?token|`,
+        String.raw`(\b[A-Za-z0-9_-]*(?:api[_-]?key|access[_-]?token|`,
         String.raw`refresh[_-]?token|password|secret)`,
-        String.raw`[A-Za-z0-9_-]*\\s*[:=]\\s*)("[^"]*"|'[^']*'|[^\\s,;]+)`,
+        String.raw`[A-Za-z0-9_-]*\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)`,
       ].join(""),
       "gi",
     ),
     "$1[redacted]",
   ],
   [
-    /[?&](?:key|token|secret|password|apikey)=([^&\\s]+)/gi,
+    /[?&](?:key|token|secret|password|apikey)=([^&\s]+)/gi,
     "[redacted-query-param]",
   ],
   [
     new RegExp(
       [
-        String.raw`\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-`,
-        String.raw`[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b`,
+        String.raw`\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-`,
+        String.raw`[89ab][0-9a-f]{3}-[0-9a-f]{12}\b`,
       ].join(""),
       "gi",
     ),
@@ -32,7 +32,7 @@ const REDACTION_PATTERNS = [
 ];
 
 function sanitizeDiagnosticText(value, maxLength) {
-  let result = String(value ?? "").replace(/[\\u0000-\\u001f\\u007f]/g, " ");
+  let result = String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ");
   for (const [pattern, replacement] of REDACTION_PATTERNS) {
     result = result.replace(pattern, replacement);
   }
