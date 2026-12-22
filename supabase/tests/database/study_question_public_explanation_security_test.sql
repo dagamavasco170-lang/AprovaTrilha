@@ -116,7 +116,7 @@ select is(
         from public.study_questions as question_row
         where
             question_row.exam_name = (
-                'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                'ER PUBLIC QUESTION EXPLANATION SECURITY'
             )
     ),
     '',
@@ -157,7 +157,7 @@ select is(
         from public.study_questions as question_row
         where
             question_row.exam_name = (
-                'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                'ER PUBLIC QUESTION EXPLANATION SECURITY'
             )
     ),
     '',
@@ -173,7 +173,7 @@ select is(
             from public.study_questions as question_row
             where
                 question_row.exam_name = (
-                    'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                    'ER PUBLIC QUESTION EXPLANATION SECURITY'
                 )
         )
     ),
@@ -190,7 +190,7 @@ select is(
             from public.study_questions as question_row
             where
                 question_row.exam_name = (
-                    'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                    'ER PUBLIC QUESTION EXPLANATION SECURITY'
                 )
         )
     ),
@@ -225,7 +225,7 @@ select is(
             from public.study_questions as question_row
             where
                 question_row.exam_name = (
-                    'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                    'ER PUBLIC QUESTION EXPLANATION SECURITY'
                 )
         )
     ),
@@ -242,7 +242,7 @@ select is(
             from public.study_questions as question_row
             where
                 question_row.exam_name = (
-                    'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                    'ER PUBLIC QUESTION EXPLANATION SECURITY'
                 )
         )
     ),
@@ -282,7 +282,7 @@ select is(
             from public.study_questions as question_row
             where
                 question_row.exam_name = (
-                    'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                    'ER PUBLIC QUESTION EXPLANATION SECURITY'
                 )
         )
     ),
@@ -300,7 +300,7 @@ select is(
                 from public.study_questions as question_row
                 where
                     question_row.exam_name = (
-                        'ER PUBLIC QUESTION EXPLANATION SECURITY''
+                        'ER PUBLIC QUESTION EXPLANATION SECURITY'
                     )
             )
         order by version_row.version_number desc
@@ -348,7 +348,7 @@ select is(
             from public.study_questions as question_row
             where
                 question_row.exam_name = (
-                    'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER''
+                    'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER'
                 )
         )
     ),
