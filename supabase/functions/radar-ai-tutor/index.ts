@@ -5,6 +5,7 @@ import {
   isTutorQuestionEligibleByRights,
   validateTutorCandidate,
 } from "./validation.js";
+import { summarizeTutorError } from "./error-diagnostics.js";
 import { mapReviewedOfficialQuestion } from "../../../src/radar-ai/official-question-db-adapter.js";
 import { consumeStudyQuestionExplanationRateLimit } from "../study-question-explanation/rate-limit.js";
 import {
@@ -103,7 +104,7 @@ async function authenticate(req: Request) {
   };
 }
 
-Deno.serve(async (req: Request) => {
+export async function handleTutorRequest(req: Request) {
   if (req.method === "OPTIONS")
     return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST")
@@ -139,8 +140,18 @@ Deno.serve(async (req: Request) => {
   try {
     actor = await authenticate(req);
   } catch (error) {
-    console.error("Authentication failed in radar-ai-tutor:", error);
-    return json({ error: "Não foi possível autenticar a solicitação." }, 401);
+    const diagnosticId = crypto.randomUUID();
+    console.error("Authentication failed in radar-ai-tutor:", {
+      diagnosticId,
+      ...summarizeTutorError(error),
+    });
+    return json(
+      {
+        error: "Não foi possível autenticar a solicitação.",
+        diagnosticId,
+      },
+      401,
+    );
   }
   const rateLimit = await consumeStudyQuestionExplanationRateLimit(
     actor.service,
@@ -592,10 +603,23 @@ Deno.serve(async (req: Request) => {
         "O histórico da conversa não é persistido; somente a resposta candidata, hash da solicitação e snapshot da fonte são armazenados para revisão humana.",
       ],
     });
-  } catch {
+  } catch (error) {
+    const diagnosticId = crypto.randomUUID();
+    const diagnostic = summarizeTutorError(error);
+    console.error("radar-ai-tutor request failed:", {
+      diagnosticId,
+      ...diagnostic,
+    });
     return json(
-      { error: "Falha interna ao preparar a resposta fundamentada." },
+      {
+        error: "Falha interna ao preparar a resposta fundamentada.",
+        diagnosticId,
+      },
       500,
     );
   }
-});
+}
+
+if (import.meta.main) {
+  Deno.serve(handleTutorRequest);
+}
