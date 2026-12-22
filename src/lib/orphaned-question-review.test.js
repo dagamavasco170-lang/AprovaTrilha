@@ -61,6 +61,52 @@ describe("fila somente leitura de questões oficiais órfãs", () => {
     expect(rows.map(row => row.id)).toEqual([701]);
   });
 
+  it("inclui questões já publicadas no catálogo sem manifesto e nunca as associa automaticamente", () => {
+    const publishedQuestion = {
+      ...question,
+      id: 1001,
+      board: "FGV",
+      exam_name: "Polícia Civil do Estado do Paraná",
+      exam_year: 2026,
+      source_page: 30,
+      source_question_number: 100,
+      source_url: "https://conhecimento.fgv.br/sites/default/files/concursos/cns101-delegado-de-policia-cns101-tipo-4.pdf",
+      source_fingerprint: null,
+      published: true,
+      review_status: "admin_approved"
+    };
+    const imports = [{
+      id: 704,
+      board: publishedQuestion.board,
+      exam_name: publishedQuestion.exam_name,
+      exam_year: publishedQuestion.exam_year,
+      source_document_sha256: hash,
+      source_page: 30,
+      source_question_number: 97,
+      fingerprint: "7".repeat(64),
+      status: "quarantined"
+    }];
+
+    const rows = buildOrphanedQuestionReviewRows(
+      [publishedQuestion],
+      imports,
+      new Set([1001])
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: 1001,
+      published: true,
+      review_status: "admin_approved",
+      classification: "unique_page_metadata_candidate_requires_pdf_review",
+      page_candidate_count: 1,
+      metadata_candidate_count: 1,
+      exact_locator_candidate_count: 0,
+      has_answer: true,
+      safe_to_autolink: false
+    });
+  });
+
   it("não usa importação de outra página como candidata", () => {
     const rows = buildOrphanedQuestionReviewRows([question], [{
       id: 93, board: "FGV", exam_name: "Concurso A", exam_year: 2025,
