@@ -124,6 +124,8 @@ join public.study_question_answers answer_row
   on answer_row.question_id = question_row.id
 where question_row.exam_name = 'ER PCPR published orphan reconciliation fixture';
 
+grant select on _reconciliation_original to authenticated;
+
 -- A signed-in non-admin is explicitly denied by the function, even when the
 -- question itself is publicly readable.
 set local role authenticated;
