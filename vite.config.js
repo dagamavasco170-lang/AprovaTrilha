@@ -9,7 +9,7 @@ const appBasePath =
 
 export default defineConfig({
   define: {
-    __EDITALRADAR_COMMIT__: JSON.stringify(appCommit)
+    __EDITALRADAR_COMMIT__: JSON.stringify(appCommit),
   },
   plugins: [react()],
   // GitHub Pages publica em subpasta; Vercel e desenvolvimento usam a raiz.
@@ -22,16 +22,22 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("/node_modules/@supabase/")) return "supabase";
-          if (id.includes("/node_modules/react-dom/") || id.includes("/node_modules/react/") || id.includes("/node_modules/scheduler/")) return "react-vendor";
-        }
-      }
-    }
+          if (
+            id.includes("/node_modules/react-dom/") ||
+            id.includes("/node_modules/react/") ||
+            id.includes("/node_modules/scheduler/")
+          ) {
+            return "react-vendor";
+          }
+        },
+      },
+    },
   },
   test: {
     environment: "jsdom",
     setupFiles: "./src/test-setup.js",
     exclude: [...configDefaults.exclude, "e2e/**"],
     clearMocks: true,
-    restoreMocks: true
-  }
+    restoreMocks: true,
+  },
 });
