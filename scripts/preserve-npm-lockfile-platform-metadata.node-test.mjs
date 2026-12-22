@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { preserveLibcMetadata } from "./preserve-npm-lockfile-platform-metadata.mjs";
+import {
+  preserveLibcMetadata,
+} from "./preserve-npm-lockfile-platform-metadata.mjs";
 
 const [lockfileWorkflow, autofixWorkflow, currentLockfileSource] =
   await Promise.all([
@@ -107,20 +109,23 @@ test(
   },
 );
 
-test("rejects lockfiles without a packages map and malformed libc metadata", () => {
-  assert.throws(
-    () => preserveLibcMetadata({}, { packages: {} }),
-    /packages object/,
-  );
-  assert.throws(
-    () =>
-      preserveLibcMetadata(
-        { packages: { "node_modules/native": { libc: "glibc" } } },
-        { packages: { "node_modules/native": {} } },
-      ),
-    /Invalid libc metadata/,
-  );
-});
+test(
+  "rejects lockfiles without a packages map and malformed libc metadata",
+  () => {
+    assert.throws(
+      () => preserveLibcMetadata({}, { packages: {} }),
+      /packages object/,
+    );
+    assert.throws(
+      () =>
+        preserveLibcMetadata(
+          { packages: { "node_modules/native": { libc: "glibc" } } },
+          { packages: { "node_modules/native": {} } },
+        ),
+      /Invalid libc metadata/,
+    );
+  },
+);
 
 test(
   "the committed lockfile retains all six Linux Rolldown libc selectors",
@@ -161,7 +166,11 @@ test(
       );
       const mutationIndex = workflow.source.indexOf(workflow.mutation);
       const restoreIndex = workflow.source.indexOf(
-        'node scripts/preserve-npm-lockfile-platform-metadata.mjs "$RUNNER_TEMP/package-lock.before.json"',
+        "node scripts/preserve-npm-lockfile-platform-metadata.mjs",
+      );
+      const baselineArgumentIndex = workflow.source.indexOf(
+        '"$RUNNER_TEMP/package-lock.before.json"',
+        restoreIndex,
       );
       const ciIndex = workflow.source.lastIndexOf(
         "npm ci --no-audit --no-fund",
@@ -182,7 +191,11 @@ test(
         `${workflow.name} restores after npm`,
       );
       assert.ok(
-        ciIndex > restoreIndex,
+        baselineArgumentIndex > restoreIndex,
+        `${workflow.name} passes the baseline path`,
+      );
+      assert.ok(
+        ciIndex > baselineArgumentIndex,
         `${workflow.name} validates after restoration`,
       );
       assert.ok(

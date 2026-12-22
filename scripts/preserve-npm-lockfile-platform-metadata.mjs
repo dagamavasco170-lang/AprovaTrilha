@@ -46,9 +46,11 @@ export function preserveLibcMetadata(baselineLockfile, generatedLockfile) {
 async function main() {
   const [baselinePath] = process.argv.slice(2);
   if (!baselinePath) {
-    throw new Error(
-      "Usage: node scripts/preserve-npm-lockfile-platform-metadata.mjs <baseline-lockfile>",
-    );
+    const usage = [
+      "Usage: node scripts/preserve-npm-lockfile-platform-metadata.mjs",
+      "<baseline-lockfile>",
+    ].join(" ");
+    throw new Error(usage);
   }
 
   const baseline = JSON.parse(await readFile(baselinePath, "utf8"));
@@ -61,8 +63,9 @@ async function main() {
     "utf8",
   );
 
+  const entryLabel = restored.length === 1 ? "entry" : "entries";
   console.log(
-    `Restored libc metadata for ${restored.length} existing package entr${restored.length === 1 ? "y" : "ies"}.`,
+    `Restored libc metadata for ${restored.length} existing package ${entryLabel}.`,
   );
 }
 
