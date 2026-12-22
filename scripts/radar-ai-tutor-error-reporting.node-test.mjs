@@ -34,13 +34,13 @@ test("summarizeTutorError redacts credentials and personal identifiers", () => {
   assert.equal(summary.name, "Error");
   assert.doesNotMatch(
     summary.message,
-    /abc\\.def\\.ghi|secret-value|AIza123|sb_secret_|eyJhbGci|123e4567/,
+    /abc\.def\.ghi|secret-value|AIza123|sb_secret_|eyJhbGci|123e4567/,
   );
-  assert.match(summary.message, /Bearer \\[redacted\\]/);
-  assert.match(summary.message, /\\[redacted-google-key\\]/);
-  assert.match(summary.message, /\\[redacted-supabase-key\\]/);
-  assert.match(summary.message, /\\[redacted-jwt\\]/);
-  assert.match(summary.message, /\\[redacted-id\\]/);
+  assert.match(summary.message, /Bearer \[redacted\]/);
+  assert.match(summary.message, /\[redacted-google-key\]/);
+  assert.match(summary.message, /\[redacted-supabase-key\]/);
+  assert.match(summary.message, /\[redacted-jwt\]/);
+  assert.match(summary.message, /\[redacted-id\]/);
 });
 
 test(
@@ -60,15 +60,15 @@ test(
 test(
   "tutor logs sanitized error details without exposing them to the client",
   () => {
-    assert.match(tutorSource, /summarizeTutorError\\(error\\)/);
+    assert.match(tutorSource, /summarizeTutorError\(error\)/);
     assert.match(
       tutorSource,
-      /console\\.error\\("radar-ai-tutor request failed:"/,
+      /console\.error\("radar-ai-tutor request failed:"/,
     );
-    assert.match(tutorSource, /const diagnosticId = crypto\\.randomUUID\\(\\)/);
+    assert.match(tutorSource, /const diagnosticId = crypto\.randomUUID\(\)/);
     assert.match(
       tutorSource,
-      /error: "Falha interna ao preparar a resposta fundamentada\\."/,
+      /error: "Falha interna ao preparar a resposta fundamentada\."/,
     );
     assert.match(tutorSource, /diagnosticId,/);
   },
