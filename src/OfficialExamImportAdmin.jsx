@@ -1839,8 +1839,14 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                     {question.discipline || "Disciplina não informada"}
                   </span>
                   <span>{question.topic || "Assunto não informado"}</span>
-                  <span>{question.published ? "Publicada no catálogo" : "Não publicada no catálogo"}</span>
-                  <span>Situação: {question.review_status || "não informada"}</span>
+                  <span>
+                    {question.published
+                      ? "Publicada no catálogo"
+                      : "Não publicada no catálogo"}
+                  </span>
+                  <span>
+                    Situação: {question.review_status || "não informada"}
+                  </span>
                 </div>
                 {question.source_page_image_url ? (
                   <figure className="official-exam-page-preview">
@@ -1958,7 +1964,10 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                   <p>
                     {question.published
                       ? "A questão está publicada no catálogo, mas não possui manifesto correspondente e, por isso, permanece inelegível para o Professor IA fundamentado."
-                      : "Este registro ainda não está publicado no catálogo."} A revisão exige comparação literal com o PDF e o gabarito oficial; esta tela não cria vínculo nem altera texto, alternativas, resposta ou status.
+                      : "Este registro ainda não está publicado no catálogo."}{" "}
+                    A revisão exige comparação literal com o PDF e o gabarito
+                    oficial; esta tela não cria vínculo nem altera texto,
+                    alternativas, resposta ou status.
                   </p>
                 </div>
               </article>
