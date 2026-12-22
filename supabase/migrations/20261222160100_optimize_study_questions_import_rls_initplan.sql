@@ -36,7 +36,7 @@ with check (
                 from public.study_exam_question_imports AS linked_import
                 where
                     linked_import.published_question_id
-                        = study_questions.id -- noqa: RF01
+                    = study_questions.id -- noqa: RF01
                     and linked_import.status = any(
                         array['quarantined'::text, 'pending'::text]
                     )
