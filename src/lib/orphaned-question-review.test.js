@@ -1,24 +1,52 @@
 import { describe, expect, it } from "vitest";
-import { buildOrphanedQuestionReviewRows, buildQuestionManifestDriftRows } from "./orphaned-question-review.js";
+import {
+  buildOrphanedQuestionReviewRows,
+  buildQuestionManifestDriftRows,
+} from "./orphaned-question-review.js";
 
 const hash = "a".repeat(64);
 const question = {
-  id: 701, board: "FGV", exam_name: "Concurso A", exam_year: 2025,
-  discipline: "Direito", topic: "Tema", source_document_sha256: hash,
-  source_page: 12, source_question_number: 34, source_fingerprint: "f".repeat(64),
+  id: 701,
+  board: "FGV",
+  exam_name: "Concurso A",
+  exam_year: 2025,
+  discipline: "Direito",
+  topic: "Tema",
+  source_document_sha256: hash,
+  source_page: 12,
+  source_question_number: 34,
+  source_fingerprint: "f".repeat(64),
   prompt: "Enunciado literal para conferência no PDF oficial.",
-  options: [{ id: "a", text: "Alternativa A" }, { id: "b", text: "Alternativa B" }]
+  options: [
+    { id: "a", text: "Alternativa A" },
+    { id: "b", text: "Alternativa B" },
+  ],
 };
 
 describe("fila somente leitura de questões oficiais órfãs", () => {
   it("localiza uma candidata única por página e metadados, sem associar automaticamente", () => {
-    const rows = buildOrphanedQuestionReviewRows([question], [{
-      id: 81, board: "FGV", exam_name: "Concurso A", exam_year: 2025,
-      source_document_sha256: hash, source_page: 12, source_question_number: 35,
-      fingerprint: "e".repeat(64), status: "quarantined"
-    }], new Set());
+    const rows = buildOrphanedQuestionReviewRows(
+      [question],
+      [
+        {
+          id: 81,
+          board: "FGV",
+          exam_name: "Concurso A",
+          exam_year: 2025,
+          source_document_sha256: hash,
+          source_page: 12,
+          source_question_number: 35,
+          fingerprint: "e".repeat(64),
+          status: "quarantined",
+        },
+      ],
+      new Set(),
+    );
+
     expect(rows).toHaveLength(1);
-    expect(rows[0].classification).toBe("unique_page_metadata_candidate_requires_pdf_review");
+    expect(rows[0].classification).toBe(
+      "unique_page_metadata_candidate_requires_pdf_review",
+    );
     expect(rows[0].exact_locator_candidate_count).toBe(0);
     expect(rows[0].safe_to_autolink).toBe(false);
     expect(rows[0].has_answer).toBe(false);
@@ -27,12 +55,25 @@ describe("fila somente leitura de questões oficiais órfãs", () => {
 
   it("mantém ambígua uma página com várias importações", () => {
     const imports = [33, 35].map((number, index) => ({
-      id: index + 1, board: "FGV", exam_name: "Concurso A", exam_year: 2025,
-      source_document_sha256: hash, source_page: 12, source_question_number: number,
-      fingerprint: String(index + 1).repeat(64), status: "quarantined"
+      id: index + 1,
+      board: "FGV",
+      exam_name: "Concurso A",
+      exam_year: 2025,
+      source_document_sha256: hash,
+      source_page: 12,
+      source_question_number: number,
+      fingerprint: String(index + 1).repeat(64),
+      status: "quarantined",
     }));
-    const rows = buildOrphanedQuestionReviewRows([question], imports, new Set([701]));
-    expect(rows[0].classification).toBe("ambiguous_page_metadata_candidates");
+    const rows = buildOrphanedQuestionReviewRows(
+      [question],
+      imports,
+      new Set([701]),
+    );
+
+    expect(rows[0].classification).toBe(
+      "ambiguous_page_metadata_candidates",
+    );
     expect(rows[0].metadata_candidate_count).toBe(2);
     expect(rows[0].has_answer).toBe(true);
     expect(rows[0].safe_to_autolink).toBe(false);
@@ -40,12 +81,25 @@ describe("fila somente leitura de questões oficiais órfãs", () => {
 
   it("não converte locadores ausentes para zero", () => {
     const incomplete = { ...question, source_question_number: null };
-    const imports = [{
-      id: 92, board: "FGV", exam_name: "Concurso A", exam_year: 2025,
-      source_document_sha256: hash, source_page: 12, source_question_number: null,
-      fingerprint: "9".repeat(64), status: "quarantined"
-    }];
-    const rows = buildOrphanedQuestionReviewRows([incomplete], imports, null);
+    const imports = [
+      {
+        id: 92,
+        board: "FGV",
+        exam_name: "Concurso A",
+        exam_year: 2025,
+        source_document_sha256: hash,
+        source_page: 12,
+        source_question_number: null,
+        fingerprint: "9".repeat(64),
+        status: "quarantined",
+      },
+    ];
+    const rows = buildOrphanedQuestionReviewRows(
+      [incomplete],
+      imports,
+      null,
+    );
+
     expect(rows[0].source_question_number).toBe(null);
     expect(rows[0].exact_locator_candidate_count).toBe(0);
     expect(rows[0].has_answer).toBe(null);
@@ -54,11 +108,18 @@ describe("fila somente leitura de questões oficiais órfãs", () => {
   });
 
   it("exclui apenas registros com fingerprint já presente e ordena a fila por ID", () => {
-    const imported = { ...question, id: 700, source_fingerprint: "0".repeat(64) };
-    const rows = buildOrphanedQuestionReviewRows([question, imported], [{
-      id: 9, fingerprint: "0".repeat(64)
-    }], new Set());
-    expect(rows.map(row => row.id)).toEqual([701]);
+    const imported = {
+      ...question,
+      id: 700,
+      source_fingerprint: "0".repeat(64),
+    };
+    const rows = buildOrphanedQuestionReviewRows(
+      [question, imported],
+      [{ id: 9, fingerprint: "0".repeat(64) }],
+      new Set(),
+    );
+
+    expect(rows.map((row) => row.id)).toEqual([701]);
   });
 
   it("inclui órfãs já publicadas sem associar automaticamente", () => {
@@ -74,24 +135,26 @@ describe("fila somente leitura de questões oficiais órfãs", () => {
         "https://conhecimento.fgv.br/sites/default/files/concursos/cns101-delegado-de-policia-cns101-tipo-4.pdf",
       source_fingerprint: null,
       published: true,
-      review_status: "admin_approved"
+      review_status: "admin_approved",
     };
-    const imports = [{
-      id: 704,
-      board: publishedQuestion.board,
-      exam_name: publishedQuestion.exam_name,
-      exam_year: publishedQuestion.exam_year,
-      source_document_sha256: hash,
-      source_page: 30,
-      source_question_number: 97,
-      fingerprint: "7".repeat(64),
-      status: "quarantined"
-    }];
+    const imports = [
+      {
+        id: 704,
+        board: publishedQuestion.board,
+        exam_name: publishedQuestion.exam_name,
+        exam_year: publishedQuestion.exam_year,
+        source_document_sha256: hash,
+        source_page: 30,
+        source_question_number: 97,
+        fingerprint: "7".repeat(64),
+        status: "quarantined",
+      },
+    ];
 
     const rows = buildOrphanedQuestionReviewRows(
       [publishedQuestion],
       imports,
-      new Set([1001])
+      new Set([1001]),
     );
 
     expect(rows).toHaveLength(1);
@@ -104,21 +167,33 @@ describe("fila somente leitura de questões oficiais órfãs", () => {
       metadata_candidate_count: 1,
       exact_locator_candidate_count: 0,
       has_answer: true,
-      safe_to_autolink: false
+      safe_to_autolink: false,
     });
   });
 
   it("não usa importação de outra página como candidata", () => {
-    const rows = buildOrphanedQuestionReviewRows([question], [{
-      id: 93, board: "FGV", exam_name: "Concurso A", exam_year: 2025,
-      source_document_sha256: hash, source_page: 13, source_question_number: 34,
-      fingerprint: "7".repeat(64), status: "quarantined"
-    }], new Set());
+    const rows = buildOrphanedQuestionReviewRows(
+      [question],
+      [
+        {
+          id: 93,
+          board: "FGV",
+          exam_name: "Concurso A",
+          exam_year: 2025,
+          source_document_sha256: hash,
+          source_page: 13,
+          source_question_number: 34,
+          fingerprint: "7".repeat(64),
+          status: "quarantined",
+        },
+      ],
+      new Set(),
+    );
+
     expect(rows[0].classification).toBe("no_document_page_candidate");
     expect(rows[0].page_candidate_count).toBe(0);
   });
 });
-
 
 describe("auditoria somente leitura de divergência entre questão e manifesto", () => {
   const importedQuestion = {
@@ -126,7 +201,7 @@ describe("auditoria somente leitura de divergência entre questão e manifesto",
     id: 702,
     published: false,
     review_status: "manual_review",
-    updated_at: "2026-11-30T10:00:00Z"
+    updated_at: "2026-11-30T10:00:00Z",
   };
   const quarantinedManifest = {
     id: 82,
@@ -140,15 +215,19 @@ describe("auditoria somente leitura de divergência entre questão e manifesto",
     status: "quarantined",
     exam_pdf_url: "https://conhecimento.fgv.br/prova.pdf",
     prompt: "Enunciado reextraído; precisa ser comparado com o PDF.",
-    options: [{ text: "Alternativa B", id: "b" }, { id: "a", text: "Alternativa A" }],
-    updated_at: "2026-12-02T10:00:00Z"
+    options: [
+      { text: "Alternativa B", id: "b" },
+      { id: "a", text: "Alternativa A" },
+    ],
+    updated_at: "2026-12-02T10:00:00Z",
   };
 
   it("exibe as duas versões e sinaliza divergência sem escolher nem sobrescrever", () => {
     const rows = buildQuestionManifestDriftRows(
       [importedQuestion],
-      [quarantinedManifest]
+      [quarantinedManifest],
     );
+
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       id: 702,
@@ -160,32 +239,49 @@ describe("auditoria somente leitura de divergência entre questão e manifesto",
       manifest_prompt: quarantinedManifest.prompt,
       manifest_status: "quarantined",
       safe_to_overwrite: false,
-      source_page: 12
+      source_page: 12,
     });
     expect(rows[0].question_options).toEqual(question.options);
     expect(rows[0].manifest_options).toEqual(quarantinedManifest.options);
     expect(rows[0].question_updated_at).toBe(importedQuestion.updated_at);
-    expect(rows[0].manifest_updated_at).toBe(quarantinedManifest.updated_at);
+    expect(rows[0].manifest_updated_at).toBe(
+      quarantinedManifest.updated_at,
+    );
   });
 
   it("compara objetos JSON sem depender da ordem das chaves, mas preserva a ordem das alternativas", () => {
     const sameOptionsQuestion = {
       ...importedQuestion,
-      options: [{ id: "a", text: "Alternativa A" }, { text: "Alternativa B", id: "b" }]
+      options: [
+        { id: "a", text: "Alternativa A" },
+        { text: "Alternativa B", id: "b" },
+      ],
     };
     const reorderedKeysManifest = {
       ...quarantinedManifest,
       prompt: sameOptionsQuestion.prompt,
-      options: [{ text: "Alternativa A", id: "a" }, { id: "b", text: "Alternativa B" }]
+      options: [
+        { text: "Alternativa A", id: "a" },
+        { id: "b", text: "Alternativa B" },
+      ],
     };
-    expect(buildQuestionManifestDriftRows([sameOptionsQuestion], [reorderedKeysManifest]))
-      .toHaveLength(0);
+
+    expect(
+      buildQuestionManifestDriftRows(
+        [sameOptionsQuestion],
+        [reorderedKeysManifest],
+      ),
+    ).toHaveLength(0);
 
     const changedOrder = {
       ...reorderedKeysManifest,
-      options: [...reorderedKeysManifest.options].reverse()
+      options: [...reorderedKeysManifest.options].reverse(),
     };
-    const rows = buildQuestionManifestDriftRows([sameOptionsQuestion], [changedOrder]);
+    const rows = buildQuestionManifestDriftRows(
+      [sameOptionsQuestion],
+      [changedOrder],
+    );
+
     expect(rows).toHaveLength(1);
     expect(rows[0].prompt_diff).toBe(false);
     expect(rows[0].options_diff).toBe(true);
@@ -196,48 +292,68 @@ describe("auditoria somente leitura de divergência entre questão e manifesto",
     const exactManifest = {
       ...quarantinedManifest,
       prompt: importedQuestion.prompt,
-      options: importedQuestion.options
+      options: importedQuestion.options,
     };
-    expect(buildQuestionManifestDriftRows([importedQuestion], [
-      { ...exactManifest, status: "published" }
-    ])).toHaveLength(0);
-    expect(buildQuestionManifestDriftRows([importedQuestion], [exactManifest])).toHaveLength(0);
+
+    expect(
+      buildQuestionManifestDriftRows([importedQuestion], [
+        { ...exactManifest, status: "published" },
+      ]),
+    ).toHaveLength(0);
+    expect(
+      buildQuestionManifestDriftRows([importedQuestion], [exactManifest]),
+    ).toHaveLength(0);
   });
 
   it("não escolhe automaticamente quando há fingerprint duplicado", () => {
     const duplicate = { ...quarantinedManifest, id: 83 };
-    expect(buildQuestionManifestDriftRows(
-      [importedQuestion],
-      [quarantinedManifest, duplicate]
-    )).toHaveLength(0);
+
+    expect(
+      buildQuestionManifestDriftRows(
+        [importedQuestion],
+        [quarantinedManifest, duplicate],
+      ),
+    ).toHaveLength(0);
   });
 
   it("exige identidade exata por hash, página, número e metadados antes de comparar texto", () => {
     const mismatches = [
-      { ...quarantinedManifest, source_document_sha256: "b".repeat(64) },
+      {
+        ...quarantinedManifest,
+        source_document_sha256: "b".repeat(64),
+      },
       { ...quarantinedManifest, source_page: 13 },
       { ...quarantinedManifest, source_question_number: 35 },
       { ...quarantinedManifest, exam_name: "Outro concurso" },
       { ...quarantinedManifest, board: "Outra banca" },
-      { ...quarantinedManifest, exam_year: 2024 }
+      { ...quarantinedManifest, exam_year: 2024 },
     ];
+
     for (const candidate of mismatches) {
-      expect(buildQuestionManifestDriftRows([importedQuestion], [candidate])).toHaveLength(0);
+      expect(
+        buildQuestionManifestDriftRows([importedQuestion], [candidate]),
+      ).toHaveLength(0);
     }
-    expect(buildQuestionManifestDriftRows(
-      [{ ...importedQuestion, published: true }],
-      [quarantinedManifest]
-    )).toHaveLength(0);
+    expect(
+      buildQuestionManifestDriftRows(
+        [{ ...importedQuestion, published: true }],
+        [quarantinedManifest],
+      ),
+    ).toHaveLength(0);
   });
 
   it("ignora fingerprint inválido e identificadores inválidos", () => {
-    expect(buildQuestionManifestDriftRows(
-      [{ ...importedQuestion, source_fingerprint: "not-a-hash" }],
-      [quarantinedManifest]
-    )).toHaveLength(0);
-    expect(buildQuestionManifestDriftRows(
-      [{ ...importedQuestion, id: 0 }],
-      [quarantinedManifest]
-    )).toHaveLength(0);
+    expect(
+      buildQuestionManifestDriftRows(
+        [{ ...importedQuestion, source_fingerprint: "not-a-hash" }],
+        [quarantinedManifest],
+      ),
+    ).toHaveLength(0);
+    expect(
+      buildQuestionManifestDriftRows(
+        [{ ...importedQuestion, id: 0 }],
+        [quarantinedManifest],
+      ),
+    ).toHaveLength(0);
   });
 });
