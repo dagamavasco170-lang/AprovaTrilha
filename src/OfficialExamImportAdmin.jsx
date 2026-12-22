@@ -5,6 +5,7 @@ import {
   buildOrphanedQuestionReviewRows,
   buildQuestionManifestDriftRows,
 } from "./lib/orphaned-question-review.js";
+import { sha256PdfFile } from "./lib/official-pdf-evidence.js";
 
 const RIGHTS_TO_LICENSE = {
   official_publication: "official_publication",
@@ -101,6 +102,203 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
   const [message, setMessage] = useState("");
   const [kind, setKind] = useState("info");
   const [tableReady, setTableReady] = useState(true);
+  const [orphanReconciliation, setOrphanReconciliation] = useState({});
+
+  const updateOrphanReconciliation = (questionId, patch) => {
+    const id = String(questionId);
+    setOrphanReconciliation((current) => ({
+      ...current,
+      [id]: { ...(current[id] || {}), ...patch },
+    }));
+  };
+
+  const hashOrphanPdf = async (question, documentType, file) => {
+    if (!file) return;
+    const id = String(question.id);
+    const hashKey =
+      documentType === "exam" ? "examPdfSha256" : "answerKeySha256";
+    const nameKey = documentType === "exam" ? "examPdfName" : "answerKeyName";
+    const errorKey =
+      documentType === "exam" ? "examPdfError" : "answerKeyError";
+    const busyKey =
+      documentType === "exam" ? "examPdfHashing" : "answerKeyHashing";
+    updateOrphanReconciliation(id, {
+      [hashKey]: "",
+      [nameKey]: file.name || "PDF selecionado",
+      [errorKey]: "",
+      [busyKey]: true,
+    });
+    try {
+      const sha256 = await sha256PdfFile(file);
+      if (
+        documentType === "exam" &&
+        sha256 !== String(question.source_document_sha256 || "").toLowerCase()
+      ) {
+        throw new Error(
+          "O SHA-256 calculado não corresponde ao PDF registrado nesta questão.",
+        );
+      }
+      updateOrphanReconciliation(id, {
+        [hashKey]: sha256,
+        [nameKey]: file.name || "PDF selecionado",
+        [errorKey]: "",
+        [busyKey]: false,
+      });
+    } catch (error) {
+      updateOrphanReconciliation(id, {
+        [hashKey]: "",
+        [errorKey]:
+          error?.message || "Não foi possível calcular o SHA-256 do PDF.",
+        [busyKey]: false,
+      });
+    }
+  };
+
+  const reconcilePublishedOrphan = async (question) => {
+    const id = String(question.id);
+    const draft = orphanReconciliation[id] || {};
+    const sourceLandingUrl = String(draft.sourceLandingUrl || "").trim();
+    const answerKeyUrl = String(draft.answerKeyUrl || "").trim();
+    const reviewNotes = String(draft.reviewNotes || "").trim();
+    const answer = String(draft.answer || "")
+      .trim()
+      .toLowerCase();
+    const sourceHost = (() => {
+      try {
+        return new URL(
+          String(question.source_url || ""),
+        ).hostname.toLowerCase();
+      } catch {
+        return "";
+      }
+    })();
+    const landingHost = (() => {
+      try {
+        return new URL(sourceLandingUrl).hostname.toLowerCase();
+      } catch {
+        return "";
+      }
+    })();
+    const answerKeyHost = (() => {
+      try {
+        return new URL(answerKeyUrl).hostname.toLowerCase();
+      } catch {
+        return "";
+      }
+    })();
+    const optionIds = (
+      Array.isArray(question.options) ? question.options : []
+    ).map((option) =>
+      String(option?.id || "")
+        .trim()
+        .toLowerCase(),
+    );
+
+    if (
+      question.published !== true ||
+      question.review_status !== "admin_approved" ||
+      question.has_answer !== true ||
+      !orphanQueueVerified
+    ) {
+      setMessage(
+        "A reconciliação está disponível somente para questões publicadas, aprovadas e com gabarito armazenado verificado.",
+      );
+      setKind("error");
+      return;
+    }
+    if (
+      !isTrustedOfficialUrl(question.source_url) ||
+      !isTrustedOfficialUrl(sourceLandingUrl) ||
+      !isTrustedOfficialUrl(answerKeyUrl) ||
+      !sourceHost ||
+      sourceHost !== landingHost ||
+      sourceHost !== answerKeyHost
+    ) {
+      setMessage(
+        "A página do concurso, o PDF da prova e o gabarito precisam usar o mesmo domínio oficial HTTPS reconhecido.",
+      );
+      setKind("error");
+      return;
+    }
+    if (
+      !/^[a-f0-9]{64}$/.test(String(question.source_document_sha256 || "")) ||
+      draft.examPdfSha256 !==
+        String(question.source_document_sha256 || "").toLowerCase() ||
+      !/^[a-f0-9]{64}$/.test(String(draft.answerKeySha256 || ""))
+    ) {
+      setMessage(
+        "Calcule localmente o SHA-256 do PDF da prova e do gabarito definitivo; o hash da prova precisa coincidir com o registro existente.",
+      );
+      setKind("error");
+      return;
+    }
+    if (!optionIds.includes(answer)) {
+      setMessage("Selecione a alternativa confirmada no gabarito definitivo.");
+      setKind("error");
+      return;
+    }
+    if (reviewNotes.length < 80 || reviewNotes.length > 3800) {
+      setMessage(
+        "Registre entre 80 e 3800 caracteres sobre a comparação e o fundamento de direitos.",
+      );
+      setKind("error");
+      return;
+    }
+    if (draft.confirmed !== true) {
+      setMessage(
+        "Confirme a conferência literal da prova, do tipo de caderno, da questão, do gabarito definitivo e dos direitos.",
+      );
+      setKind("error");
+      return;
+    }
+
+    setBusyId(id);
+    setMessage("");
+    try {
+      const { data, error } = await authClient.rpc(
+        "reconcile_published_official_exam_question_provenance",
+        {
+          p_question_id: Number(question.id),
+          p_source_landing_url: sourceLandingUrl,
+          p_exam_pdf_sha256: draft.examPdfSha256,
+          p_gabarito_source_url: answerKeyUrl,
+          p_gabarito_document_sha256: draft.answerKeySha256,
+          p_answer: answer,
+          p_review_notes: reviewNotes,
+          p_admin_confirmation: true,
+        },
+      );
+      if (error) throw error;
+      if (
+        !data?.import_id ||
+        !data?.approval_event_id ||
+        !data?.question_version_id
+      ) {
+        throw new Error(
+          "A reconciliação não retornou todos os identificadores da trilha imutável.",
+        );
+      }
+      setMessage(
+        "Proveniência reconciliada sem republicar ou alterar o conteúdo: manifesto #" +
+          data.import_id +
+          " · evento de aprovação #" +
+          data.approval_event_id +
+          " · versão preservada #" +
+          data.question_version_id +
+          ". A fila será atualizada.",
+      );
+      setKind("success");
+      await refresh();
+    } catch (error) {
+      setMessage(
+        error?.message ||
+          "Não foi possível reconciliar a proveniência da questão publicada.",
+      );
+      setKind("error");
+    } finally {
+      setBusyId("");
+    }
+  };
 
   const refresh = useCallback(async () => {
     if (!authClient || !userId) return;
@@ -1818,6 +2016,18 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
             const options = Array.isArray(question.options)
               ? question.options
               : [];
+            const reconciliation =
+              orphanReconciliation[String(question.id)] || {};
+            const isPcprFgv2026 =
+              question.board === "FGV" &&
+              question.exam_name === "Polícia Civil do Estado do Paraná" &&
+              Number(question.exam_year) === 2026;
+            const defaultSourceLandingUrl = isPcprFgv2026
+              ? "https://conhecimento.fgv.br/concursos/pcpr26"
+              : "";
+            const defaultAnswerKeyUrl = isPcprFgv2026
+              ? "https://conhecimento.fgv.br/sites/default/files/concursos/gabaritos-definitivos-v3.pdf"
+              : "";
             return (
               <article
                 className="question-ai-review-item"
@@ -1970,6 +2180,185 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                     alternativas, resposta ou status.
                   </p>
                 </div>
+                {question.published &&
+                question.review_status === "admin_approved" &&
+                question.has_answer === true &&
+                orphanQueueVerified ? (
+                  <details className="official-exam-quality-review">
+                    <summary>
+                      Revisar e reconciliar proveniência (mantém a questão
+                      publicada)
+                    </summary>
+                    <p>
+                      A operação cria o manifesto documental e dois registros de
+                      auditoria imutáveis. Não altera enunciado, alternativas,
+                      gabarito, explicação nem o estado de publicação. Os PDFs
+                      são lidos somente no navegador para calcular SHA-256;
+                      nenhum arquivo é enviado.
+                    </p>
+                    <label>
+                      Página oficial do concurso
+                      <input
+                        type="url"
+                        value={
+                          reconciliation.sourceLandingUrl ??
+                          defaultSourceLandingUrl
+                        }
+                        onChange={(event) =>
+                          updateOrphanReconciliation(question.id, {
+                            sourceLandingUrl: event.target.value,
+                          })
+                        }
+                        placeholder="https://..."
+                        autoComplete="url"
+                      />
+                    </label>
+                    <label>
+                      PDF oficial da prova — selecione o arquivo local para
+                      conferir o hash
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          void hashOrphanPdf(question, "exam", file);
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <small>
+                      {reconciliation.examPdfHashing
+                        ? "Calculando SHA-256 localmente..."
+                        : reconciliation.examPdfSha256
+                          ? "PDF conferido · SHA-256 " +
+                            reconciliation.examPdfSha256
+                          : "SHA-256 esperado: " +
+                            (question.source_document_sha256 ||
+                              "não registrado")}
+                    </small>
+                    {reconciliation.examPdfError && (
+                      <p className="auth-message error" role="alert">
+                        {reconciliation.examPdfError}
+                      </p>
+                    )}
+                    <label>
+                      Link do gabarito oficial definitivo
+                      <input
+                        type="url"
+                        value={
+                          reconciliation.answerKeyUrl ?? defaultAnswerKeyUrl
+                        }
+                        onChange={(event) =>
+                          updateOrphanReconciliation(question.id, {
+                            answerKeyUrl: event.target.value,
+                          })
+                        }
+                        placeholder="https://..."
+                        autoComplete="url"
+                      />
+                    </label>
+                    <label>
+                      PDF do gabarito definitivo — selecione o arquivo local
+                      para calcular o hash
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          void hashOrphanPdf(question, "answerKey", file);
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <small>
+                      {reconciliation.answerKeyHashing
+                        ? "Calculando SHA-256 localmente..."
+                        : reconciliation.answerKeySha256
+                          ? "Gabarito conferido · SHA-256 " +
+                            reconciliation.answerKeySha256
+                          : "O hash do gabarito definitivo ainda não foi calculado."}
+                    </small>
+                    {reconciliation.answerKeyError && (
+                      <p className="auth-message error" role="alert">
+                        {reconciliation.answerKeyError}
+                      </p>
+                    )}
+                    <label>
+                      Alternativa indicada no gabarito definitivo
+                      <select
+                        value={reconciliation.answer || ""}
+                        onChange={(event) =>
+                          updateOrphanReconciliation(question.id, {
+                            answer: event.target.value,
+                          })
+                        }
+                      >
+                        <option value="">
+                          Selecione a alternativa conferida
+                        </option>
+                        {options.map((option, index) => {
+                          const optionId = String(
+                            option?.id || String.fromCharCode(97 + index),
+                          ).toLowerCase();
+                          return (
+                            <option key={optionId} value={optionId}>
+                              {optionId.toUpperCase()}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </label>
+                    <label>
+                      Notas da revisão manual (mínimo de 80 caracteres)
+                      <textarea
+                        rows={5}
+                        maxLength={3800}
+                        value={reconciliation.reviewNotes || ""}
+                        onChange={(event) =>
+                          updateOrphanReconciliation(question.id, {
+                            reviewNotes: event.target.value,
+                          })
+                        }
+                        placeholder="Descreva como conferiu o enunciado, as alternativas, o tipo do caderno, a numeração, o gabarito definitivo e a base de direitos."
+                      />
+                    </label>
+                    <label className="official-exam-reconciliation-confirm">
+                      <input
+                        type="checkbox"
+                        checked={reconciliation.confirmed === true}
+                        onChange={(event) =>
+                          updateOrphanReconciliation(question.id, {
+                            confirmed: event.target.checked,
+                          })
+                        }
+                      />
+                      Confirmo que conferi literalmente a prova e suas
+                      alternativas, identifiquei o caderno e a numeração
+                      corretos, usei o gabarito definitivo vigente e revisei o
+                      fundamento de direitos para esta questão.
+                    </label>
+                    <button
+                      type="button"
+                      className="detail-btn"
+                      disabled={
+                        busyId === String(question.id) ||
+                        reconciliation.examPdfHashing === true ||
+                        reconciliation.answerKeyHashing === true
+                      }
+                      onClick={() => void reconcilePublishedOrphan(question)}
+                    >
+                      {busyId === String(question.id)
+                        ? "Registrando revisão..."
+                        : "Registrar revisão e reconciliar proveniência"}
+                    </button>
+                  </details>
+                ) : question.published ? (
+                  <small>
+                    A reconciliação exige uma questão publicada e aprovada com
+                    resposta verificada. Este registro ainda não atende a todos
+                    esses requisitos.
+                  </small>
+                ) : null}
               </article>
             );
           })}
