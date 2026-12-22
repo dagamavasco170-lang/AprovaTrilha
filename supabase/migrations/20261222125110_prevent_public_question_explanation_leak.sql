@@ -1,12 +1,42 @@
 -- Keep pedagogical explanations out of publicly readable question rows.
--- Preserve the existing question-specific text in the admin-protected answer table.
+-- Store them independently from the answer key, so drafts/legacy questions without
+-- an answer row can still be published without exposing or losing the explanation.
 
-alter table public.study_question_answers
-  add column question_explanation text not null default ''
-  check (char_length(question_explanation) <= 5000);
+create table if not exists public.study_question_explanations (
+    question_id bigint primary key,
+    explanation text not null default ''
+        check (char_length(explanation) <= 5000),
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    constraint study_question_explanations_question_id_fkey
+        foreign key (question_id)
+        references public.study_questions(id)
+        on delete cascade
+        deferrable initially deferred
+);
 
-comment on column public.study_question_answers.question_explanation is
-  'Supplemental question-specific explanation migrated from study_questions.explanation; protected by this table''s administrator-only RLS policy.';
+comment on table public.study_question_explanations is
+    'Private pedagogical explanations for study questions; never exposed to anonymous or non-admin users.';
+
+alter table public.study_question_explanations enable row level security;
+
+revoke all on public.study_question_explanations
+    from public, anon, authenticated, service_role;
+grant select, insert, update, delete on public.study_question_explanations
+    to authenticated, service_role;
+
+drop policy if exists study_question_explanations_admin_manage
+    on public.study_question_explanations;
+create policy study_question_explanations_admin_manage
+    on public.study_question_explanations
+    for all
+    to authenticated
+    using (
+        coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
+    )
+    with check (
+        coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
+    );
 
 create or replace function public.store_published_question_explanation_privately()
 returns trigger
@@ -24,26 +54,21 @@ begin
     elsif tg_op = 'UPDATE'
        and old.explanation is not null
        and char_length(btrim(old.explanation)) > 0 then
-      -- Also preserve the pre-migration value while the backfill clears it.
+      -- Preserve the old text while the backfill clears the public column.
       v_question_explanation := old.explanation;
     end if;
 
     if v_question_explanation is not null then
-      update public.study_question_answers
-         set question_explanation = v_question_explanation,
-             updated_at = now()
-       where question_id = new.id
-         and question_explanation is distinct from v_question_explanation;
-
-      if not exists (
-        select 1
-          from public.study_question_answers
-         where question_id = new.id
-      ) then
-        raise exception
-          'A explicação da questão precisa estar armazenada na resposta protegida antes da publicação.'
-          using errcode = '23514';
-      end if;
+      insert into public.study_question_explanations (
+          question_id, explanation, updated_at
+      ) values (
+          new.id, v_question_explanation, now()
+      )
+      on conflict (question_id) do update
+         set explanation = excluded.explanation,
+             updated_at = excluded.updated_at
+       where public.study_question_explanations.explanation
+             is distinct from excluded.explanation;
     end if;
 
     new.explanation := '';
@@ -54,10 +79,10 @@ end;
 $function$;
 
 revoke all on function public.store_published_question_explanation_privately()
-  from public, anon, authenticated, service_role;
+    from public, anon, authenticated, service_role;
 
 drop trigger if exists study_questions_before_clear_published_explanation
-  on public.study_questions;
+    on public.study_questions;
 create trigger study_questions_before_clear_published_explanation
 before insert or update of published, explanation
 on public.study_questions
@@ -65,41 +90,17 @@ for each row
 execute function public.store_published_question_explanation_privately();
 
 comment on trigger study_questions_before_clear_published_explanation
-  on public.study_questions is
-  'Copies question-specific explanation to the protected answer row and clears the public question column before publication.';
-
--- Fail closed rather than discarding text if a published row has no protected
--- answer record to receive its existing explanation.
-do $preflight$
-declare
-  v_missing_answer_count integer;
-begin
-  select count(*)::integer
-    into v_missing_answer_count
-    from public.study_questions question_row
-   where question_row.published is true
-     and char_length(btrim(coalesce(question_row.explanation, ''))) > 0
-     and not exists (
-       select 1
-         from public.study_question_answers answer_row
-        where answer_row.question_id = question_row.id
-     );
-
-  if v_missing_answer_count > 0 then
-    raise exception
-      'A migração foi cancelada: % questão(ões) publicada(s) com explicação não possuem registro de resposta protegida.',
-      v_missing_answer_count;
-  end if;
-end;
-$preflight$;
+    on public.study_questions is
+    'Copies question-specific explanation to a private table and clears the public question row before publication.';
 
 select set_config(
-  'editalradar.question_change_reason',
-  'Segurança: mover a explicação pedagógica duplicada da linha pública para study_question_answers.question_explanation, preservando o texto original, o gabarito e as alternativas.',
-  true
+    'editalradar.question_change_reason',
+    'Segurança: mover a explicação pedagógica duplicada da linha pública para study_question_explanations, preservando o texto original, o gabarito e as alternativas.',
+    true
 );
 
--- The trigger records a version snapshot before clearing each published row.
+-- The trigger writes the exact previous text to the protected table before
+-- clearing it. The question-version trigger captures the original row once.
 update public.study_questions
    set explanation = '',
        updated_at = now()
@@ -107,12 +108,12 @@ update public.study_questions
    and char_length(btrim(coalesce(explanation, ''))) > 0;
 
 alter table public.study_questions
-  add constraint study_questions_published_explanation_empty_check
-  check (
-    published is not true
-    or coalesce(explanation, '') = ''
-  );
+    add constraint study_questions_published_explanation_empty_check
+    check (
+        published is not true
+        or coalesce(explanation, '') = ''
+    );
 
 comment on constraint study_questions_published_explanation_empty_check
-  on public.study_questions is
-  'Published question rows cannot retain a readable explanation; the original text is stored in the protected study_question_answers table.';
+    on public.study_questions is
+    'Published question rows cannot retain a readable explanation; their original text is stored in study_question_explanations under admin-only RLS.';
