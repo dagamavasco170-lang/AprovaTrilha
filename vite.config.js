@@ -1,7 +1,11 @@
 import { defineConfig, configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
-const appCommit = process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "local";\nconst appBasePath =\n  process.env.VITE_BASE_PATH ||\n  (process.env.GITHUB_ACTIONS === "true" ? "/editalradar/" : "/");
+const appCommit =
+  process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "local";
+const appBasePath =
+  process.env.VITE_BASE_PATH ||
+  (process.env.GITHUB_ACTIONS === "true" ? "/editalradar/" : "/");
 
 export default defineConfig({
   define: {
