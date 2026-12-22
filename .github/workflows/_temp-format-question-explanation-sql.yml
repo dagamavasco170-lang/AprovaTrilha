@@ -7,6 +7,13 @@ on:
     paths:
       - supabase/migrations/20261222125110_prevent_public_question_explanation_leak.sql
       - supabase/tests/database/study_question_public_explanation_security_test.sql
+  pull_request:
+    types: [synchronize]
+    branches:
+      - main
+    paths:
+      - supabase/migrations/20261222125110_prevent_public_question_explanation_leak.sql
+      - supabase/tests/database/study_question_public_explanation_security_test.sql
 
 permissions:
   contents: write
