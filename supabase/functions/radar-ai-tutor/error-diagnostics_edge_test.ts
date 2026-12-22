@@ -131,9 +131,8 @@ Deno.test(
     let userDataAuthorization = "";
     let userDataApiKey = "";
     const result = await invokeWithMocks((input, init) => {
-      const request = input instanceof Request
-        ? input
-        : new Request(input, init);
+      const request =
+        input instanceof Request ? input : new Request(input, init);
       const url = new URL(request.url);
 
       if (url.pathname === "/auth/v1/user") {
