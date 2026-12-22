@@ -82,7 +82,9 @@ test("o deployment staged é testado antes da promoção", () => {
   assert.ok(deploy.includes('GITHUB_ACTIONS: "false"'));
   assert.ok(deploy.includes("GITHUB_SHA: ${{ github.sha }}"));
   assert.ok(deploy.includes("run: npm run test:e2e"));
-  assert.ok(deploy.includes("PLAYWRIGHT_BASE_URL: ${{ steps.stage.outputs.url }}"));
+  assert.ok(
+    deploy.includes("PLAYWRIGHT_BASE_URL: ${{ steps.stage.outputs.url }}"),
+  );
 });
 
 test("as credenciais Vercel vêm do ambiente protegido", () => {
