@@ -109,7 +109,6 @@ test("release Android é bloqueada até o histórico remoto de migrations estar 
   );
 });
 
-
 test("a CI principal não aguarda mais uma implantação automática da Vercel", () => {
   assert.ok(!webWorkflow.includes("vercel-production-test:"));
   assert.ok(!webWorkflow.includes("vercel-production-gate:"));

@@ -4,10 +4,16 @@ import { readFile } from "node:fs/promises";
 
 const [workflow, buildWorkflow, vercelConfigSource] = await Promise.all([
   readFile(
-    new URL("../.github/workflows/vercel-production-release.yml", import.meta.url),
+    new URL(
+      "../.github/workflows/vercel-production-release.yml",
+      import.meta.url,
+    ),
     "utf8",
   ),
-  readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
+  readFile(
+    new URL("../.github/workflows/build.yml", import.meta.url),
+    "utf8",
+  ),
   readFile(new URL("../vercel.json", import.meta.url), "utf8"),
 ]);
 const vercelConfig = JSON.parse(vercelConfigSource);
@@ -20,12 +26,12 @@ function getJob(source, name) {
   return nextJob === -1 ? remainder : remainder.slice(0, nextJob);
 }
 
-test("Vercel não cria deploy Git automático para main e mantém previews de outras branches", () => {
+test("main não inicia deploy Git e os previews continuam ativos", () => {
   assert.equal(vercelConfig.git.deploymentEnabled.main, false);
   assert.notEqual(vercelConfig.git.deploymentEnabled, false);
 });
 
-test("a publicação Vercel é acionada somente manualmente e exige confirmação", () => {
+test("a publicação exige acionamento manual e confirmação explícita", () => {
   const triggers = workflow.slice(0, workflow.indexOf("\npermissions:"));
   assert.ok(triggers.includes("workflow_dispatch:"));
   assert.ok(triggers.includes("confirm_production:"));
@@ -35,7 +41,7 @@ test("a publicação Vercel é acionada somente manualmente e exige confirmaçã
   assert.doesNotMatch(triggers, /^\s+(push|pull_request):/m);
 });
 
-test("todos os jobs de publicação exigem main e a escolha explícita deploy", () => {
+test("os jobs de publicação exigem main e a opção deploy", () => {
   for (const jobName of ["checks", "supabase-preflight", "deploy"]) {
     const job = getJob(workflow, jobName);
     assert.ok(job.includes("github.ref == 'refs/heads/main'"));
@@ -47,7 +53,7 @@ test("todos os jobs de publicação exigem main e a escolha explícita deploy", 
   assert.ok(deploy.includes("name: vercel-production"));
 });
 
-test("o preflight Supabase é somente leitura e bloqueia qualquer estado não sincronizado", () => {
+test("o preflight Supabase é somente leitura e bloqueia estado desconhecido", () => {
   const preflight = getJob(workflow, "supabase-preflight");
   assert.ok(preflight.includes("supabase migration list --remote="));
   assert.ok(preflight.includes("supabase db push --dry-run"));
@@ -57,20 +63,24 @@ test("o preflight Supabase é somente leitura e bloqueia qualquer estado não si
   assert.ok(!preflight.includes("supabase migration repair"));
 });
 
-test("o deploy staged é testado antes de promover os domínios de produção", () => {
+test("o deployment staged é testado antes da promoção", () => {
   const deploy = getJob(workflow, "deploy");
-  const stageIndex = deploy.indexOf("vercel deploy --prebuilt --prod --skip-domain");
-  const versionTestIndex = deploy.indexOf("npx playwright test e2e/version.spec.js");
-  const freshnessIndex = deploy.indexOf("Confirmar que main não avançou durante a publicação");
+  const stageIndex = deploy.indexOf(
+    "vercel deploy --prebuilt --prod --skip-domain",
+  );
+  const testIndex = deploy.indexOf("npx playwright test e2e/version.spec.js");
+  const freshnessIndex = deploy.indexOf(
+    "Confirmar que main não avançou durante a publicação",
+  );
   const promoteIndex = deploy.indexOf('vercel promote "$DEPLOYMENT_URL"');
   assert.ok(stageIndex >= 0);
-  assert.ok(versionTestIndex > stageIndex);
-  assert.ok(freshnessIndex > versionTestIndex);
+  assert.ok(testIndex > stageIndex);
+  assert.ok(freshnessIndex > testIndex);
   assert.ok(promoteIndex > freshnessIndex);
   assert.ok(deploy.includes("env GITHUB_ACTIONS=false vercel build --prod"));
 });
 
-test("a publicação usa credencial Vercel de ambiente, não credenciais no código", () => {
+test("as credenciais Vercel vêm do ambiente protegido", () => {
   const deploy = getJob(workflow, "deploy");
   assert.ok(deploy.includes("secrets.VERCEL_TOKEN"));
   assert.ok(deploy.includes("vars.VERCEL_ORG_ID"));
@@ -79,7 +89,7 @@ test("a publicação usa credencial Vercel de ambiente, não credenciais no cód
   assert.ok(deploy.includes("timeout-minutes: 30"));
 });
 
-test("o CI normal não aguarda mais um deploy Git automático da Vercel", () => {
+test("a CI normal não aguarda mais um deploy Git automático da Vercel", () => {
   assert.ok(!buildWorkflow.includes("vercel-production-test:"));
   assert.ok(!buildWorkflow.includes("vercel-production-gate:"));
 });
