@@ -35,8 +35,8 @@ select ok(
             and policyname = 'Admins can update study questions'
             and position('SELECT current_setting(' in qual) > 0
             and char_length(qual)
-                - char_length(replace(qual, 'current_setting(', ''))
-                = char_length('current_setting(')
+            - char_length(replace(qual, 'current_setting(', ''))
+            = char_length('current_setting(')
     ),
     'USING evaluates the official-import context through one initPlan'
 );
@@ -51,8 +51,8 @@ select ok(
             and policyname = 'Admins can update study questions'
             and position('SELECT current_setting(' in with_check) > 0
             and char_length(with_check)
-                - char_length(replace(with_check, 'current_setting(', ''))
-                = char_length('current_setting(')
+            - char_length(replace(with_check, 'current_setting(', ''))
+            = char_length('current_setting(')
             and position('study_exam_question_imports' in with_check) > 0
             and position('quarantined' in with_check) > 0
             and position('pending' in with_check) > 0
