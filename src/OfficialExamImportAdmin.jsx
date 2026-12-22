@@ -238,7 +238,7 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
       setRows(hydrated);
       setTableReady(true);
 
-      // Read-only review of official questions that have no matching import manifest.
+      // Read-only review of published and unpublished official questions without a matching import manifest.
       // A candidate by page/metadata is never treated as proof of identity.
       try {
         const [officialQuestions, allImportRows] = await Promise.all([
@@ -250,8 +250,6 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                   "id,board,exam_name,exam_year,published,review_status,discipline,topic,source_url,source_document_sha256,source_page,source_question_number,source_fingerprint,prompt,options,updated_at",
                 )
                 .eq("origin", "exam_import")
-                .eq("review_status", "manual_review")
-                .eq("published", false)
                 .order("id", { ascending: true })
                 .limit(limit);
               if (cursor !== null) query = query.gt("id", cursor);
@@ -1795,11 +1793,12 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
             <p>
               Estes registros existem em study_questions, mas não têm
               fingerprint correspondente em study_exam_question_imports. A
-              semelhança de hash, página, banca ou concurso é apenas uma
-              candidata: não associe automaticamente. Compare enunciado,
-              alternativas, numeração, elementos visuais e gabarito no PDF
-              oficial. Esta seção não altera registros, não revela respostas e
-              não oferece publicação.
+              questão pode já estar publicada no catálogo, embora continue sem
+              elegibilidade para o Professor IA. A semelhança de hash, página,
+              banca ou concurso é apenas uma candidata: não associe
+              automaticamente. Compare enunciado, alternativas, numeração,
+              elementos visuais e gabarito no PDF oficial. Esta seção não altera
+              registros, não revela respostas e não oferece publicação.
             </p>
             {orphanQueueVerified ? (
               <small>
@@ -1840,7 +1839,14 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                     {question.discipline || "Disciplina não informada"}
                   </span>
                   <span>{question.topic || "Assunto não informado"}</span>
-                  <span>Manual review · não publicada</span>
+                  <span>
+                    {question.published
+                      ? "Publicada no catálogo"
+                      : "Não publicada no catálogo"}
+                  </span>
+                  <span>
+                    Situação: {question.review_status || "não informada"}
+                  </span>
                 </div>
                 {question.source_page_image_url ? (
                   <figure className="official-exam-page-preview">
@@ -1956,10 +1962,12 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                 <div className="official-exam-quality-review warning">
                   <strong>Classificação: {question.classification}</strong>
                   <p>
-                    Este registro permanece não publicado. A revisão exige
-                    comparação literal com o PDF e o gabarito oficial; esta tela
-                    não cria vínculo nem altera texto, alternativas, resposta ou
-                    status.
+                    {question.published
+                      ? "A questão está publicada no catálogo, mas não possui manifesto correspondente e, por isso, permanece inelegível para o Professor IA fundamentado."
+                      : "Este registro ainda não está publicado no catálogo."}{" "}
+                    A revisão exige comparação literal com o PDF e o gabarito
+                    oficial; esta tela não cria vínculo nem altera texto,
+                    alternativas, resposta ou status.
                   </p>
                 </div>
               </article>
