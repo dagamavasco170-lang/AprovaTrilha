@@ -63,17 +63,15 @@ describe("tutor error diagnostics", () => {
     });
   });
 
-  it("keeps the correlation ID and generic client response", () => {
-    expect(
-      tutorSource.match(/summarizeTutorError\\(error\\)/g),
-    ).toHaveLength(2);
+  it("keeps correlation IDs and generic client responses", () => {
+    expect(tutorSource.split("summarizeTutorError(error)")).toHaveLength(3);
+    expect(tutorSource.split("const diagnosticId = crypto.randomUUID()")).toHaveLength(3);
     expect(tutorSource).toContain(
       'console.error("Authentication failed in radar-ai-tutor:", {',
     );
     expect(tutorSource).toContain(
       'console.error("radar-ai-tutor request failed:"',
     );
-    expect(tutorSource).toContain("const diagnosticId = crypto.randomUUID()");
     expect(tutorSource).toContain(
       'error: "Falha interna ao preparar a resposta fundamentada."',
     );
