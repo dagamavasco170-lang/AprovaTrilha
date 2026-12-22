@@ -213,4 +213,4 @@ check (
 
 comment on constraint study_questions_published_explanation_empty_check
 on public.study_questions is
-'Published rows cannot expose explanations; admin-only RLS protects the original text.';
+'Published rows hide explanations; admins retain private access.';
