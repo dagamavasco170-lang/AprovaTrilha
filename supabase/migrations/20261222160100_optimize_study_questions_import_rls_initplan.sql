@@ -33,7 +33,7 @@ with check (
             ) = any(array['remediation'::text, 'approval'::text])
             and exists (
                 select 1
-                from public.study_exam_question_imports AS linked_import
+                from public.study_exam_question_imports as linked_import
                 where
                     linked_import.published_question_id
                     = study_questions.id -- noqa: RF01
