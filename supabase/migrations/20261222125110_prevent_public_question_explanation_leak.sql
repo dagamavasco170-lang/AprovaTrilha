@@ -1,6 +1,5 @@
 -- Keep pedagogical explanations out of publicly readable question rows.
--- Store them independently from the answer key, so drafts/legacy questions without
--- an answer row can still be published without exposing or losing the explanation.
+-- Store them independently from the answer key, including questions without answers.
 
 create table if not exists public.study_question_explanations (
     question_id bigint primary key,
@@ -37,6 +36,82 @@ create policy study_question_explanations_admin_manage
     with check (
         coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
     );
+
+create or replace function public.capture_published_study_question_explanation_version()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, auth, extensions
+as $function$
+declare
+  v_question_id bigint;
+  v_question_snapshot jsonb;
+  v_answer_snapshot jsonb;
+  v_question_published boolean;
+  v_previous_explanation text;
+begin
+  if tg_op = 'DELETE' then
+    v_question_id := old.question_id;
+    v_previous_explanation := old.explanation;
+  elsif tg_op = 'UPDATE' then
+    v_question_id := new.question_id;
+    v_previous_explanation := old.explanation;
+    if old.explanation is not distinct from new.explanation then
+      return new;
+    end if;
+  else
+    v_question_id := new.question_id;
+    v_previous_explanation := null;
+  end if;
+
+  select pg_catalog.to_jsonb(question_row), question_row.published
+    into v_question_snapshot, v_question_published
+    from public.study_questions question_row
+   where question_row.id = v_question_id
+   for update;
+
+  if not found or v_question_published is not true then
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+    return new;
+  end if;
+
+  select pg_catalog.to_jsonb(answer_row)
+    into v_answer_snapshot
+    from public.study_question_answers answer_row
+   where answer_row.question_id = v_question_id;
+
+  v_answer_snapshot := coalesce(v_answer_snapshot, '{}'::jsonb)
+    || pg_catalog.jsonb_build_object(
+      'question_explanation',
+      v_previous_explanation
+    );
+
+  perform public.capture_study_question_version(
+    v_question_id,
+    v_question_snapshot,
+    v_answer_snapshot,
+    'study_questions'
+  );
+
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.capture_published_study_question_explanation_version()
+    from public, anon, authenticated, service_role;
+
+drop trigger if exists study_question_explanations_capture_published_version
+    on public.study_question_explanations;
+create trigger study_question_explanations_capture_published_version
+before insert or update or delete
+on public.study_question_explanations
+for each row
+execute function public.capture_published_study_question_explanation_version();
 
 create or replace function public.store_published_question_explanation_privately()
 returns trigger
