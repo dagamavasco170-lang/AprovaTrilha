@@ -62,18 +62,15 @@ Deno.test("loads a private explanation for a single question", async () => {
   assertEquals(calls[0].value, 42, "question id");
 });
 
-Deno.test(
-  "keeps legacy behavior before the private table exists",
-  async () => {
-    const { service } = fakeService({
-      data: null,
-      error: { code: "PGRST205", message: "missing table" },
-    });
-    const result = await loadPrivateQuestionExplanation(service, 42);
+Deno.test("keeps legacy behavior before the private table exists", async () => {
+  const { service } = fakeService({
+    data: null,
+    error: { code: "PGRST205", message: "missing table" },
+  });
+  const result = await loadPrivateQuestionExplanation(service, 42);
 
-    assertEquals(result, null, "legacy fallback");
-  },
-);
+  assertEquals(result, null, "legacy fallback");
+});
 
 Deno.test("loads a map of private explanations in one batch", async () => {
   const { service, calls } = fakeService({

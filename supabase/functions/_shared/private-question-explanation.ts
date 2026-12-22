@@ -31,9 +31,7 @@ export async function loadPrivateQuestionExplanations(
   questionIds: number[],
 ): Promise<Map<number, string>> {
   const ids = [
-    ...new Set(
-      questionIds.filter((id) => Number.isSafeInteger(id) && id > 0),
-    ),
+    ...new Set(questionIds.filter((id) => Number.isSafeInteger(id) && id > 0)),
   ];
   if (!ids.length) return new Map();
 

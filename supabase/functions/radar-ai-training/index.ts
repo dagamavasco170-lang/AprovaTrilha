@@ -137,8 +137,7 @@ async function fetchQuestion(service: any, questionId: number) {
       service,
       questionId,
     );
-    if (privateExplanation !== null)
-      question.explanation = privateExplanation;
+    if (privateExplanation !== null) question.explanation = privateExplanation;
   }
   const { data: answer, error: answerError } = await service
     .from("study_question_answers")
@@ -528,12 +527,8 @@ async function _curateOfficialCorpus(service: any, user: any) {
         .filter(Number.isSafeInteger),
     ),
   ];
-  const [
-    questionsResult,
-    answersResult,
-    existingResult,
-    privateExplanations,
-  ] = await Promise.all([
+  const [questionsResult, answersResult, existingResult, privateExplanations] =
+    await Promise.all([
     service
       .from("study_questions")
       .select(
@@ -565,8 +560,7 @@ async function _curateOfficialCorpus(service: any, user: any) {
   const questionMap = new Map<number, Record<string, any>>();
   for (const row of questionRows) {
     const privateExplanation = privateExplanations.get(Number(row.id));
-    if (privateExplanation !== undefined)
-      row.explanation = privateExplanation;
+    if (privateExplanation !== undefined) row.explanation = privateExplanation;
     questionMap.set(Number(row.id), row);
   }
   const answerMap = new Map<number, Record<string, any>>();
