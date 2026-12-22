@@ -2,7 +2,7 @@
 -- They remain available to administrators in a dedicated table, independent of answer rows.
 begin;
 
-select plan(12);
+select plan(13);
 
 insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at,
