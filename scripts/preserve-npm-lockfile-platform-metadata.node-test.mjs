@@ -172,6 +172,9 @@ test(
         '"$RUNNER_TEMP/package-lock.before.json"',
         restoreIndex,
       );
+      const baselinePathReferences = workflow.source.match(
+        /"\\$RUNNER_TEMP\\/package-lock\\.before\\.json"/g,
+      ) || [];
       const ciIndex = workflow.source.lastIndexOf(
         "npm ci --no-audit --no-fund",
       );
@@ -193,6 +196,11 @@ test(
       assert.ok(
         baselineArgumentIndex > restoreIndex,
         `${workflow.name} passes the baseline path`,
+      );
+      assert.equal(
+        baselinePathReferences.length,
+        2,
+        `${workflow.name} uses the baseline path only for snapshot and restore`,
       );
       assert.ok(
         ciIndex > baselineArgumentIndex,
