@@ -306,7 +306,10 @@ insert into public.study_questions (
     'ER PUBLIC QUESTION EXPLANATION WITHOUT ANSWER',
     2026,
     'Enunciado para preservar explicação sem resposta cadastrada.',
-    '[{"id":"a","text":"Alternativa A"},{"id":"b","text":"Alternativa B"}]'::jsonb,
+    jsonb_build_array(
+        jsonb_build_object('id', 'a', 'text', 'Opção A'),
+        jsonb_build_object('id', 'b', 'text', 'Opção B')
+    ),
     'Explicação preservada sem depender da existência de gabarito.',
     'https://example.test/prova-sem-gabarito.pdf',
     'Conteúdo de teste',
