@@ -1,70 +1,65 @@
-const REDACTION_PATTERNS = [
-  [/\bBearer\s+[^\s"'\x60]+/gi, "Bearer [redacted]"],
-  [/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[redacted-google-key]"],
-  [/\bsb_(?:secret|publishable)_[A-Za-z0-9_-]+\b/gi, "[redacted-supabase-key]"],
-  [/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted-jwt]"],
-  [/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, "$1[redacted]@"],
-  [
-    new RegExp(
-      [
-        String.raw`(\b[A-Za-z0-9_-]*(?:api[_-]?key|access[_-]?token|`,
-        String.raw`refresh[_-]?token|password|secret)`,
-        String.raw`[A-Za-z0-9_-]*\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)`,
-      ].join(""),
-      "gi",
-    ),
-    "$1[redacted]",
-  ],
-  [
-    /[?&](?:key|token|secret|password|apikey)=([^&\s]+)/gi,
-    "[redacted-query-param]",
-  ],
-  [
-    new RegExp(
-      [
-        String.raw`\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-`,
-        String.raw`[89ab][0-9a-f]{3}-[0-9a-f]{12}\b`,
-      ].join(""),
-      "gi",
-    ),
-    "[redacted-id]",
-  ],
-];
+const SAFE_ERROR_NAMES = new Set([
+  "AbortError",
+  "AggregateError",
+  "AuthApiError",
+  "AuthRetryableFetchError",
+  "DOMException",
+  "Error",
+  "FetchError",
+  "FunctionsFetchError",
+  "FunctionsHttpError",
+  "FunctionsRelayError",
+  "PostgrestError",
+  "RangeError",
+  "ReferenceError",
+  "SyntaxError",
+  "TimeoutError",
+  "TypeError",
+  "URIError",
+]);
 
-function sanitizeDiagnosticText(value, maxLength) {
-  let result = [...String(value ?? "")]
-    .map((character) => {
-      const codePoint = character.codePointAt(0) ?? 0;
-      return codePoint < 0x20 || (codePoint >= 0x7f && codePoint <= 0x9f)
-        ? " "
-        : character;
-    })
-    .join("");
-  for (const [pattern, replacement] of REDACTION_PATTERNS) {
-    result = result.replace(pattern, replacement);
-  }
-  return result.slice(0, maxLength);
+const SAFE_ERROR_CODES = new Set([
+  "EAI_AGAIN",
+  "ECONNRESET",
+  "ENETUNREACH",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+]);
+
+function getSafeErrorCode(value) {
+  if (typeof value !== "string") return undefined;
+  if (SAFE_ERROR_CODES.has(value)) return value;
+  if (/^[0-9A-Z]{5}$/.test(value)) return value;
+  if (/^PGRST[0-9]{3}$/.test(value)) return value;
+  return undefined;
 }
 
-/** Return bounded, redacted error metadata safe for internal function logs. */
+/**
+ * Return allowlisted diagnostic metadata only. Exception messages and stacks
+ * are deliberately omitted because dependencies may include user content.
+ */
 export function summarizeTutorError(error) {
   const record = error && typeof error === "object" ? error : {};
-  const name =
-    typeof record.name === "string" && record.name.trim()
-      ? record.name
-      : "UnknownError";
-  const message =
-    typeof record.message === "string"
-      ? record.message
-      : typeof error === "string"
-        ? error
-        : "Unhandled non-Error failure";
+  const name = SAFE_ERROR_NAMES.has(record.name)
+    ? record.name
+    : "UnknownError";
+  const code = getSafeErrorCode(record.code);
+  const status =
+    Number.isInteger(record.status) &&
+    record.status >= 400 &&
+    record.status <= 599
+      ? record.status
+      : Number.isInteger(record.statusCode) &&
+          record.statusCode >= 400 &&
+          record.statusCode <= 599
+        ? record.statusCode
+        : undefined;
 
   return {
-    name:
-      sanitizeDiagnosticText(name, 80).replace(/[^A-Za-z0-9_.-]/g, "") ||
-      "UnknownError",
-    message:
-      sanitizeDiagnosticText(message, 500) || "No error message provided",
+    name,
+    ...(code ? { code } : {}),
+    ...(status ? { status } : {}),
   };
 }
