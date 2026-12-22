@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { summarizeTutorError } from "./error-diagnostics.js";
 
 const tutorSource = await readFile(
-  new URL("./index.ts", import.meta.url),
+  "supabase/functions/radar-ai-tutor/index.ts",
   "utf8",
 );
 
