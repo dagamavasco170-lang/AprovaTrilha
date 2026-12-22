@@ -15,6 +15,14 @@ const [workflow, buildWorkflow, vercelConfigSource] = await Promise.all([
 ]);
 const vercelConfig = JSON.parse(vercelConfigSource);
 
+function getStep(source, name) {
+  const start = source.indexOf(`      - name: ${name}\\n`);
+  assert.notEqual(start, -1, `workflow step "${name}" exists`);
+  const remainder = source.slice(start);
+  const nextStep = remainder.search(/\\n      - name: /);
+  return nextStep === -1 ? remainder : remainder.slice(0, nextStep);
+}
+
 function getJob(source, name) {
   const start = source.indexOf(`  ${name}:\n`);
   assert.notEqual(start, -1, `workflow job "${name}" exists`);
@@ -94,6 +102,41 @@ test("as credenciais Vercel vêm do ambiente protegido", () => {
   assert.ok(deploy.includes("vars.VERCEL_PROJECT_ID"));
   assert.ok(deploy.includes("Configure VERCEL_TOKEN"));
   assert.ok(deploy.includes("timeout-minutes: 30"));
+});
+
+test("as credenciais de produção ficam restritas aos steps que precisam delas", () => {
+  const preflight = getJob(workflow, "supabase-preflight");
+  assert.doesNotMatch(preflight, /\\n    env:\\n      SUPABASE_ACCESS_TOKEN:/);
+  for (const stepName of [
+    "Validar credenciais do Supabase",
+    "Consultar histórico remoto",
+    "Bloquear publicação se houver migrations pendentes",
+  ]) {
+    const step = getStep(preflight, stepName);
+    assert.ok(step.includes("secrets.SUPABASE_ACCESS_TOKEN"));
+    assert.ok(step.includes("secrets.SUPABASE_DB_PASSWORD"));
+  }
+  assert.doesNotMatch(getStep(preflight, "Instalar Supabase CLI"), /SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD/);
+
+  const deploy = getJob(workflow, "deploy");
+  assert.doesNotMatch(deploy, /\\n    env:\\n      VERCEL_TOKEN:/);
+  for (const stepName of [
+    "Validar credenciais da Vercel",
+    "Obter configurações e variáveis de produção",
+    "Gerar build Vercel para a raiz do domínio",
+    "Criar deployment staged sem trocar os domínios de produção",
+    "Promover somente o deployment validado",
+  ]) {
+    assert.ok(getStep(deploy, stepName).includes("secrets.VERCEL_TOKEN"));
+  }
+  assert.doesNotMatch(getStep(deploy, "Instalar dependências"), /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/);
+  assert.doesNotMatch(getStep(deploy, "Executar suíte Playwright completa no deployment staged"), /VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID/);
+
+  const buildIndex = deploy.indexOf("run: vercel build");
+  const cleanupIndex = deploy.indexOf("rm -f .vercel/.env*.local");
+  const testIndex = deploy.indexOf("run: npm run test:e2e");
+  assert.ok(cleanupIndex > buildIndex);
+  assert.ok(testIndex > cleanupIndex);
 });
 
 test("a CI normal não aguarda mais um deploy Git automático da Vercel", () => {
