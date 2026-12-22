@@ -61,7 +61,7 @@ describe("fila somente leitura de questões oficiais órfãs", () => {
     expect(rows.map(row => row.id)).toEqual([701]);
   });
 
-  it("inclui questões já publicadas no catálogo sem manifesto e nunca as associa automaticamente", () => {
+  it("inclui órfãs já publicadas sem associar automaticamente", () => {
     const publishedQuestion = {
       ...question,
       id: 1001,
@@ -70,7 +70,8 @@ describe("fila somente leitura de questões oficiais órfãs", () => {
       exam_year: 2026,
       source_page: 30,
       source_question_number: 100,
-      source_url: "https://conhecimento.fgv.br/sites/default/files/concursos/cns101-delegado-de-policia-cns101-tipo-4.pdf",
+      source_url:
+        "https://conhecimento.fgv.br/sites/default/files/concursos/cns101-delegado-de-policia-cns101-tipo-4.pdf",
       source_fingerprint: null,
       published: true,
       review_status: "admin_approved"
