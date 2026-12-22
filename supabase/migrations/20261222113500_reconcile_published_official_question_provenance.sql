@@ -38,6 +38,11 @@ begin
       using errcode = '42501';
   end if;
 
+  -- FOR UPDATE must satisfy the existing exam_import UPDATE policy's USING
+  -- expression. The pending manifest and exact metadata link are created later
+  -- in this same transaction before any row update is attempted.
+  perform set_config('editalradar.official_import_write', 'approval', true);
+
   if p_admin_confirmation is distinct from true then
     raise exception 'A conferência humana do PDF, do gabarito definitivo e dos direitos precisa ser confirmada.'
       using errcode = '22023';
@@ -284,11 +289,6 @@ begin
 
   -- The fingerprint is derived from the preserved question and options.
   -- A version snapshot is automatically recorded because the published row changes.
-  perform set_config(
-    'editalradar.official_import_write',
-    'approval',
-    true
-  );
   perform set_config(
     'editalradar.question_change_reason',
     'Reconciliação auditável da proveniência documental da questão oficial #' ||
