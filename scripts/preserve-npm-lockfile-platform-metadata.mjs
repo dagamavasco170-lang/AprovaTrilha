@@ -28,7 +28,9 @@ export function preserveLibcMetadata(baselineLockfile, generatedLockfile) {
       libc.length === 0 ||
       !libc.every((value) => typeof value === "string" && value.length > 0)
     ) {
-      throw new TypeError(`Invalid libc metadata in baseline entry: ${packagePath}`);
+      throw new TypeError(
+        `Invalid libc metadata in baseline entry: ${packagePath}`,
+      );
     }
 
     const generatedPackage = generatedPackages[packagePath];
@@ -55,7 +57,7 @@ async function main() {
 
   await writeFile(
     "package-lock.json",
-    `${JSON.stringify(generated, null, 2)}\\n`,
+    `${JSON.stringify(generated, null, 2)}\n`,
     "utf8",
   );
 
