@@ -71,9 +71,7 @@ describe("fila somente leitura de questões oficiais órfãs", () => {
       new Set([701]),
     );
 
-    expect(rows[0].classification).toBe(
-      "ambiguous_page_metadata_candidates",
-    );
+    expect(rows[0].classification).toBe("ambiguous_page_metadata_candidates");
     expect(rows[0].metadata_candidate_count).toBe(2);
     expect(rows[0].has_answer).toBe(true);
     expect(rows[0].safe_to_autolink).toBe(false);
@@ -94,11 +92,7 @@ describe("fila somente leitura de questões oficiais órfãs", () => {
         status: "quarantined",
       },
     ];
-    const rows = buildOrphanedQuestionReviewRows(
-      [incomplete],
-      imports,
-      null,
-    );
+    const rows = buildOrphanedQuestionReviewRows([incomplete], imports, null);
 
     expect(rows[0].source_question_number).toBe(null);
     expect(rows[0].exact_locator_candidate_count).toBe(0);
@@ -244,9 +238,7 @@ describe("auditoria somente leitura de divergência entre questão e manifesto",
     expect(rows[0].question_options).toEqual(question.options);
     expect(rows[0].manifest_options).toEqual(quarantinedManifest.options);
     expect(rows[0].question_updated_at).toBe(importedQuestion.updated_at);
-    expect(rows[0].manifest_updated_at).toBe(
-      quarantinedManifest.updated_at,
-    );
+    expect(rows[0].manifest_updated_at).toBe(quarantinedManifest.updated_at);
   });
 
   it("compara objetos JSON sem depender da ordem das chaves, mas preserva a ordem das alternativas", () => {
@@ -296,9 +288,10 @@ describe("auditoria somente leitura de divergência entre questão e manifesto",
     };
 
     expect(
-      buildQuestionManifestDriftRows([importedQuestion], [
-        { ...exactManifest, status: "published" },
-      ]),
+      buildQuestionManifestDriftRows(
+        [importedQuestion],
+        [{ ...exactManifest, status: "published" }],
+      ),
     ).toHaveLength(0);
     expect(
       buildQuestionManifestDriftRows([importedQuestion], [exactManifest]),

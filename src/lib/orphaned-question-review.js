@@ -1,9 +1,5 @@
 function positiveInteger(value) {
-  if (
-    value === null ||
-    value === undefined ||
-    String(value).trim() === ""
-  ) {
+  if (value === null || value === undefined || String(value).trim() === "") {
     return null;
   }
 
@@ -18,8 +14,7 @@ export function buildOrphanedQuestionReviewRows(
 ) {
   const rows = Array.isArray(questions) ? questions : [];
   const importRows = Array.isArray(imports) ? imports : [];
-  const answerIds =
-    answerQuestionIds instanceof Set ? answerQuestionIds : null;
+  const answerIds = answerQuestionIds instanceof Set ? answerQuestionIds : null;
   const knownFingerprints = new Set(
     importRows
       .map((row) => String(row?.fingerprint || "").toLowerCase())
@@ -34,21 +29,16 @@ export function buildOrphanedQuestionReviewRows(
       return !fingerprint || !knownFingerprints.has(fingerprint);
     })
     .map((question) => {
-      const hash = String(
-        question?.source_document_sha256 || "",
-      ).toLowerCase();
+      const hash = String(question?.source_document_sha256 || "").toLowerCase();
       const page = positiveInteger(question?.source_page);
-      const questionNumber = positiveInteger(
-        question?.source_question_number,
-      );
+      const questionNumber = positiveInteger(question?.source_question_number);
       const examYear = positiveInteger(question?.exam_year);
       const board = String(question?.board || "").trim();
       const examName = String(question?.exam_name || "").trim();
       const pageCandidates = importRows.filter(
         (row) =>
           /^[a-f0-9]{64}$/.test(hash) &&
-          String(row?.source_document_sha256 || "").toLowerCase() ===
-            hash &&
+          String(row?.source_document_sha256 || "").toLowerCase() === hash &&
           page !== null &&
           positiveInteger(row?.source_page) === page,
       );
@@ -64,14 +54,12 @@ export function buildOrphanedQuestionReviewRows(
       const exactLocatorCandidates = metadataCandidates.filter(
         (row) =>
           questionNumber !== null &&
-          positiveInteger(row?.source_question_number) ===
-            questionNumber,
+          positiveInteger(row?.source_question_number) === questionNumber,
       );
 
       let classification = "no_document_page_candidate";
       if (metadataCandidates.length === 1) {
-        classification =
-          "unique_page_metadata_candidate_requires_pdf_review";
+        classification = "unique_page_metadata_candidate_requires_pdf_review";
       } else if (metadataCandidates.length > 1) {
         classification = "ambiguous_page_metadata_candidates";
       } else if (pageCandidates.length) {
@@ -101,9 +89,7 @@ export function buildOrphanedQuestionReviewRows(
         exact_locator_candidate_count: exactLocatorCandidates.length,
         candidates: metadataCandidates.map((row) => ({
           import_id: Number(row.id),
-          source_question_number: positiveInteger(
-            row.source_question_number,
-          ),
+          source_question_number: positiveInteger(row.source_question_number),
           status: row.status || "",
           published_question_id:
             row.published_question_id == null
@@ -128,10 +114,7 @@ function canonicalJson(value) {
       "{" +
       Object.keys(value)
         .sort()
-        .map(
-          (key) =>
-            JSON.stringify(key) + ":" + canonicalJson(value[key]),
-        )
+        .map((key) => JSON.stringify(key) + ":" + canonicalJson(value[key]))
         .join(",") +
       "}"
     );
@@ -178,21 +161,15 @@ export function buildQuestionManifestDriftRows(questions, imports) {
     if (candidates.length !== 1) continue;
 
     const manifest = candidates[0];
-    const questionHash = String(
-      question?.source_document_sha256 || "",
-    )
+    const questionHash = String(question?.source_document_sha256 || "")
       .trim()
       .toLowerCase();
-    const manifestHash = String(
-      manifest?.source_document_sha256 || "",
-    )
+    const manifestHash = String(manifest?.source_document_sha256 || "")
       .trim()
       .toLowerCase();
     const questionPage = positiveInteger(question?.source_page);
     const manifestPage = positiveInteger(manifest?.source_page);
-    const questionNumber = positiveInteger(
-      question?.source_question_number,
-    );
+    const questionNumber = positiveInteger(question?.source_question_number);
     const manifestQuestionNumber = positiveInteger(
       manifest?.source_question_number,
     );
@@ -244,18 +221,12 @@ export function buildQuestionManifestDriftRows(questions, imports) {
       import_id: importId,
       board: String(question?.board || manifest?.board || ""),
       exam_name: String(question?.exam_name || manifest?.exam_name || ""),
-      exam_year: positiveInteger(
-        question?.exam_year ?? manifest?.exam_year,
-      ),
+      exam_year: positiveInteger(question?.exam_year ?? manifest?.exam_year),
       source_document_sha256: hash,
       source_page: page,
-      source_question_number: positiveInteger(
-        question?.source_question_number,
-      ),
+      source_question_number: positiveInteger(question?.source_question_number),
       source_fingerprint: fingerprint,
-      source_url: String(
-        manifest?.exam_pdf_url || question?.source_url || "",
-      ),
+      source_url: String(manifest?.exam_pdf_url || question?.source_url || ""),
       question_prompt: questionPrompt,
       manifest_prompt: manifestPrompt,
       question_options: questionOptions,
