@@ -1,6 +1,7 @@
--- Reconcile an already-published official question that has no import manifest.
--- This is an admin-only, atomic attestation: it never republishes or rewrites question content.
-create or replace function public.reconcile_published_official_exam_question_provenance(
+-- Reconcile a published orphan question without changing its content.
+-- Requires verified PDFs, answer key, and administrator attestation.
+create or replace function
+    public.reconcile_published_official_exam_question_provenance(
     p_question_id bigint,
     p_source_landing_url text,
     p_exam_pdf_sha256 text,
@@ -420,15 +421,25 @@ begin
 end;
 $reconcile$;
 
-revoke all on function public.reconcile_published_official_exam_question_provenance(
+revoke all
+on function
+    public.reconcile_published_official_exam_question_provenance(
     bigint, text, text, text, text, text, text, boolean
 ) from public, anon;
 
-grant execute on function public.reconcile_published_official_exam_question_provenance(
+grant execute
+on function
+    public.reconcile_published_official_exam_question_provenance(
     bigint, text, text, text, text, text, text, boolean
 ) to authenticated;
 
-comment on function public.reconcile_published_official_exam_question_provenance(
+comment on function
+    public.reconcile_published_official_exam_question_provenance(
     bigint, text, text, text, text, text, text, boolean
 ) is
-'Atomically reconciles an already-published admin-approved official question without an import manifest. Requires verified PDFs, exact stored-answer match, admin attestation and immutable approval/version events; never changes question text, options, answer, explanation or published status.';
+$comment$
+Atomically reconciles an already-published admin-approved official question
+without an import manifest. Requires verified PDFs, exact stored-answer match,
+admin attestation, and immutable approval/version events. Never changes question
+text, options, answer, explanation, or published status.
+$comment$;
