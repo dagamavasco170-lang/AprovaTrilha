@@ -1,4 +1,5 @@
 -- Keep question explanations private from public Data API reads.
+-- The administrative review path remains protected by RLS and append-only history.
 -- Store them independently from the answer key, including questions without answers.
 
 create table if not exists public.study_question_explanations (
