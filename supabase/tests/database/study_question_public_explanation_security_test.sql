@@ -382,7 +382,9 @@ select is(
         where private_explanation.question_id = (
             select question_row.id
             from public.study_questions as question_row
-            where question_row.exam_name = 'ER PUBLIC QUESTION EXPLANATION WHITESPACE'
+            where
+                question_row.exam_name
+                = 'ER PUBLIC QUESTION EXPLANATION WHITESPACE'
         )
     ),
     '   ',
