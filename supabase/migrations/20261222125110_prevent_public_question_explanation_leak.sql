@@ -202,7 +202,8 @@ declare
     v_definition text;
     v_anchor text := concat(
         '  if not found then', chr(10),
-        '    raise exception ''A questão não existe ou não é uma questão oficial ',
+        '    raise exception ''A questão não existe ou ',
+        'não é uma questão oficial já publicada e aprovada.''',
         'já publicada e aprovada.''', chr(10),
         '      using errcode = ''P0002'';', chr(10),
         '  end if;', chr(10),
@@ -211,13 +212,15 @@ declare
     );
     v_replacement text := concat(
         '  if not found then', chr(10),
-        '    raise exception ''A questão não existe ou não é uma questão oficial ',
+        '    raise exception ''A questão não existe ou ',
+        'não é uma questão oficial já publicada e aprovada.''',
         'já publicada e aprovada.''', chr(10),
         '      using errcode = ''P0002'';', chr(10),
         '  end if;', chr(10),
         chr(10),
-        '  if nullif(btrim(coalesce(v_question.explanation, '''')), ',
-        '''') is null then', chr(10),
+        '  if nullif(btrim(coalesce(v_question.explanation, ',
+        chr(39), chr(39),
+        ')), ', chr(39), chr(39), ') is null then', chr(10),
         '    select private_explanation.explanation', chr(10),
         '      into v_question.explanation', chr(10),
         '      from public.study_question_explanations as private_explanation',
