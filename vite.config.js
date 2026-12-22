@@ -1,7 +1,7 @@
 import { defineConfig, configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
-const appCommit = process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "local";
+const appCommit = process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "local";\nconst appBasePath =\n  process.env.VITE_BASE_PATH ||\n  (process.env.GITHUB_ACTIONS === "true" ? "/editalradar/" : "/");
 
 export default defineConfig({
   define: {
@@ -9,7 +9,7 @@ export default defineConfig({
   },
   plugins: [react()],
   // GitHub Pages publica em subpasta; Vercel e desenvolvimento usam a raiz.
-  base: process.env.VITE_BASE_PATH || (process.env.GITHUB_ACTIONS === "true" ? "/editalradar/" : "/"),
+  base: appBasePath,
   build: {
     // A WebView fornecida por aparelhos Android 10 pode ser anterior ao Chrome 80.
     // Chrome 70 evita entregar optional chaining/nullish coalescing sem transpilação.
