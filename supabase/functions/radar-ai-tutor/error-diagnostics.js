@@ -36,6 +36,11 @@ function getSafeErrorCode(value) {
   return undefined;
 }
 
+function getSafeHttpStatus(value) {
+  if (!Number.isInteger(value)) return undefined;
+  return value >= 400 && value <= 599 ? value : undefined;
+}
+
 /**
  * Return allowlisted diagnostic metadata only. Exception messages and stacks
  * are deliberately omitted because dependencies may include user content.
@@ -47,15 +52,8 @@ export function summarizeTutorError(error) {
     : "UnknownError";
   const code = getSafeErrorCode(record.code);
   const status =
-    Number.isInteger(record.status) &&
-    record.status >= 400 &&
-    record.status <= 599
-      ? record.status
-      : Number.isInteger(record.statusCode) &&
-          record.statusCode >= 400 &&
-          record.statusCode <= 599
-        ? record.statusCode
-        : undefined;
+    getSafeHttpStatus(record.status) ??
+    getSafeHttpStatus(record.statusCode);
 
   return {
     name,
