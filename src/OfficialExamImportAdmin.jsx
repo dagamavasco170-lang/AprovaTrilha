@@ -115,10 +115,13 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
   const hashOrphanPdf = async (question, documentType, file) => {
     if (!file) return;
     const id = String(question.id);
-    const hashKey = documentType === "exam" ? "examPdfSha256" : "answerKeySha256";
+    const hashKey =
+      documentType === "exam" ? "examPdfSha256" : "answerKeySha256";
     const nameKey = documentType === "exam" ? "examPdfName" : "answerKeyName";
-    const errorKey = documentType === "exam" ? "examPdfError" : "answerKeyError";
-    const busyKey = documentType === "exam" ? "examPdfHashing" : "answerKeyHashing";
+    const errorKey =
+      documentType === "exam" ? "examPdfError" : "answerKeyError";
+    const busyKey =
+      documentType === "exam" ? "examPdfHashing" : "answerKeyHashing";
     updateOrphanReconciliation(id, {
       [hashKey]: "",
       [nameKey]: file.name || "PDF selecionado",
@@ -144,7 +147,8 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
     } catch (error) {
       updateOrphanReconciliation(id, {
         [hashKey]: "",
-        [errorKey]: error?.message || "Não foi possível calcular o SHA-256 do PDF.",
+        [errorKey]:
+          error?.message || "Não foi possível calcular o SHA-256 do PDF.",
         [busyKey]: false,
       });
     }
@@ -156,10 +160,14 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
     const sourceLandingUrl = String(draft.sourceLandingUrl || "").trim();
     const answerKeyUrl = String(draft.answerKeyUrl || "").trim();
     const reviewNotes = String(draft.reviewNotes || "").trim();
-    const answer = String(draft.answer || "").trim().toLowerCase();
+    const answer = String(draft.answer || "")
+      .trim()
+      .toLowerCase();
     const sourceHost = (() => {
       try {
-        return new URL(String(question.source_url || "")).hostname.toLowerCase();
+        return new URL(
+          String(question.source_url || ""),
+        ).hostname.toLowerCase();
       } catch {
         return "";
       }
@@ -178,8 +186,13 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
         return "";
       }
     })();
-    const optionIds = (Array.isArray(question.options) ? question.options : [])
-      .map((option) => String(option?.id || "").trim().toLowerCase());
+    const optionIds = (
+      Array.isArray(question.options) ? question.options : []
+    ).map((option) =>
+      String(option?.id || "")
+        .trim()
+        .toLowerCase(),
+    );
 
     if (
       question.published !== true ||
@@ -209,7 +222,8 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
     }
     if (
       !/^[a-f0-9]{64}$/.test(String(question.source_document_sha256 || "")) ||
-      draft.examPdfSha256 !== String(question.source_document_sha256 || "").toLowerCase() ||
+      draft.examPdfSha256 !==
+        String(question.source_document_sha256 || "").toLowerCase() ||
       !/^[a-f0-9]{64}$/.test(String(draft.answerKeySha256 || ""))
     ) {
       setMessage(
@@ -224,7 +238,9 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
       return;
     }
     if (reviewNotes.length < 80 || reviewNotes.length > 3800) {
-      setMessage("Registre entre 80 e 3800 caracteres sobre a comparação e o fundamento de direitos.");
+      setMessage(
+        "Registre entre 80 e 3800 caracteres sobre a comparação e o fundamento de direitos.",
+      );
       setKind("error");
       return;
     }
@@ -253,7 +269,11 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
         },
       );
       if (error) throw error;
-      if (!data?.import_id || !data?.approval_event_id || !data?.question_version_id) {
+      if (
+        !data?.import_id ||
+        !data?.approval_event_id ||
+        !data?.question_version_id
+      ) {
         throw new Error(
           "A reconciliação não retornou todos os identificadores da trilha imutável.",
         );
@@ -1996,7 +2016,8 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
             const options = Array.isArray(question.options)
               ? question.options
               : [];
-            const reconciliation = orphanReconciliation[String(question.id)] || {};
+            const reconciliation =
+              orphanReconciliation[String(question.id)] || {};
             const isPcprFgv2026 =
               question.board === "FGV" &&
               question.exam_name === "Polícia Civil do Estado do Paraná" &&
@@ -2165,13 +2186,15 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                 orphanQueueVerified ? (
                   <details className="official-exam-quality-review">
                     <summary>
-                      Revisar e reconciliar proveniência (mantém a questão publicada)
+                      Revisar e reconciliar proveniência (mantém a questão
+                      publicada)
                     </summary>
                     <p>
-                      A operação cria o manifesto documental e dois registros de auditoria
-                      imutáveis. Não altera enunciado, alternativas, gabarito, explicação
-                      nem o estado de publicação. Os PDFs são lidos somente no navegador
-                      para calcular SHA-256; nenhum arquivo é enviado.
+                      A operação cria o manifesto documental e dois registros de
+                      auditoria imutáveis. Não altera enunciado, alternativas,
+                      gabarito, explicação nem o estado de publicação. Os PDFs
+                      são lidos somente no navegador para calcular SHA-256;
+                      nenhum arquivo é enviado.
                     </p>
                     <label>
                       Página oficial do concurso
@@ -2191,7 +2214,8 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                       />
                     </label>
                     <label>
-                      PDF oficial da prova — selecione o arquivo local para conferir o hash
+                      PDF oficial da prova — selecione o arquivo local para
+                      conferir o hash
                       <input
                         type="file"
                         accept="application/pdf,.pdf"
@@ -2206,9 +2230,11 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                       {reconciliation.examPdfHashing
                         ? "Calculando SHA-256 localmente..."
                         : reconciliation.examPdfSha256
-                          ? "PDF conferido · SHA-256 " + reconciliation.examPdfSha256
+                          ? "PDF conferido · SHA-256 " +
+                            reconciliation.examPdfSha256
                           : "SHA-256 esperado: " +
-                            (question.source_document_sha256 || "não registrado")}
+                            (question.source_document_sha256 ||
+                              "não registrado")}
                     </small>
                     {reconciliation.examPdfError && (
                       <p className="auth-message error" role="alert">
@@ -2219,7 +2245,9 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                       Link do gabarito oficial definitivo
                       <input
                         type="url"
-                        value={reconciliation.answerKeyUrl ?? defaultAnswerKeyUrl}
+                        value={
+                          reconciliation.answerKeyUrl ?? defaultAnswerKeyUrl
+                        }
                         onChange={(event) =>
                           updateOrphanReconciliation(question.id, {
                             answerKeyUrl: event.target.value,
@@ -2230,7 +2258,8 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                       />
                     </label>
                     <label>
-                      PDF do gabarito definitivo — selecione o arquivo local para calcular o hash
+                      PDF do gabarito definitivo — selecione o arquivo local
+                      para calcular o hash
                       <input
                         type="file"
                         accept="application/pdf,.pdf"
@@ -2245,7 +2274,8 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                       {reconciliation.answerKeyHashing
                         ? "Calculando SHA-256 localmente..."
                         : reconciliation.answerKeySha256
-                          ? "Gabarito conferido · SHA-256 " + reconciliation.answerKeySha256
+                          ? "Gabarito conferido · SHA-256 " +
+                            reconciliation.answerKeySha256
                           : "O hash do gabarito definitivo ainda não foi calculado."}
                     </small>
                     {reconciliation.answerKeyError && (
@@ -2263,7 +2293,9 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                           })
                         }
                       >
-                        <option value="">Selecione a alternativa conferida</option>
+                        <option value="">
+                          Selecione a alternativa conferida
+                        </option>
                         {options.map((option, index) => {
                           const optionId = String(
                             option?.id || String.fromCharCode(97 + index),
@@ -2300,10 +2332,10 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
                           })
                         }
                       />
-                      Confirmo que conferi literalmente a prova e suas alternativas,
-                      identifiquei o caderno e a numeração corretos, usei o gabarito
-                      definitivo vigente e revisei o fundamento de direitos para esta
-                      questão.
+                      Confirmo que conferi literalmente a prova e suas
+                      alternativas, identifiquei o caderno e a numeração
+                      corretos, usei o gabarito definitivo vigente e revisei o
+                      fundamento de direitos para esta questão.
                     </label>
                     <button
                       type="button"

@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { MAX_OFFICIAL_PDF_BYTES, sha256PdfFile } from "./official-pdf-evidence.js";
+import {
+  MAX_OFFICIAL_PDF_BYTES,
+  sha256PdfFile,
+} from "./official-pdf-evidence.js";
 
 function fakeFile(content, name = "documento.pdf", type = "application/pdf") {
   const bytes = new TextEncoder().encode(content);
@@ -43,7 +46,9 @@ describe("sha256PdfFile", () => {
       },
     };
 
-    await expect(sha256PdfFile(file)).rejects.toThrow("excede o limite de 50 MB");
+    await expect(sha256PdfFile(file)).rejects.toThrow(
+      "excede o limite de 50 MB",
+    );
   });
 
   it("rejeita arquivos sem tamanho útil", async () => {

@@ -31,7 +31,9 @@ export async function sha256PdfFile(file) {
     throw new Error("Não foi possível ler o arquivo PDF integralmente.");
   }
   if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
-    throw new Error("O arquivo não contém o cabeçalho de um documento PDF válido.");
+    throw new Error(
+      "O arquivo não contém o cabeçalho de um documento PDF válido.",
+    );
   }
 
   if (!globalThis.crypto?.subtle) {
