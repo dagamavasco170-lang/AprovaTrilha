@@ -1,7 +1,7 @@
 -- Reconcile a published orphan question without changing its content.
 -- Requires verified PDFs, answer key, and administrator attestation.
 create or replace function
-    public.reconcile_published_official_exam_question_provenance(
+public.reconcile_published_official_exam_question_provenance(
     p_question_id bigint,
     p_source_landing_url text,
     p_exam_pdf_sha256 text,
@@ -423,18 +423,18 @@ $reconcile$;
 
 revoke all
 on function
-    public.reconcile_published_official_exam_question_provenance(
+public.reconcile_published_official_exam_question_provenance(
     bigint, text, text, text, text, text, text, boolean
 ) from public, anon;
 
 grant execute
 on function
-    public.reconcile_published_official_exam_question_provenance(
+public.reconcile_published_official_exam_question_provenance(
     bigint, text, text, text, text, text, text, boolean
 ) to authenticated;
 
 comment on function
-    public.reconcile_published_official_exam_question_provenance(
+public.reconcile_published_official_exam_question_provenance(
     bigint, text, text, text, text, text, text, boolean
 ) is
 $comment$
