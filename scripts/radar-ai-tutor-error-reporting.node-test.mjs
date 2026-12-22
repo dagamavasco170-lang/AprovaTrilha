@@ -8,7 +8,7 @@ const tutorSource = await readFile(
   "utf8",
 );
 
-test("summarizeTutorError preserves useful error metadata", () => {
+test("preserves error metadata", () => {
   assert.deepEqual(
     summarizeTutorError(new TypeError("Cannot read property from null")),
     {
@@ -18,7 +18,7 @@ test("summarizeTutorError preserves useful error metadata", () => {
   );
 });
 
-test("summarizeTutorError redacts credentials and personal identifiers", () => {
+test("redacts secrets and personal identifiers", () => {
   const summary = summarizeTutorError(
     new Error(
       "Bearer abc.def.ghi apikey=secret-value " +
@@ -41,33 +41,27 @@ test("summarizeTutorError redacts credentials and personal identifiers", () => {
   assert.match(summary.message, /\[redacted-id\]/);
 });
 
-test(
-  "summarizeTutorError handles non-Error values and bounds message length",
-  () => {
-    assert.deepEqual(summarizeTutorError("unexpected failure"), {
-      name: "UnknownError",
-      message: "unexpected failure",
-    });
-    assert.equal(
-      summarizeTutorError(new Error("x".repeat(900))).message.length,
-      500,
-    );
-  },
-);
+test("handles unknown errors and bounded messages", () => {
+  assert.deepEqual(summarizeTutorError("unexpected failure"), {
+    name: "UnknownError",
+    message: "unexpected failure",
+  });
+  assert.equal(
+    summarizeTutorError(new Error("x".repeat(900))).message.length,
+    500,
+  );
+});
 
-test(
-  "tutor logs sanitized error details without exposing them to the client",
-  () => {
-    assert.match(tutorSource, /summarizeTutorError\(error\)/);
-    assert.match(
-      tutorSource,
-      /console\.error\("radar-ai-tutor request failed:"/,
-    );
-    assert.match(tutorSource, /const diagnosticId = crypto\.randomUUID\(\)/);
-    assert.match(
-      tutorSource,
-      /error: "Falha interna ao preparar a resposta fundamentada\."/,
-    );
-    assert.match(tutorSource, /diagnosticId,/);
-  },
-);
+test("logs redacted diagnostics and returns a correlation ID", () => {
+  assert.match(tutorSource, /summarizeTutorError\(error\)/);
+  assert.match(
+    tutorSource,
+    /console\.error\("radar-ai-tutor request failed:"/,
+  );
+  assert.match(tutorSource, /const diagnosticId = crypto\.randomUUID\(\)/);
+  assert.match(
+    tutorSource,
+    /error: "Falha interna ao preparar a resposta fundamentada\."/,
+  );
+  assert.match(tutorSource, /diagnosticId,/);
+});
