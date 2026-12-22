@@ -161,7 +161,10 @@ select throws_ok(
       'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'd',
-      'Conferi manualmente o PDF, caderno, questão, gabarito definitivo e direitos.',
+      $review$
+       Conferi manualmente o PDF oficial, o caderno, a numeração da questão,
+       as alternativas, o gabarito definitivo e o fundamento de direitos.
+       $review$,
       true
     )
   $sql$,
@@ -201,7 +204,10 @@ select throws_ok(
       'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'd',
-      'Conferi manualmente o PDF, caderno, questão, gabarito definitivo e direitos.',
+      $review$
+       Conferi manualmente o PDF oficial, o caderno, a numeração da questão,
+       as alternativas, o gabarito definitivo e o fundamento de direitos.
+       $review$,
       false
     )
   $sql$,
@@ -223,7 +229,10 @@ select throws_ok(
       'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'd',
-      'Conferi manualmente o PDF, caderno, questão, gabarito definitivo e direitos.',
+      $review$
+       Conferi manualmente o PDF oficial, o caderno, a numeração da questão,
+       as alternativas, o gabarito definitivo e o fundamento de direitos.
+       $review$,
       true
     )
   $sql$,
@@ -246,7 +255,10 @@ select throws_ok(
       'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'a',
-      'Conferi manualmente o PDF, caderno, questão, gabarito definitivo e direitos.',
+      $review$
+       Conferi manualmente o PDF oficial, o caderno, a numeração da questão,
+       as alternativas, o gabarito definitivo e o fundamento de direitos.
+       $review$,
       true
     )
   $sql$,
@@ -387,7 +399,10 @@ select throws_ok(
       'https://conhecimento.fgv.br/gabarito.pdf',
       encode(extensions.digest('ER PCPR answer key PDF', 'sha256'), 'hex'),
       'd',
-      'Conferi manualmente o PDF, caderno, questão, gabarito definitivo e direitos.',
+      $review$
+       Conferi manualmente o PDF oficial, o caderno, a numeração da questão,
+       as alternativas, o gabarito definitivo e o fundamento de direitos.
+       $review$,
       true
     )
   $sql$,
