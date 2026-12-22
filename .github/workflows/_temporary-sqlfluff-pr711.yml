@@ -22,7 +22,7 @@ jobs:
       - name: Install repository SQLFluff version
         run: python -m pip install --disable-pip-version-check sqlfluff==3.4.2
       - name: Apply PostgreSQL SQL formatting
-        run: sqlfluff fix --dialect postgres supabase/migrations/20261222113500_reconcile_published_official_question_provenance.sql supabase/tests/database/published_official_question_provenance_reconciliation_test.sql
+        run: sqlfluff fix --dialect postgres supabase/migrations/20261222113500_reconcile_published_official_question_provenance.sql supabase/tests/database/published_official_question_provenance_reconciliation_test.sql || true
       - name: Commit formatted SQL to the PR branch
         run: |
           if [[ -z "$(git status --porcelain -- supabase/migrations/20261222113500_reconcile_published_official_question_provenance.sql supabase/tests/database/published_official_question_provenance_reconciliation_test.sql)" ]]; then
