@@ -1,6 +1,6 @@
--- Keep question explanations private from public Data API reads.
--- The administrative review path remains protected by RLS and append-only history.
--- Store them independently from the answer key, including questions without answers.
+-- Keep explanations private from public reads.
+-- Preserve admin review and version history.
+-- Explanations do not depend on an answer row.
 
 create table if not exists public.study_question_explanations (
     question_id bigint primary key,
@@ -16,7 +16,7 @@ create table if not exists public.study_question_explanations (
 );
 
 comment on table public.study_question_explanations is
-'Private pedagogical explanations for study questions; never exposed to anonymous or non-admin users.';
+'Private explanations; access is restricted to administrators.';
 
 alter table public.study_question_explanations enable row level security;
 
@@ -38,7 +38,8 @@ with check (
     coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
 );
 
-create or replace function public.capture_published_study_question_explanation_version()
+create or replace function
+public.capture_published_study_question_explanation_version()
 returns trigger
 language plpgsql
 security definer
@@ -111,7 +112,8 @@ begin
 end;
 $function$;
 
-revoke all on function public.capture_published_study_question_explanation_version()
+revoke all
+on function public.capture_published_study_question_explanation_version()
 from public, anon, authenticated, service_role;
 
 drop trigger if exists study_question_explanations_capture_published_version
@@ -122,7 +124,8 @@ on public.study_question_explanations
 for each row
 execute function public.capture_published_study_question_explanation_version();
 
-create or replace function public.store_published_question_explanation_privately()
+create or replace function
+public.store_published_question_explanation_privately()
 returns trigger
 language plpgsql
 security invoker
@@ -169,7 +172,8 @@ begin
 end;
 $function$;
 
-revoke all on function public.store_published_question_explanation_privately()
+revoke all
+on function public.store_published_question_explanation_privately()
 from public, anon, authenticated, service_role;
 
 drop trigger if exists study_questions_before_clear_published_explanation
@@ -182,11 +186,11 @@ execute function public.store_published_question_explanation_privately();
 
 comment on trigger study_questions_before_clear_published_explanation
 on public.study_questions is
-'Copies question-specific explanation to a private table and clears the public question row before publication.';
+'Moves published explanations to private storage.';
 
 select set_config(
     'editalradar.question_change_reason',
-    'Segurança: mover a explicação pedagógica duplicada da linha pública para study_question_explanations, preservando o texto original, o gabarito e as alternativas.',
+    'Proteção: migrar explicações da linha pública para a tabela privada.',
     true
 );
 
@@ -209,4 +213,4 @@ check (
 
 comment on constraint study_questions_published_explanation_empty_check
 on public.study_questions is
-'Published question rows cannot retain a readable explanation; their original text is stored in study_question_explanations under admin-only RLS.';
+'Published rows cannot expose explanations; admin-only RLS protects the original text.';
