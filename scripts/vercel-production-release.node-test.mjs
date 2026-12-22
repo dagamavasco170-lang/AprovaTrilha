@@ -2,23 +2,22 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [
-  workflow,
-  buildWorkflow,
-  vercelConfigSource,
-  viteConfigSource,
-] = await Promise.all([
-  readFile(
-    new URL(
-      "../.github/workflows/vercel-production-release.yml",
-      import.meta.url,
+const [workflow, buildWorkflow, vercelConfigSource, viteConfigSource] =
+  await Promise.all([
+    readFile(
+      new URL(
+        "../.github/workflows/vercel-production-release.yml",
+        import.meta.url,
+      ),
+      "utf8",
     ),
-    "utf8",
-  ),
-  readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
-  readFile(new URL("../vercel.json", import.meta.url), "utf8"),
-  readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
-]);
+    readFile(
+      new URL("../.github/workflows/build.yml", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+    readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
+  ]);
 const vercelConfig = JSON.parse(vercelConfigSource);
 
 function getStep(source, name) {
@@ -64,10 +63,7 @@ test("os jobs de publicação exigem main e a opção deploy", () => {
     assert.ok(job.includes("inputs.confirm_production == 'deploy'"));
   }
   const deploy = getJob(workflow, "deploy");
-  assert.match(
-    deploy,
-    /needs:\s*\[checks, code-quality, supabase-preflight\]/,
-  );
+  assert.match(deploy, /needs:\s*\[checks, code-quality, supabase-preflight\]/);
   assert.ok(deploy.includes("environment:"));
   assert.ok(deploy.includes("name: vercel-production"));
 });
@@ -85,9 +81,7 @@ test("o preflight Supabase bloqueia migrations pendentes", () => {
 test("Vercel usa base raiz por variável própria", () => {
   assert.ok(viteConfigSource.includes("base: appBasePath,"));
   assert.ok(viteConfigSource.includes("process.env.VITE_BASE_PATH ||"));
-  assert.ok(
-    viteConfigSource.includes('process.env.GITHUB_ACTIONS === "true"'),
-  );
+  assert.ok(viteConfigSource.includes('process.env.GITHUB_ACTIONS === "true"'));
 
   const buildStep = getStep(
     getJob(workflow, "deploy"),
