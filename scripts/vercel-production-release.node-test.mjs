@@ -119,7 +119,7 @@ test("o deployment staged é testado antes da promoção", () => {
   assert.ok(stageIndex >= 0);
   assert.ok(testIndex > stageIndex);
   assert.ok(
-  deploy.indexOf("Revalidar main e promover deployment aprovado") > testIndex,
+    deploy.indexOf("Revalidar main e promover deployment aprovado") > testIndex,
   );
   assert.ok(freshnessIndex >= 0);
   assert.ok(shaCheckIndex > freshnessIndex);
