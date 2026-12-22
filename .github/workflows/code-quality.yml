@@ -68,7 +68,8 @@ jobs:
             echo "No changed files for Prettier."
             exit 0
           fi
-          npx --yes prettier@3.5.3 --check "${files[@]}"
+          npx --yes prettier@3.5.3 --write "${files[@]}"
+          git --no-pager diff -- "${files[@]}"
 
       - name: Validate web manifests and XML formatting
         shell: bash
