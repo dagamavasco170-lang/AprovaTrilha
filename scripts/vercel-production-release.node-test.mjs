@@ -70,7 +70,7 @@ test("o deployment staged é testado antes da promoção", () => {
   const stageIndex = deploy.indexOf(
     "vercel deploy --prebuilt --prod --skip-domain",
   );
-  const testIndex = deploy.indexOf("npx playwright test e2e/version.spec.js");
+  const testIndex = deploy.indexOf("run: npm run test:e2e");
   const freshnessIndex = deploy.indexOf(
     "Confirmar que main não avançou durante a publicação",
   );
