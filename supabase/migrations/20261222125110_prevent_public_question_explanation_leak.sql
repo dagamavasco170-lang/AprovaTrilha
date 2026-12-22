@@ -194,6 +194,52 @@ select set_config(
     true
 );
 
+
+-- Keep the existing orphan-reconciliation RPC compatible with the private
+-- explanation store. It must validate the preserved text, never the empty
+-- public column, and must not write the text back to study_questions.
+do $compat$
+declare
+    v_definition text;
+    v_anchor text := $source$
+  if not found then
+    raise exception 'A questão não existe ou não é uma questão oficial já publicada e aprovada.'
+      using errcode = 'P0002';
+  end if;
+
+  if v_question.source_fingerprint is not null then
+$source$;
+    v_replacement text := $target$
+  if not found then
+    raise exception 'A questão não existe ou não é uma questão oficial já publicada e aprovada.'
+      using errcode = 'P0002';
+  end if;
+
+  if nullif(btrim(coalesce(v_question.explanation, '')), '') is null then
+    select private_explanation.explanation
+      into v_question.explanation
+      from public.study_question_explanations as private_explanation
+     where private_explanation.question_id = v_question.id;
+  end if;
+
+  if v_question.source_fingerprint is not null then
+$target$;
+begin
+    select pg_get_functiondef(
+        'public.reconcile_published_official_exam_question_provenance(bigint,text,text,text,text,text,text,boolean)'::regprocedure
+    )
+      into v_definition;
+
+    if length(v_definition) - length(replace(v_definition, v_anchor, ''))
+       <> length(v_anchor) then
+        raise exception
+          'A definição atual da RPC de reconciliação não corresponde à versão esperada; atualização cancelada.';
+    end if;
+
+    execute replace(v_definition, v_anchor, v_replacement);
+end;
+$compat$;
+
 -- The trigger writes the exact previous text to the protected table before
 -- clearing it. The question-version trigger captures the original row once.
 update public.study_questions
