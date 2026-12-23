@@ -39,15 +39,17 @@ test("Android gera uma versão única e crescente em cada push na main", () => {
   ]);
 });
 
-test("Android gera APK/AAB em cada push e publica release com assinatura pronta", () => {
+test("Android exige autorização manual para publicar releases", () => {
   assertIncludes(androidWorkflow, [
+    "workflow_dispatch:",
+    'description: "Publicar APK/AAB manualmente após todos os gates"',
+    "default: false",
     "Upload build artifacts",
     "Build verification APK when signing is not configured",
     "Build permanently signed APK and AAB",
     "release_ready:",
     "needs.android-build.outputs.release_ready == 'true'",
     "needs.android-smoke.result == 'success'",
-    "github.event_name == 'push'",
     "uses: softprops/action-gh-release@v3",
     "tag_name: android-v${{ needs.android-build.outputs." + "version_name }}",
     "github.event_name != 'pull_request'",
@@ -55,9 +57,31 @@ test("Android gera APK/AAB em cada push e publica release com assinatura pronta"
     'core.setOutput("is_latest", String(isLatest))',
     "make_latest: ${{ steps.freshness.outputs.is_latest }}",
   ]);
-  assertExcludes(androidWorkflow, [
-    "needs.android-build.outputs.release_required == 'true'",
+
+  const publishReleaseJob =
+    androidWorkflow.split("\n  publish-release:\n")[1] || "";
+  const conditionStart = publishReleaseJob.indexOf("    if: >-\n");
+  const conditionEnd = publishReleaseJob.indexOf(
+    "\n    runs-on:",
+    conditionStart,
+  );
+  const publishReleaseCondition =
+    conditionStart >= 0 && conditionEnd > conditionStart
+      ? publishReleaseJob.slice(conditionStart, conditionEnd)
+      : "";
+
+  assert.ok(
+    publishReleaseCondition.length > 0,
+    "publish-release must declare an explicit condition",
+  );
+  assertIncludes(publishReleaseCondition, [
+    "github.event_name == 'workflow_dispatch'",
+    "inputs.publish_release == true",
+    "needs.android-build.outputs.release_ready == 'true'",
+    "needs.android-smoke.result == 'success'",
+    "needs.supabase-migrations-preflight.outputs.pending == 'false'",
   ]);
+  assertExcludes(publishReleaseCondition, ["github.event_name == 'push'"]);
 });
 
 test("Vercel production é manual e valida deployment staged", () => {
