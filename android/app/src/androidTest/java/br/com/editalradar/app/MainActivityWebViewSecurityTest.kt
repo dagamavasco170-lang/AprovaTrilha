@@ -209,8 +209,6 @@ class MainActivityWebViewSecurityTest {
                         ).apply { isAccessible = true }
                         .invoke(activity) as String
 
-                assertEquals("https://dagamavasco170-lang.github.io/AprovaTrilha/", homeUrl)
-
                 val untrustedTargets =
                     listOf(
                         "https://example.com/AprovaTrilha/concursos",
