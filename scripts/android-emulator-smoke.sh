@@ -183,7 +183,7 @@ PY
     exit 1
   fi
 
-  echo "Atualizando por cima da versão instalada para EditalRadar $APP_VERSION."
+  echo "Atualizando por cima da versão instalada para Cerne Concursos $APP_VERSION."
   # O Package Manager do Android valida a compatibilidade da assinatura aqui.
   # Uma mudança acidental de certificado causa falha no adb install -r.
   adb install -r "$CURRENT_APK"
@@ -221,7 +221,7 @@ done
 
 if ! adb shell pidof "$APP_ID" >/dev/null 2>&1; then
   adb logcat -d -s AndroidRuntime:E
-  echo "O processo do EditalRadar não permaneceu ativo após a inicialização."
+  echo "O processo do Cerne Concursos não permaneceu ativo após a inicialização."
   exit 1
 fi
 
@@ -293,7 +293,7 @@ PY
   sleep 3
 
   # O Android reinicia o launcher sob demanda. Reabrir a Activity garante que
-  # a checagem seguinte observe o EditalRadar, não a tela inicial do sistema.
+  # a checagem seguinte observe o Cerne Concursos, não a tela inicial do sistema.
   adb shell am start -W -n "$APP_ID/.MainActivity" >/dev/null
   sleep 3
   return 0
@@ -304,7 +304,7 @@ NATIVE_UI_READY=false
 for attempt in $(seq 1 20); do
   if capture_window_xml; then
     if printf '%s' "$WINDOW_XML" | grep -Fq "androidx.compose.ui.platform.ComposeView" &&
-      printf '%s' "$WINDOW_XML" | grep -Fq "EditalRadar"; then
+      printf '%s' "$WINDOW_XML" | grep -Fq "Cerne Concursos"; then
       NATIVE_UI_READY=true
       break
     fi
@@ -395,19 +395,19 @@ echo "Conteúdo principal do catálogo Compose confirmado."
 
 # O emulador Android 10 pode registrar exceções fatais em serviços do
 # sistema (por exemplo, UiAutomation) sem que o processo do app tenha falhado.
-# Restringir a consulta ao PID do EditalRadar evita falsos negativos do smoke.
+# Restringir a consulta ao PID do Cerne Concursos evita falsos negativos do smoke.
 verify_app_process_health() {
   local app_pid app_fatal_log
 
   app_pid="$(adb shell pidof "$APP_ID" | tr -d '\r' | awk '{print $1}')"
   if [[ -z "$app_pid" ]]; then
-    echo "O processo do EditalRadar encerrou antes da verificação final."
+    echo "O processo do Cerne Concursos encerrou antes da verificação final."
     return 1
   fi
 
   app_fatal_log="$(adb logcat -d --pid="$app_pid" -s AndroidRuntime:E 2>/dev/null || true)"
   if grep -Fq "FATAL EXCEPTION" <<<"$app_fatal_log"; then
-    echo "Foi detectada uma exceção fatal no processo do EditalRadar (PID $app_pid)."
+    echo "Foi detectada uma exceção fatal no processo do Cerne Concursos (PID $app_pid)."
     printf '%s\n' "$app_fatal_log"
     return 1
   fi
