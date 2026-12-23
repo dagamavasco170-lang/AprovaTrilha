@@ -609,7 +609,7 @@ export default function StudyQuestionAdmin({ authClient, userId }) {
         <div className="question-ai-how">
           <strong>Como as questões entram no treinamento</strong>
           <p>
-            As questões publicadas no EditalRadar podem ser selecionadas como
+            As questões publicadas no Cerne Concursos podem ser selecionadas como
             exemplos. O sistema preserva banca, concurso, disciplina, enunciado,
             alternativas, gabarito, justificativa e endereço da publicação. A
             inclusão exige confirmação administrativa de autorização, revisão do
@@ -666,7 +666,7 @@ export default function StudyQuestionAdmin({ authClient, userId }) {
                     >
                       #{item.id} · {item.discipline} · {item.topic} ·{" "}
                       {item.board || "Autoral"} ·{" "}
-                      {item.exam_name || "Banco EditalRadar"}
+                      {item.exam_name || "Banco Cerne Concursos"}
                       {item.already_curated ? " · já incluída" : ""}
                     </option>
                   ))}
@@ -744,7 +744,7 @@ export default function StudyQuestionAdmin({ authClient, userId }) {
                     Publicação oficial com autorização confirmada
                   </option>
                   <option value="own_content">
-                    Conteúdo autoral do EditalRadar
+                    Conteúdo autoral do Cerne Concursos
                   </option>
                   <option value="written_permission">
                     Autorização expressa
@@ -1382,7 +1382,7 @@ export default function StudyQuestionAdmin({ authClient, userId }) {
               onChange={(e) => setConfirmed(e.target.checked)}
             />
             <span>
-              Confirmo que o EditalRadar possui autorização ou licença válida
+              Confirmo que o Cerne Concursos possui autorização ou licença válida
               para reproduzir enunciado, alternativas e gabarito.
             </span>
           </label>
