@@ -41,6 +41,7 @@ test("migrations de produção exigem execução manual e opção explicitamente
   assert.ok(input.includes("default: false"));
   assert.ok(migrationJob.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(migrationJob.includes("inputs.release_production"));
+  assert.ok(!migrationJob.includes("inputs.publish_site"));
   assert.ok(!migrationJob.includes("github.event_name == 'push'"));
   assert.ok(migrationJob.includes("supabase db push --yes"));
 });
