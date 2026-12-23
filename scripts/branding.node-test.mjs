@@ -33,6 +33,7 @@ const [
   deployGuide,
   license,
   appSource,
+  pushNotifications,
 ] = await Promise.all([
   read("index.html"),
   read("public/manifest.webmanifest"),
@@ -62,6 +63,7 @@ const [
   read("DEPLOY_VERCEL.md"),
   read("LICENSE"),
   read("src/App.jsx"),
+  read("supabase/functions/push-notifications/index.ts"),
 ]);
 
 test("documento inicial e PWA identificam AprovaTrilha", () => {
@@ -185,5 +187,29 @@ test("documentação usa a marca nova e mantém o nome do APK histórico", () =>
     license.startsWith(
       "# LICENÇA PROPRIETÁRIA COM CÓDIGO-FONTE PÚBLICO — APROVATRILHA",
     ),
+  );
+});
+
+test("notificações usam a nova marca e não expõem mensagens internas de erro", () => {
+  assertIncludes(pushNotifications, "Teste de notificações do AprovaTrilha");
+  assertIncludes(
+    pushNotifications,
+    "Este aviso foi entregue com o AprovaTrilha em segundo plano.",
+  );
+  assert.match(
+    pushNotifications,
+    /error: "Não foi possível autenticar a solicitação\."/,
+  );
+  assert.match(
+    pushNotifications,
+    /error: "Não foi possível processar a notificação\."/,
+  );
+  assert.doesNotMatch(
+    pushNotifications,
+    /error: error instanceof Error \? error\.message : String\(error\)/,
+  );
+  assert.doesNotMatch(
+    pushNotifications,
+    /error: \(error instanceof Error \? error\.message : String\(error\)\)\.slice/,
   );
 });
