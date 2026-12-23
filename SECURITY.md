@@ -2,7 +2,7 @@
 
 ## Versões suportadas
 
-O EditalRadar é publicado de forma contínua a partir da branch `main`. Somente a
+O AprovaTrilha é publicado de forma contínua a partir da branch `main`. Somente a
 versão atualmente implantada recebe correções de segurança; não há versões
 antigas mantidas em paralelo.
 

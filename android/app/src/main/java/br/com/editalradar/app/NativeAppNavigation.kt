@@ -156,7 +156,7 @@ internal fun NativeEmailPasswordAuthScreen(
                     } else if (isSignUp) {
                         "Criar sua conta"
                     } else {
-                        "Entrar no EditalRadar"
+                        "Entrar no AprovaTrilha"
                     },
                 style = MaterialTheme.typography.headlineSmall,
             )

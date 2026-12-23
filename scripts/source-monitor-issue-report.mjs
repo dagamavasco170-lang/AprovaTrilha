@@ -31,7 +31,7 @@ export function buildSourceMonitorIssueReport({ report = {}, env = {}, runUrl = 
   }).join("\n");
 
   const stableBody = [
-    "O monitor automático encontrou mudanças nas páginas vinculadas ao catálogo do EditalRadar.",
+    "O monitor automático encontrou mudanças nas páginas vinculadas ao catálogo do AprovaTrilha.",
     "",
     details || "Nenhum detalhe individual foi fornecido nesta execução.",
     "",

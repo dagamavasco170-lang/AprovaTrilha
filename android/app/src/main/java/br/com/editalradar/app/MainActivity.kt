@@ -243,7 +243,7 @@ class MainActivity : ComponentActivity() {
 
         val initialWebView = SecureWebViewFactory.create(this)
         webView = initialWebView.apply {
-            contentDescription = "Conteúdo do EditalRadar"
+            contentDescription = "Conteúdo do AprovaTrilha"
             setBackgroundColor(if (isDarkThemeEnabled) Color.rgb(13, 22, 36) else Color.WHITE)
         }
         contentRoot.addView(
@@ -944,7 +944,7 @@ class MainActivity : ComponentActivity() {
                 val recreatedWebView = SecureWebViewFactory.create(this)
                 // Reassert the policy locally as the renderer replacement is a new instance.
                 recreatedWebView.settings.allowContentAccess = false
-                recreatedWebView.contentDescription = "Conteúdo do EditalRadar"
+                recreatedWebView.contentDescription = "Conteúdo do AprovaTrilha"
                 recreatedWebView.setBackgroundColor(
                     if (isDarkThemeEnabled) Color.rgb(13, 22, 36) else Color.WHITE
                 )

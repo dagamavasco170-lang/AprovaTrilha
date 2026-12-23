@@ -28,14 +28,14 @@ import androidx.compose.ui.unit.dp
 
 /** Observable state shared by Activity services and the Compose header. */
 internal class NativeHeaderState {
-    var statusText by mutableStateOf("Preparando seu EditalRadar…")
+    var statusText by mutableStateOf("Preparando seu AprovaTrilha…")
     var statusTextColor by mutableStateOf(android.graphics.Color.WHITE)
     var statusBackgroundColor by mutableStateOf(
         android.graphics.Color.rgb(24, 105, 87),
     )
     var updateText by mutableStateOf("Atualizações")
     var updateEnabled by mutableStateOf(true)
-    var updateDescription by mutableStateOf("Verificar atualizações do EditalRadar")
+    var updateDescription by mutableStateOf("Verificar atualizações do AprovaTrilha")
     var updateTextColor by mutableStateOf(android.graphics.Color.WHITE)
     var updateBackgroundColor by mutableStateOf(
         android.graphics.Color.rgb(32, 75, 116),
@@ -114,7 +114,7 @@ internal fun EditalRadarNativeHeader(
                                 .fillMaxWidth()
                                 .semantics {
                                     contentDescription =
-                                        "Carregando EditalRadar: $progressPercent%"
+                                        "Carregando AprovaTrilha: $progressPercent%"
                                 },
                         color = Color(state.pageLoadIndicatorColor),
                         trackColor = Color(state.statusBackgroundColor).copy(alpha = 0.22f),

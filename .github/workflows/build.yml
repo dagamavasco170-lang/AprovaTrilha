@@ -1,4 +1,4 @@
-name: Test, build and deploy EditalRadar
+name: Test, build and deploy AprovaTrilha
 
 on:
   push:
@@ -128,7 +128,7 @@ jobs:
       - name: Verificar caminhos do GitHub Pages
         run: |
           test -s dist/index.html
-          grep -q "/editalradar/assets/" dist/index.html
+          grep -q "/AprovaTrilha/assets/" dist/index.html
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v6
       - name: Enviar artefato do Pages
@@ -445,12 +445,12 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Aguardar o site público responder
         env:
-          PLAYWRIGHT_BASE_URL: https://dagamavasco170-lang.github.io/editalradar/
+          PLAYWRIGHT_BASE_URL: https://dagamavasco170-lang.github.io/AprovaTrilha/
         run: |
           curl --fail --location --retry 12 --retry-delay 5 --retry-all-errors "$PLAYWRIGHT_BASE_URL"
       - name: Testar o endereço público após o deploy
         env:
-          PLAYWRIGHT_BASE_URL: https://dagamavasco170-lang.github.io/editalradar/
+          PLAYWRIGHT_BASE_URL: https://dagamavasco170-lang.github.io/AprovaTrilha/
           EXPECTED_APP_COMMIT: ${{ github.sha }}
         run: npm run test:e2e
       - name: Salvar evidências do teste em produção

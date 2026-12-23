@@ -1,4 +1,4 @@
-name: Build and publish EditalRadar Android release
+name: Build and publish AprovaTrilha Android release
 
 # API 36 release uses the AndroidX Activity Result contract with Fragment 1.9.2.
 
@@ -377,7 +377,7 @@ jobs:
           APKSIGNER_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH")"
           printf '%s\n' "$APKSIGNER_OUTPUT"
           if ! grep -Fq "certificate SHA-256 digest: $EXPECTED_ANDROID_SIGNER_SHA256" <<< "$APKSIGNER_OUTPUT"; then
-            echo "::error::O APK não foi assinado com o certificado permanente esperado do EditalRadar."
+            echo "::error::O APK não foi assinado com o certificado permanente esperado do AprovaTrilha."
             exit 1
           fi
 
@@ -441,10 +441,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p release-assets
-          cp android/app/build/outputs/apk/release/app-release.apk "release-assets/EditalRadar-Android-v${APP_VERSION}.apk"
-          cp android/app/build/outputs/bundle/release/app-release.aab "release-assets/EditalRadar-Android-v${APP_VERSION}.aab"
-          test -s "release-assets/EditalRadar-Android-v${APP_VERSION}.apk"
-          test -s "release-assets/EditalRadar-Android-v${APP_VERSION}.aab"
+          cp android/app/build/outputs/apk/release/app-release.apk "release-assets/AprovaTrilha-Android-v${APP_VERSION}.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "release-assets/AprovaTrilha-Android-v${APP_VERSION}.aab"
+          test -s "release-assets/AprovaTrilha-Android-v${APP_VERSION}.apk"
+          test -s "release-assets/AprovaTrilha-Android-v${APP_VERSION}.aab"
           (cd release-assets && sha256sum -- *.apk *.aab > SHA256SUMS.txt)
 
       - name: Prepare verification artifact without publishing a release
@@ -454,15 +454,15 @@ jobs:
         shell: bash
         run: |
           mkdir -p release-assets
-          cp android/app/build/outputs/apk/debug/app-debug.apk "release-assets/EditalRadar-Android-v${APP_VERSION}-verification-only.apk"
-          cp android/app/build/outputs/bundle/debug/app-debug.aab "release-assets/EditalRadar-Android-v${APP_VERSION}-verification-only.aab"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release-assets/AprovaTrilha-Android-v${APP_VERSION}-verification-only.apk"
+          cp android/app/build/outputs/bundle/debug/app-debug.aab "release-assets/AprovaTrilha-Android-v${APP_VERSION}-verification-only.aab"
           (cd release-assets && sha256sum -- *.apk *.aab > SHA256SUMS.txt)
           echo "Build de verificação. Não instalar sobre versões existentes nem distribuir como atualização." > release-assets/README.txt
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: EditalRadar-Android-v${{ steps.version.outputs.name }}
+          name: AprovaTrilha-Android-v${{ steps.version.outputs.name }}
           path: release-assets/*
           if-no-files-found: error
           retention-days: 90
@@ -499,7 +499,7 @@ jobs:
         if: needs.android-build.outputs.release_ready == 'true'
         uses: actions/download-artifact@v8
         with:
-          name: EditalRadar-Android-v${{ needs.android-build.outputs.version_name }}
+          name: AprovaTrilha-Android-v${{ needs.android-build.outputs.version_name }}
           path: release-assets
 
       - name: Build debug APK for pull request smoke test
@@ -664,8 +664,8 @@ jobs:
             }
 
             const expectedAssets = [
-              "EditalRadar-Android-v" + version + ".apk",
-              "EditalRadar-Android-v" + version + ".aab",
+              "AprovaTrilha-Android-v" + version + ".apk",
+              "AprovaTrilha-Android-v" + version + ".aab",
               "SHA256SUMS.txt"
             ];
             const uploadedAssets = new Set((release.assets || [])
@@ -688,7 +688,7 @@ jobs:
         if: steps.tag_check.outputs.exists != 'true'
         uses: actions/download-artifact@v8
         with:
-          name: EditalRadar-Android-v${{ needs.android-build.outputs.version_name }}
+          name: AprovaTrilha-Android-v${{ needs.android-build.outputs.version_name }}
           path: release-assets
 
       - name: Validate published files and checksums
@@ -700,8 +700,8 @@ jobs:
         run: |
           test -n "$APP_VERSION"
           test -n "$VERSION_CODE"
-          test -s "release-assets/EditalRadar-Android-v${APP_VERSION}.apk"
-          test -s "release-assets/EditalRadar-Android-v${APP_VERSION}.aab"
+          test -s "release-assets/AprovaTrilha-Android-v${APP_VERSION}.apk"
+          test -s "release-assets/AprovaTrilha-Android-v${APP_VERSION}.aab"
           test -s "release-assets/SHA256SUMS.txt"
           (cd release-assets && sha256sum --check SHA256SUMS.txt)
 
@@ -713,10 +713,10 @@ jobs:
         shell: bash
         run: |
           cat > android-release-notes.md <<EOF
-          # EditalRadar Android v${APP_VERSION}
+          # AprovaTrilha Android v${APP_VERSION}
 
           - Versão ${VERSION_CODE}.
-          - APK e AAB assinados com a chave permanente do EditalRadar.
+          - APK e AAB assinados com a chave permanente do AprovaTrilha.
           - Esta assinatura é mantida nas próximas versões para permitir atualizações diretas.
           - Verificação automática de novas versões, com nova tentativa após falhas temporárias.
           - Download com conferência SHA-256 e validação da assinatura antes de instalar.
@@ -753,7 +753,7 @@ jobs:
         with:
           token: ${{ github.token }}
           tag_name: android-v${{ needs.android-build.outputs.version_name }}
-          name: EditalRadar Android v${{ needs.android-build.outputs.version_name }}
+          name: AprovaTrilha Android v${{ needs.android-build.outputs.version_name }}
           target_commitish: ${{ needs.freshness.outputs.target_sha }}
           body_path: android-release-notes.md
           files: release-assets/*

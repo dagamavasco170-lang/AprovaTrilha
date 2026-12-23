@@ -1,4 +1,4 @@
-# Assinatura permanente do EditalRadar para Android
+# Assinatura permanente do AprovaTrilha para Android
 
 A assinatura permanente garante que as próximas versões sejam reconhecidas pelo Android como atualizações do mesmo aplicativo. A chave privada fica sob seu controle e nunca deve ser enviada por conversa, commitada no Git ou publicada em releases.
 
@@ -31,7 +31,7 @@ Isso copia o conteúdo codificado para a área de transferência. Não salve nem
 
 ## 4. Cadastrar os quatro segredos no GitHub
 
-Abra o repositório EditalRadar e entre em **Settings → Secrets and variables → Actions → New repository secret**. Cadastre os quatro itens abaixo, um por vez:
+Abra o repositório AprovaTrilha e entre em **Settings → Secrets and variables → Actions → New repository secret**. Cadastre os quatro itens abaixo, um por vez:
 
 - **`ANDROID_RELEASE_KEYSTORE_BASE64`:** conteúdo copiado no passo 3.
 - **`ANDROID_RELEASE_STORE_PASSWORD`:** senha do arquivo JKS.
@@ -55,10 +55,10 @@ Use o caminho absoluto da chave e substitua os valores de exemplo localmente. N�
 
 ## 5. Validar e publicar
 
-Depois de cadastrar os quatro segredos, abra **Actions → Build and publish EditalRadar Android release → Run workflow** e execute na branch `main`. O processo valida se a chave e o alias correspondem, compila o APK/AAB de versão e só publica a versão quando ela estiver assinada corretamente.
+Depois de cadastrar os quatro segredos, abra **Actions → Build and publish AprovaTrilha Android release → Run workflow** e execute na branch `main`. O processo valida se a chave e o alias correspondem, compila o APK/AAB de versão e só publica a versão quando ela estiver assinada corretamente.
 
 Enquanto a chave não estiver configurada, o GitHub Actions fará apenas uma compilação de verificação e não publicará APK de atualização. Os arquivos de verificação não devem ser instalados nem distribuídos.
 
 ## Observação sobre a versão já instalada
 
-As versões antigas distribuídas pelo fluxo de compilação de depuração foram assinadas com uma chave temporária do ambiente de compilação. A nova chave permanente não corresponde a essa assinatura. Por isso, o Android pode exigir uma instalação inicial limpa ao migrar para a primeira versão assinada permanentemente. Antes dessa migração, confirme que seus dados estão sincronizados na sua conta EditalRadar; informações mantidas somente no aparelho podem ser perdidas ao desinstalar. Depois dessa primeira instalação permanente, as próximas atualizações poderão ser instaladas sobre a versão existente sem desinstalar o aplicativo.
+As versões antigas distribuídas pelo fluxo de compilação de depuração foram assinadas com uma chave temporária do ambiente de compilação. A nova chave permanente não corresponde a essa assinatura. Por isso, o Android pode exigir uma instalação inicial limpa ao migrar para a primeira versão assinada permanentemente. Antes dessa migração, confirme que seus dados estão sincronizados na sua conta AprovaTrilha; informações mantidas somente no aparelho podem ser perdidas ao desinstalar. Depois dessa primeira instalação permanente, as próximas atualizações poderão ser instaladas sobre a versão existente sem desinstalar o aplicativo.

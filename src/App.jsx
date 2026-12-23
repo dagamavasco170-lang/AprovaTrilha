@@ -756,7 +756,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
         : "Os avisos não foram ativados. Você pode continuar acompanhando as novidades por aqui.");
       if (enabled) {
         sendNativeMessage("show_notification", {
-          title: "EditalRadar",
+          title: "AprovaTrilha",
           message: "Notificações ativadas. Avisaremos quando o app detectar novidades.",
           tag: "editalradar-notifications-enabled"
         });
@@ -1392,7 +1392,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "editalradar-favoritos-" + new Date().toISOString().slice(0, 10) + ".csv";
+    link.download = "aprovatrilha-favoritos-" + new Date().toISOString().slice(0, 10) + ".csv";
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -1688,7 +1688,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
         ? "Avisos ativados! Você receberá novidades neste dispositivo."
         : "Os avisos não foram ativados. Você continuará vendo as novidades por aqui.");
       if (enabled) {
-        new window.Notification("EditalRadar", {
+        new window.Notification("AprovaTrilha", {
           body: "Notificações ativadas. Avisaremos quando houver novidades no catálogo."
         });
       }
@@ -1704,7 +1704,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
     }
     setPushTestBusy(true);
     setNotificationMessage(background
-      ? "Teste programado para daqui a 15 segundos. Saia do EditalRadar e bloqueie a tela agora."
+      ? "Teste programado para daqui a 15 segundos. Saia do AprovaTrilha e bloqueie a tela agora."
       : "");
     try {
       const { data, error } = await authClient.functions.invoke("push-notifications", {
@@ -1808,7 +1808,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
       atoOficial: "",
       sourceUrl: item.candidate_url || item.source_url,
       observacao: [
-        "Oportunidade detectada automaticamente pelo monitor de fontes do EditalRadar.",
+        "Oportunidade detectada automaticamente pelo monitor de fontes do AprovaTrilha.",
         "Página monitorada: " + item.source_url,
         "Contexto: " + (item.context || "Não informado"),
         "Revise a publicação oficial e preencha os dados antes de salvar."
@@ -1921,7 +1921,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
       setAdminMessage(successMessage);
       setAdminMessageType("success");
       if (typeof authClient.functions?.invoke === "function") {
-        const pushTitle = editing ? "Concurso atualizado no EditalRadar" : "Novo concurso no EditalRadar";
+        const pushTitle = editing ? "Concurso atualizado no AprovaTrilha" : "Novo concurso no AprovaTrilha";
         const pushBody = (data.orgao + ": " + data.cargo + (data.estado ? " — " + data.estado : "")).slice(0, 350);
         void authClient.functions.invoke("push-notifications", {
           body: { action: "broadcast", title: pushTitle, body: pushBody, url: "/" }
@@ -2035,7 +2035,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
             <button className="detail-back" type="button" onClick={closeContestDetails}>← Voltar para {detailOrigin === "favoritos" ? "meus favoritos" : "concursos"}</button>
             <section className="detail-hero">
               <div className="detail-hero-copy">
-                <div className="eyebrow light">FICHA DA OPORTUNIDADE · {selected.sigla || "EDITALRADAR"}</div>
+                <div className="eyebrow light">FICHA DA OPORTUNIDADE · {selected.sigla || "APROVATRILHA"}</div>
                 <span className={"status detail-status " + getStatusTone(selected.status) + (isPreliminary(selected) ? " preliminary" : "")}><i />{selected.status || "Situação não informada"}</span>
                 <h1 id="detail-page-title" tabIndex="-1">{selected.cargo}</h1>
                 <p>{selected.orgao}{selected.vinculo ? " · " + selected.vinculo : ""}</p>
@@ -2546,7 +2546,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
                   </div>
                   <div className="dashboard-focus">
                     <div className="eyebrow">SEU PRÓXIMO PASSO</div>
-                    <h3>{authUser ? "Mantenha seu plano em dia" : "Prepare o EditalRadar para seu perfil"}</h3>
+                    <h3>{authUser ? "Mantenha seu plano em dia" : "Prepare o AprovaTrilha para seu perfil"}</h3>
                     <p>{authUser
                       ? "Revise suas preferências para receber recomendações mais alinhadas à sua área, escolaridade e localização."
                       : "Entre na sua conta e informe sua área de interesse, escolaridade e localização para receber recomendações personalizadas."}</p>
@@ -2569,10 +2569,10 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
               </div>
             )}
             {page === "avisos" && noticeTab === "notificacoes" && (
-            <section className="notification-panel" aria-label="Notificações do EditalRadar">
+            <section className="notification-panel" aria-label="Notificações do AprovaTrilha">
               <div className="notification-heading">
                 <div>
-                  <div className="eyebrow">AVISOS DO EDITALRADAR</div>
+                  <div className="eyebrow">AVISOS DO APROVATRILHA</div>
                   <h2>Notificações {unreadNotificationCount > 0 && <span className="notification-count">{unreadNotificationCount}</span>}</h2>
                   <p>Novos concursos, retificações oficiais e atualizações dos seus favoritos.</p>
                   {authUser && !notificationCloudSyncAvailable && <p className="notification-sync-hint">Seu histórico de avisos pode não aparecer em outros dispositivos ainda.</p>}
@@ -2838,7 +2838,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
             )}
           </section>
         )}
-        <footer>© 2026 EditalRadar · Software proprietário. Todos os direitos reservados.</footer>
+        <footer>© 2026 AprovaTrilha · Software proprietário. Todos os direitos reservados.</footer>
       </main>
 
       {adminDraft && isAdmin && <div className="modal-backdrop" onClick={() => !adminBusy && setAdminDraft(null)}>
@@ -2869,13 +2869,13 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
       {showInstallHelp && <div className="modal-backdrop" onClick={() => setShowInstallHelp(false)}>
         <section className="modal auth-modal install-modal" role="dialog" aria-modal="true" tabIndex="-1" aria-labelledby="install-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={() => setShowInstallHelp(false)} aria-label="Fechar instruções de instalação">×</button>
-          <div className="eyebrow">EDITALRADAR NO SEU DISPOSITIVO</div>
-          <h2 id="install-title">Instale o EditalRadar</h2>
+          <div className="eyebrow">APROVATRILHA NO SEU DISPOSITIVO</div>
+          <h2 id="install-title">Instale o AprovaTrilha</h2>
           <p className="muted">Adicione o aplicativo à tela inicial para abrir em uma janela própria e acessar o catálogo já carregado mesmo quando estiver sem conexão.</p>
           <div className="install-steps">
             <div><strong>Android</strong><p>No Chrome, abra o menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.</p></div>
             <div><strong>iPhone ou iPad</strong><p>No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p></div>
-            <div><strong>Computador</strong><p>No Chrome ou Edge, use o ícone de instalação na barra de endereço ou procure “Instalar EditalRadar” no menu.</p></div>
+            <div><strong>Computador</strong><p>No Chrome ou Edge, use o ícone de instalação na barra de endereço ou procure “Instalar AprovaTrilha” no menu.</p></div>
           </div>
           <button className="primary-btn full" type="button" onClick={() => setShowInstallHelp(false)}>Entendi</button>
         </section>
@@ -2883,7 +2883,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
       {showAuth && <div className="modal-backdrop" onClick={() => setShowAuth(false)}>
         <section className="modal auth-modal" role="dialog" aria-modal="true" tabIndex="-1" aria-labelledby="auth-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={() => setShowAuth(false)} aria-label="Fechar cadastro e login">×</button>
-          <div className="eyebrow">SUA CONTA EDITALRADAR</div>
+          <div className="eyebrow">SUA CONTA APROVATRILHA</div>
           <h2 id="auth-title">{authMode === "signup" ? "Criar sua conta" : authMode === "recovery" ? "Recuperar senha" : authMode === "reset" ? "Criar nova senha" : "Entrar na sua conta"}</h2>
           {authConfigured ? (
             <form className="auth-form" onSubmit={handleAuthSubmit}>
@@ -2916,7 +2916,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
       {showProfile && <div className="modal-backdrop" onClick={() => setShowProfile(false)}>
         <section className="modal auth-modal profile-modal" role="dialog" aria-modal="true" tabIndex="-1" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" onClick={() => setShowProfile(false)} aria-label="Fechar edição de perfil">×</button>
-          <div className="eyebrow">SUA CONTA EDITALRADAR</div>
+          <div className="eyebrow">SUA CONTA APROVATRILHA</div>
           <h2 id="profile-title">Editar perfil</h2>
           <p className="muted">Personalize seu perfil para acompanhar oportunidades mais relevantes. As informações ficam salvas na sua conta.</p>
           <form className="auth-form profile-form" onSubmit={handleProfileSubmit}>

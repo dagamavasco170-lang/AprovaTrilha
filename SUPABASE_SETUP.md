@@ -1,4 +1,4 @@
-# Ativar cadastro e login do EditalRadar
+# Ativar cadastro e login do AprovaTrilha
 
 O site é publicado como frontend estático no GitHub Pages. A autenticação e a
 sincronização entre aparelhos usam Supabase Auth + PostgreSQL.
@@ -27,7 +27,7 @@ sincronização entre aparelhos usam Supabase Auth + PostgreSQL.
 ## 3. Configurar autenticação por e-mail
 
 1. No Supabase, abra Authentication → URL Configuration.
-2. Configure Site URL como `https://dagamavasco170-lang.github.io/editalradar/`.
+2. Configure Site URL como `https://dagamavasco170-lang.github.io/AprovaTrilha/`.
 3. Adicione esse mesmo endereço à lista de Redirect URLs.
 4. Em Authentication → Sign In / Providers, habilite Email.
 5. Mantenha confirmação de e-mail habilitada para que o usuário confirme o
@@ -43,7 +43,7 @@ Variables e crie estas **Actions variables**:
 
 Esses dois valores são destinados ao cliente web. Não crie nem use `service_role` como variável `VITE_`.
 
-Depois de salvar, execute Actions → Test, build and deploy EditalRadar → Run
+Depois de salvar, execute Actions → Test, build and deploy AprovaTrilha → Run
 workflow, ou faça um novo commit em `main`.
 
 ## 5. Comportamento
@@ -73,7 +73,7 @@ O aplicativo envia pedidos por `resetPasswordForEmail` com retorno para o
 endereço público do GitHub Pages. Quando o link é aberto, o cliente detecta o
 evento `PASSWORD_RECOVERY` e mostra o formulário para criar uma nova senha.
 
-No Supabase, confirme que `https://dagamavasco170-lang.github.io/editalradar/`
+No Supabase, confirme que `https://dagamavasco170-lang.github.io/AprovaTrilha/`
 está em Authentication → URL Configuration → Redirect URLs. Para entrega
 confiável, configure um provedor SMTP próprio em Authentication → SMTP Settings;
 o serviço de e-mail padrão pode ter limites de envio.
@@ -101,7 +101,7 @@ o provedor no Supabase e crie as credenciais no Google Cloud:
 7. No Supabase, abra Authentication → Sign In / Providers → Google, habilite o
    provedor e cole o Client ID e Client Secret. Salve.
 8. Em Authentication → URL Configuration, mantenha
-   `https://dagamavasco170-lang.github.io/editalradar/` na lista de Redirect
+   `https://dagamavasco170-lang.github.io/AprovaTrilha/` na lista de Redirect
    URLs.
 
 O Client Secret do Google deve ficar **somente** no painel do Supabase. Não o
@@ -118,7 +118,7 @@ Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
    `supabase/migrations/20261130003036_admin_catalog.sql`.
 2. Siga [ADMIN_SETUP.md](./ADMIN_SETUP.md) para promover sua conta Google a
    administradora.
-3. Saia e entre novamente no EditalRadar para atualizar as permissões do token.
+3. Saia e entre novamente no AprovaTrilha para atualizar as permissões do token.
 4. A opção **Administração** aparecerá no menu lateral. As alterações serão
    publicadas para todos.
 
@@ -133,7 +133,7 @@ Para usar um endereço gratuito mais curto, consulte o guia
 com o GitHub Pages; mantenha no Supabase os dois endereços em Redirect URLs
 enquanto ambos forem usados.
 
-## 10. Fila automática de revisão do EditalRadar
+## 10. Fila automática de revisão do AprovaTrilha
 
 Depois de ativar o painel administrativo:
 

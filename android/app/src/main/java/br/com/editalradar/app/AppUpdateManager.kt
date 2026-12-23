@@ -25,12 +25,36 @@ internal data class AppUpdateRelease(
     val checksumUrl: String
 )
 
+internal const val APROVATRILHA_RELEASE_ASSET_PREFIX =
+    "https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"
+internal const val LEGACY_EDITALRADAR_RELEASE_ASSET_PREFIX =
+    "https://github.com/dagamavasco170-lang/editalradar/releases/download/"
+
+internal fun appUpdateApkAssetNames(versionName: String): List<String> {
+    val currentName = "AprovaTrilha-Android-v$versionName.apk"
+    return if (versionName == "1.3.1801") {
+        listOf(currentName, "EditalRadar-Android-v$versionName.apk")
+    } else {
+        listOf(currentName)
+    }
+}
+
+internal fun isSupportedAppUpdateAssetUrl(value: String): Boolean {
+    val hasAllowedPrefix = value.startsWith(APROVATRILHA_RELEASE_ASSET_PREFIX) ||
+        value.startsWith(LEGACY_EDITALRADAR_RELEASE_ASSET_PREFIX)
+    return hasAllowedPrefix && runCatching {
+        val parsed = URL(value)
+        parsed.protocol == "https" &&
+            parsed.host.equals("github.com", ignoreCase = true) &&
+            parsed.userInfo == null &&
+            (parsed.port == -1 || parsed.port == 443)
+    }.getOrDefault(false)
+}
+
 internal class AppUpdateManager(context: Context) {
     companion object {
         private const val API_URL =
-            "https://api.github.com/repos/dagamavasco170-lang/editalradar/releases/latest"
-        private const val RELEASE_ASSET_PREFIX =
-            "https://github.com/dagamavasco170-lang/editalradar/releases/download/"
+            "https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases/latest"
         private const val MAX_APK_BYTES = 80L * 1024L * 1024L
         private const val MAX_RELEASE_METADATA_BYTES = 512L * 1024L
         private const val MAX_CHECKSUM_BYTES = 32L * 1024L
@@ -110,7 +134,7 @@ internal class AppUpdateManager(context: Context) {
             instanceFollowRedirects = false
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            setRequestProperty("User-Agent", "EditalRadar-Android-Updater")
+            setRequestProperty("User-Agent", "AprovaTrilha-Android-Updater")
         }
 
         val payload = try {
@@ -139,7 +163,8 @@ internal class AppUpdateManager(context: Context) {
 
         if (versionCode <= installedVersionCode()) return null
 
-        val apkName = "EditalRadar-Android-v$versionName.apk"
+        val apkAssetNames = appUpdateApkAssetNames(versionName)
+        var selectedApkName: String? = null
         val assets = releaseJson.optJSONArray("assets") ?: return null
         var apkUrl: String? = null
         var apkSizeBytes = -1L
@@ -150,24 +175,36 @@ internal class AppUpdateManager(context: Context) {
 
         for (index in 0 until assets.length()) {
             val asset = assets.optJSONObject(index) ?: continue
-            when (asset.optString("name")) {
-                apkName -> {
+            val assetName = asset.optString("name")
+            if (assetName in apkAssetNames) {
+                val selectedIndex = selectedApkName?.let(apkAssetNames::indexOf) ?: Int.MAX_VALUE
+                val candidateIndex = apkAssetNames.indexOf(assetName)
+                if (candidateIndex < selectedIndex) {
+                    selectedApkName = assetName
                     apkUrl = asset.optString("browser_download_url")
                     apkSizeBytes = asset.optLong("size", -1L)
                     apkAssetUploaded = asset.optString("state") == "uploaded"
                 }
-                "SHA256SUMS.txt" -> {
-                    checksumUrl = asset.optString("browser_download_url")
-                    checksumSizeBytes = asset.optLong("size", -1L)
-                    checksumAssetUploaded = asset.optString("state") == "uploaded"
-                }
+            }
+            if (assetName == "SHA256SUMS.txt") {
+                checksumUrl = asset.optString("browser_download_url")
+                checksumSizeBytes = asset.optLong("size", -1L)
+                checksumAssetUploaded = asset.optString("state") == "uploaded"
             }
         }
 
+        val apkName = selectedApkName ?: return null
         if (!apkAssetUploaded || apkSizeBytes !in 1L..MAX_APK_BYTES) return null
         if (!checksumAssetUploaded || checksumSizeBytes !in 1L..MAX_CHECKSUM_BYTES) return null
 
-        val expectedPrefix = "$RELEASE_ASSET_PREFIX$tag/"
+        val expectedPrefixes = listOf(
+            APROVATRILHA_RELEASE_ASSET_PREFIX,
+            LEGACY_EDITALRADAR_RELEASE_ASSET_PREFIX
+        ).map { "$it$tag/" }
+        val expectedPrefix = expectedPrefixes.firstOrNull { prefix ->
+            apkUrl?.startsWith(prefix) == true &&
+                checksumUrl?.startsWith(prefix) == true
+        } ?: return null
         val verifiedApkUrl = apkUrl?.takeIf {
             it == expectedPrefix + apkName && isOfficialReleaseAssetUrl(it)
         } ?: return null
@@ -319,7 +356,7 @@ internal class AppUpdateManager(context: Context) {
                 readTimeout = 30_000
                 instanceFollowRedirects = false
                 setRequestProperty("Accept", "application/octet-stream")
-                setRequestProperty("User-Agent", "EditalRadar-Android-Updater")
+                setRequestProperty("User-Agent", "AprovaTrilha-Android-Updater")
             }
 
             val responseCode = connection.responseCode
@@ -373,14 +410,7 @@ internal class AppUpdateManager(context: Context) {
     }
 
     private fun isOfficialReleaseAssetUrl(value: String): Boolean {
-        return value.startsWith(RELEASE_ASSET_PREFIX) &&
-            runCatching {
-                val parsed = URL(value)
-                parsed.protocol == "https" &&
-                    parsed.host.equals("github.com", ignoreCase = true) &&
-                    parsed.userInfo == null &&
-                    (parsed.port == -1 || parsed.port == 443)
-            }.getOrDefault(false)
+        return isSupportedAppUpdateAssetUrl(value)
     }
 
     @Suppress("DEPRECATION")
@@ -394,7 +424,7 @@ internal class AppUpdateManager(context: Context) {
     }
 
     /**
-     * Verifies that the downloaded archive is the expected EditalRadar package and
+     * Verifies that the downloaded archive is the expected AprovaTrilha package and
      * is a genuine upgrade. The Android PackageInstaller remains the authority for
      * signing-certificate compatibility when the installation is committed.
      *

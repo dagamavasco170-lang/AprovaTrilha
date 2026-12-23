@@ -1,4 +1,4 @@
-# Roadmap de estabilização do EditalRadar
+# Roadmap de estabilização do AprovaTrilha
 
 > **Baseline:** 21/12/2026 · **Branch-base:** `main` · **Commit:** `7cbe7dac03acc40f0f4e7a10cea26e42f8209eba`
 >
@@ -180,7 +180,7 @@ Os números acima não são garantias atuais; devem ser reconsultados antes de q
 - [ ] Testar plano: criar, editar, concluir, recarregar, trocar conta e restaurar.
 - [ ] Testar questões: responder, corrigir, persistir tentativa e abrir Tutor.
 - [ ] Testar notificações: permissões, histórico, leitura, limpeza e sincronização.
-- [ ] Garantir deep link e refresh no GitHub Pages com base `/editalradar/`.
+- [ ] Garantir deep link e refresh no GitHub Pages com base `/AprovaTrilha/`.
 - [ ] Garantir estados de carregamento, vazio, sucesso, erro e retry em telas que consomem API.
 - [ ] Não apresentar lista vazia como resultado válido quando a consulta falhar.
 

@@ -1,13 +1,15 @@
-# Vercel como hospedagem alternativa do EditalRadar
+# Vercel como hospedagem alternativa do AprovaTrilha
 
-O repositório continua sendo o GitHub (`dagamavasco170-lang/editalradar`). **A produção principal definida pelo workflow atual é o GitHub Pages**: `.github/workflows/build.yml` compila, publica e testa `https://dagamavasco170-lang.github.io/editalradar/`. A Vercel é uma hospedagem secundária opcional. A configuração do projeto desabilita deploys Git automáticos somente para a branch `main`; previews de Pull Requests continuam disponíveis. A produção Vercel passa a ser atualizada somente pelo fluxo manual descrito abaixo. O GitHub Pages permanece independente: um push na `main` só o publica depois dos testes e de um preflight do Supabase sem migrations pendentes.
+O repositório continua sendo o GitHub (`dagamavasco170-lang/AprovaTrilha`). **A produção principal definida pelo workflow atual é o GitHub Pages**: `.github/workflows/build.yml` compila, publica e testa `https://dagamavasco170-lang.github.io/AprovaTrilha/`.
+
+**Atenção à mudança de endereço:** o nome do repositório passou a `AprovaTrilha`, então a URL do GitHub Pages passou a usar `/AprovaTrilha/`. O GitHub redireciona a URL do repositório, mas não redireciona automaticamente URLs de sites de projeto do Pages; atualize links externos e os endereços permitidos no Supabase. Um domínio próprio evita que uma futura renomeação altere novamente o endereço público. A Vercel é uma hospedagem secundária opcional. A configuração do projeto desabilita deploys Git automáticos somente para a branch `main`; previews de Pull Requests continuam disponíveis. A produção Vercel passa a ser atualizada somente pelo fluxo manual descrito abaixo. O GitHub Pages permanece independente: um push na `main` só o publica depois dos testes e de um preflight do Supabase sem migrations pendentes.
 
 Não altere o `Site URL` do Supabase nem os retornos OAuth para a Vercel enquanto o GitHub Pages continuar sendo o endereço canônico. Para migrar a produção para a Vercel, faça uma mudança coordenada e valide autenticação, links de retorno, Service Worker e versão publicada antes de trocar o endereço principal.
 
 ## 1. Importar o repositório
 
 1. Entre em https://vercel.com/signup e crie/acesse uma conta.
-2. Escolha continuar com GitHub e autorize a Vercel a acessar o repositório `dagamavasco170-lang/editalradar`.
+2. Escolha continuar com GitHub e autorize a Vercel a acessar o repositório `dagamavasco170-lang/AprovaTrilha`.
 3. No painel, clique em **Add New → Project** (ou **New Project**).
 4. Encontre `editalradar` na lista e clique em **Import**.
 5. Configure:
@@ -47,11 +49,11 @@ O Client Secret continua apenas no Supabase, nunca na Vercel como variável púb
 
 ## 4. Como ficam os endereços
 
-- GitHub Pages: endereço canônico de produção, com o caminho `/editalradar/`.
+- GitHub Pages: endereço canônico de produção, com o caminho `/AprovaTrilha/`.
 - Vercel: endereço secundário opcional, na raiz do domínio.
 - GitHub: continua sendo o repositório e o histórico de código.
 
-O projeto detecta o ambiente de build: mantém `/editalradar/` no GitHub Pages e usa `/` na Vercel. O arquivo `vercel.json` encaminha rotas do aplicativo para o React.
+O projeto detecta o ambiente de build: mantém `/AprovaTrilha/` no GitHub Pages e usa `/` na Vercel. O arquivo `vercel.json` encaminha rotas do aplicativo para o React.
 
 ## 5. Publicação manual e protegida na Vercel
 
@@ -63,7 +65,7 @@ No GitHub, abra **Settings → Environments** e crie o ambiente `vercel-producti
 
 ### Configurar as credenciais
 
-Cadastre `VERCEL_TOKEN` como secret do ambiente `vercel-production`. Use um token com acesso ao projeto EditalRadar.
+Cadastre `VERCEL_TOKEN` como secret do ambiente `vercel-production`. Use um token com acesso ao projeto AprovaTrilha.
 
 Cadastre também `VERCEL_ORG_ID` como variável do ambiente com o valor `team_9ASbHCL5Ry0pA0MsCySdjRWI`, e `VERCEL_PROJECT_ID` com o valor `prj_zL9jS7T8Ohal0SMglycjbLAlpoMl`.
 

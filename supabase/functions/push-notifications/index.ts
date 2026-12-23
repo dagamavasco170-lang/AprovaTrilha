@@ -271,10 +271,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const title = isSelfTest
-    ? "Teste de notificações do EditalRadar"
+    ? "Teste de notificações do AprovaTrilha"
     : String(body.title || "").trim().slice(0, 90);
   const messageBody = isBackgroundTest
-    ? "Este aviso foi entregue com o EditalRadar em segundo plano."
+    ? "Este aviso foi entregue com o AprovaTrilha em segundo plano."
     : isSelfTest
       ? "Seu aparelho está recebendo avisos push."
       : String(body.body || "").trim().slice(0, 350);

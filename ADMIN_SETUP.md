@@ -1,4 +1,4 @@
-# Configurar o administrador do EditalRadar
+# Configurar o administrador do AprovaTrilha
 
 O painel usa o campo protegido `app_metadata.role` do Supabase. Não use `user_metadata`: o próprio usuário pode editar esse campo.
 
@@ -19,7 +19,7 @@ set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
 where lower(email) = lower('SEU_EMAIL_GOOGLE');
 ```
 
-Confirme que uma linha foi atualizada. Depois, saia e entre novamente no EditalRadar para receber um token atualizado.
+Confirme que uma linha foi atualizada. Depois, saia e entre novamente no AprovaTrilha para receber um token atualizado.
 
 ## 3. Revogar o acesso
 

@@ -1,6 +1,6 @@
-# EditalRadar Android
+# AprovaTrilha Android
 
-Aplicativo Android com interface do EditalRadar e recursos nativos em Kotlin.
+Aplicativo Android do AprovaTrilha, com interface e recursos nativos em Kotlin.
 
 ## O que esta versão oferece
 
@@ -22,6 +22,7 @@ Aplicativo Android com interface do EditalRadar e recursos nativos em Kotlin.
 - Indicador nativo de conexão; toque nele para tentar atualizar a página.
 - Canal de notificações Android. Quando o app detectar novos concursos ou mudanças em favoritos durante uma sincronização, poderá exibir avisos do sistema.
 - Retorno OAuth via esquema `editalradar://auth-callback`, mantendo a verificação PKCE no WebView.
+- A marca exibida é AprovaTrilha. O `applicationId` `br.com.editalradar.app` e o esquema OAuth legado são preservados para manter as atualizações e o login das instalações existentes.
 
 ## Configuração obrigatória para login com Google no Android
 
@@ -58,7 +59,7 @@ Os avisos locais existentes continuam funcionando quando o aplicativo está aber
 
 ## Pacotes publicados
 
-- **Versão estável publicada: 1.3.1801 (versionCode 1004801), release `android-v1.3.1801`.** A versão foi publicada com APK e AAB assinados pela chave permanente do EditalRadar. O Gradle mantém `versionName` e `versionCode`-base; o workflow de release acrescenta um identificador crescente por execução para gerar a versão distribuída. A tela inicial nativa Compose está incluída; catálogo, estudos e demais rotas ainda usam a WebView de compatibilidade. A substituição será gradual e não deve ser anunciada como concluída até haver paridade funcional.
+- **Versão estável publicada: 1.3.1801 (versionCode 1004801), release `android-v1.3.1801`.** A versão foi publicada com APK e AAB assinados pela chave permanente já utilizada pelo aplicativo. O Gradle mantém `versionName` e `versionCode`-base; o workflow de release acrescenta um identificador crescente por execução para gerar a versão distribuída. A tela inicial nativa Compose está incluída; catálogo, estudos e demais rotas ainda usam a WebView de compatibilidade. A substituição será gradual e não deve ser anunciada como concluída até haver paridade funcional.
 - O APK é o pacote para instalação direta. O AAB fica disponível para uma eventual distribuição pela Play Store; a publicação na loja não é automática.
 - Builds debug são usados somente para verificação de CI quando a assinatura de produção não está disponível e não substituem a versão estável.
 
@@ -67,7 +68,7 @@ Os avisos locais existentes continuam funcionando quando o aplicativo está aber
 - O atualizador consulta somente a release estável oficial do GitHub e limita o tamanho da resposta de metadados.
 - O APK precisa corresponder ao identificador do aplicativo, à versão e ao tamanho publicados pela release; o download também é conferido pelo SHA-256 de `SHA256SUMS.txt`.
 - A instalação definitiva é entregue ao `PackageInstaller` do Android, que valida a compatibilidade da assinatura com o aplicativo instalado.
-- Antes de publicar uma versão, o CI verifica APK e AAB, confere o certificado permanente do EditalRadar e valida o identificador do pacote, `versionCode`, `versionName`, `minSdk` e `targetSdk` do APK.
+- Antes de publicar uma versão, o CI verifica APK e AAB, confere o certificado permanente de assinatura do aplicativo e valida o identificador do pacote, `versionCode`, `versionName`, `minSdk` e `targetSdk` do APK.
 - A chave privada de distribuição permanece nos secrets do GitHub Actions; o fingerprint público do certificado é fixado nos testes de publicação para impedir uma troca acidental da identidade de assinatura.
 
 ## Compatibilidade com Android 16

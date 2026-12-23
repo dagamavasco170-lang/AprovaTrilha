@@ -14,7 +14,7 @@ afterEach(() => {
   window.history.replaceState({}, "", window.location.pathname + window.location.search);
 });
 
-describe("EditalRadar", () => {
+describe("AprovaTrilha", () => {
   it("migra a preferência de modo escuro gravada pelas versões anteriores", () => {
     localStorage.clear();
     localStorage.setItem("er-theme", "dark");
@@ -81,7 +81,7 @@ describe("EditalRadar", () => {
     localStorage.clear();
     render(<App authClient={null} authConfigured={false} />);
     fireEvent.click(screen.getByRole("button", { name: /Ver notificações/ }));
-    const panel = within(screen.getByRole("region", { name: "Notificações do EditalRadar" }));
+    const panel = within(screen.getByRole("region", { name: "Notificações do AprovaTrilha" }));
     expect(panel.queryByText(/Firebase|Cloud Messaging|Supabase|SQL Editor|FCM|token|sincronização|cache/i)).not.toBeInTheDocument();
     expect(panel.queryByRole("button", { name: /Testar recebimento push|Testar em segundo plano/i })).not.toBeInTheDocument();
   });
@@ -136,7 +136,7 @@ describe("EditalRadar", () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /Ver notificações/ }));
-    expect(screen.getByRole("region", { name: "Notificações do EditalRadar" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Notificações do AprovaTrilha" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Notificação recente/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Não lidas \(1\)/ }));
@@ -277,12 +277,12 @@ describe("EditalRadar", () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: "Como instalar" }));
-    const dialog = screen.getByRole("dialog", { name: "Instale o EditalRadar" });
+    const dialog = screen.getByRole("dialog", { name: "Instale o AprovaTrilha" });
     expect(within(dialog).getByText("Android")).toBeInTheDocument();
     expect(within(dialog).getByText("iPhone ou iPad")).toBeInTheDocument();
     expect(within(dialog).getByText("Computador")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Entendi" }));
-    expect(screen.queryByRole("dialog", { name: "Instale o EditalRadar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Instale o AprovaTrilha" })).not.toBeInTheDocument();
   });
 
   it("informa quando o dispositivo fica sem conexão e quando reconecta", () => {
@@ -324,12 +324,12 @@ describe("EditalRadar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Ver notificações/ }));
     expect(screen.getByRole("heading", { name: "Avisos e recomendações" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Notificações do EditalRadar" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Notificações do AprovaTrilha" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox", { name: "Buscar concurso por cargo ou órgão" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Meus alertas/ }));
     expect(screen.getByRole("region", { name: "Alertas personalizados" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Notificações do EditalRadar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Notificações do AprovaTrilha" })).not.toBeInTheDocument();
   });
 
   it("divide a área de estudos em seções sem misturar questões e desempenho", async () => {
@@ -522,7 +522,7 @@ describe("EditalRadar", () => {
     trigger.focus();
     fireEvent.click(trigger);
 
-    const dialog = screen.getByRole("dialog", { name: "Instale o EditalRadar" });
+    const dialog = screen.getByRole("dialog", { name: "Instale o AprovaTrilha" });
     const confirmButton = within(dialog).getByRole("button", { name: "Entendi" });
     const closeButton = within(dialog).getByRole("button", { name: "Fechar instruções de instalação" });
     expect(document.activeElement).toBe(confirmButton);
@@ -533,7 +533,7 @@ describe("EditalRadar", () => {
     expect(document.activeElement).toBe(confirmButton);
 
     fireEvent.keyDown(confirmButton, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "Instale o EditalRadar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Instale o AprovaTrilha" })).not.toBeInTheDocument();
     expect(document.activeElement).toBe(trigger);
   });
 

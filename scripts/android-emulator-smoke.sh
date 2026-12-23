@@ -62,7 +62,7 @@ if [[ "$RELEASE_READY" == "true" ]]; then
   : "${APP_VERSION:?APP_VERSION é obrigatório para testar uma release assinada}"
   : "${VERSION_CODE:?VERSION_CODE é obrigatório para testar uma release assinada}"
 
-  CURRENT_APK="$GITHUB_WORKSPACE/release-assets/EditalRadar-Android-v${APP_VERSION}.apk"
+  CURRENT_APK="$GITHUB_WORKSPACE/release-assets/AprovaTrilha-Android-v${APP_VERSION}.apk"
   RELEASE_CHECKSUMS="$GITHUB_WORKSPACE/release-assets/SHA256SUMS.txt"
   test -s "$CURRENT_APK"
   test -s "$RELEASE_CHECKSUMS"
@@ -78,7 +78,7 @@ if [[ "$RELEASE_READY" == "true" ]]; then
     curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
       --header "Authorization: Bearer ${GH_TOKEN}" \
       --header "Accept: application/vnd.github+json" \
-      "https://api.github.com/repos/dagamavasco170-lang/editalradar/releases?per_page=50"
+      "https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases?per_page=50"
   )"
 
   RELEASES_FILE="$RUNNER_TEMP/android-releases.json"
@@ -132,7 +132,7 @@ checksums = next(
 if apk is None or checksums is None:
     raise SystemExit("A release anterior não possui APK e SHA256SUMS publicados.")
 
-expected_prefix = f"https://github.com/dagamavasco170-lang/editalradar/releases/download/{tag}/"
+expected_prefix = f"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/{tag}/"
 apk_url = apk.get("browser_download_url", "")
 checksums_url = checksums.get("browser_download_url", "")
 if not apk_url.startswith(expected_prefix) or not checksums_url.startswith(expected_prefix):
@@ -183,7 +183,7 @@ PY
     exit 1
   fi
 
-  echo "Atualizando por cima da versão instalada para EditalRadar $APP_VERSION."
+  echo "Atualizando por cima da versão instalada para AprovaTrilha $APP_VERSION."
   # O Package Manager do Android valida a compatibilidade da assinatura aqui.
   # Uma mudança acidental de certificado causa falha no adb install -r.
   adb install -r "$CURRENT_APK"
@@ -221,7 +221,7 @@ done
 
 if ! adb shell pidof "$APP_ID" >/dev/null 2>&1; then
   adb logcat -d -s AndroidRuntime:E
-  echo "O processo do EditalRadar não permaneceu ativo após a inicialização."
+  echo "O processo do AprovaTrilha não permaneceu ativo após a inicialização."
   exit 1
 fi
 
@@ -293,7 +293,7 @@ PY
   sleep 3
 
   # O Android reinicia o launcher sob demanda. Reabrir a Activity garante que
-  # a checagem seguinte observe o EditalRadar, não a tela inicial do sistema.
+  # a checagem seguinte observe o AprovaTrilha, não a tela inicial do sistema.
   adb shell am start -W -n "$APP_ID/.MainActivity" >/dev/null
   sleep 3
   return 0
@@ -304,7 +304,7 @@ NATIVE_UI_READY=false
 for attempt in $(seq 1 20); do
   if capture_window_xml; then
     if printf '%s' "$WINDOW_XML" | grep -Fq "androidx.compose.ui.platform.ComposeView" &&
-      printf '%s' "$WINDOW_XML" | grep -Fq "EditalRadar"; then
+      printf '%s' "$WINDOW_XML" | grep -Fq "AprovaTrilha"; then
       NATIVE_UI_READY=true
       break
     fi
@@ -401,13 +401,13 @@ verify_app_process_health() {
 
   app_pid="$(adb shell pidof "$APP_ID" | tr -d '\r' | awk '{print $1}')"
   if [[ -z "$app_pid" ]]; then
-    echo "O processo do EditalRadar encerrou antes da verificação final."
+    echo "O processo do AprovaTrilha encerrou antes da verificação final."
     return 1
   fi
 
   app_fatal_log="$(adb logcat -d --pid="$app_pid" -s AndroidRuntime:E 2>/dev/null || true)"
   if grep -Fq "FATAL EXCEPTION" <<<"$app_fatal_log"; then
-    echo "Foi detectada uma exceção fatal no processo do EditalRadar (PID $app_pid)."
+    echo "Foi detectada uma exceção fatal no processo do AprovaTrilha (PID $app_pid)."
     printf '%s\n' "$app_fatal_log"
     return 1
   fi

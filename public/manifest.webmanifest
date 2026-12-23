@@ -1,7 +1,7 @@
 {
-  "name": "EditalRadar — Concursos públicos",
-  "short_name": "EditalRadar",
-  "description": "Encontre concursos públicos e organize sua preparação.",
+  "name": "AprovaTrilha — Concursos, questões e estudos",
+  "short_name": "AprovaTrilha",
+  "description": "Sua preparação, do edital à aprovação. Encontre concursos, resolva questões e acompanhe sua evolução.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
