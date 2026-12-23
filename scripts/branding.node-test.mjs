@@ -179,7 +179,7 @@ test("documentação usa a marca nova e mantém o nome do APK histórico", () =>
   assert.ok(rootReadme.startsWith("# AprovaTrilha"));
   assertIncludes(rootReadme, "dagamavasco170-lang/AprovaTrilha");
   assertIncludes(rootReadme, "EditalRadar-Android-v1.3.1801.apk");
-  assert.ok(androidReadme.startsWith("# AprovaTrilha para Android"));
+  assert.ok(androidReadme.startsWith("# AprovaTrilha Android"));
   assertIncludes(androidReadme, "br.com.editalradar.app");
   assert.ok(
     license.startsWith(
