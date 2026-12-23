@@ -1,0 +1,31 @@
+name: Temporary push function Prettier output
+
+on:
+  push:
+    branches:
+      - tmp/prettier-push-format
+    paths:
+      - .github/workflows/prettier-push-format.yml
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Apply official Prettier
+        run: npx --yes prettier@3.5.3 --write supabase/functions/push-notifications/index.ts
+      - name: Emit exact formatted content
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'PUSH_BEGIN:supabase/functions/push-notifications/index.ts\n'
+          base64 -w0 supabase/functions/push-notifications/index.ts
+          printf '\nPUSH_END:supabase/functions/push-notifications/index.ts\n'
