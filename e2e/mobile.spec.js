@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Experiência móvel do EditalRadar", () => {
+test.describe("Experiência móvel do Cerne Concursos", () => {
   test.use({
     viewport: { width: 360, height: 800 },
     isMobile: true,
@@ -143,7 +143,7 @@ test.describe("Experiência móvel do EditalRadar", () => {
     expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
 
     await notificationButton.tap();
-    await expect(page.getByRole("region", { name: "Notificações do EditalRadar" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Notificações do Cerne Concursos" })).toBeVisible();
   });
 
   test("mantém o catálogo disponível após a conexão cair, usando o cache do app", async ({ page, context }) => {
