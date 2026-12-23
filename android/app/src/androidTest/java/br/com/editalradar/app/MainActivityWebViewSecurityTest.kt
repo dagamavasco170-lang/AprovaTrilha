@@ -183,7 +183,7 @@ class MainActivityWebViewSecurityTest {
                         String::class.java,
                     )
                 openPushDestination.isAccessible = true
-                openPushDestination.invoke(activity, "/editalradar/#concursos")
+                openPushDestination.invoke(activity, "/AprovaTrilha/#concursos")
 
                 assertEquals(android.view.View.GONE, dashboard.visibility)
                 assertEquals(android.view.View.GONE, catalog.visibility)
@@ -235,10 +235,10 @@ class MainActivityWebViewSecurityTest {
                     resolver.invoke(activity, "/concursos"),
                 )
                 assertEquals(
-                    "https://dagamavasco170-lang.github.io/editalradar/#concursos",
+                    "https://dagamavasco170-lang.github.io/AprovaTrilha/#concursos",
                     resolver.invoke(
                         activity,
-                        "https://dagamavasco170-lang.github.io/editalradar/#concursos",
+                        "https://dagamavasco170-lang.github.io/AprovaTrilha/#concursos",
                     ),
                 )
             }

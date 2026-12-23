@@ -16,6 +16,8 @@ const [
   pwaIcon,
   vite,
   buildWorkflow,
+  failureAlertWorkflow,
+  ciFailureReportWorkflow,
   androidWorkflow,
   androidApkWorkflow,
   androidManifest,
@@ -39,6 +41,8 @@ const [
   read("public/pwa-icon.svg"),
   read("vite.config.js"),
   read(".github/workflows/build.yml"),
+  read(".github/workflows/automation-failure-alert.yml"),
+  read(".github/workflows/ci-failure-report.yml"),
   read(".github/workflows/android-release.yml"),
   read(".github/workflows/android-apk.yml"),
   read("android/app/src/main/AndroidManifest.xml"),
@@ -149,6 +153,12 @@ test("próximas releases e notificações usam AprovaTrilha", () => {
     "AprovaTrilha-Android-v${APP_VERSION}.apk",
   );
   assertIncludes(androidWorkflow, "AprovaTrilha Android v");
+  assertIncludes(failureAlertWorkflow, "Test, build and deploy AprovaTrilha");
+  assertIncludes(failureAlertWorkflow, "Build AprovaTrilha Android APK");
+  assertIncludes(
+    ciFailureReportWorkflow,
+    "Build and publish AprovaTrilha Android release",
+  );
   assertIncludes(androidApkWorkflow, "name: Build AprovaTrilha Android APK");
   assertIncludes(
     smokeScript,
