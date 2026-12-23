@@ -190,7 +190,7 @@ export default function VideoLessonsPanel({ userId }) {
     >
       <div className="video-lessons-heading">
         <div>
-          <div className="eyebrow">APRENDA SEM SAIR DO EDITALRADAR</div>
+          <div className="eyebrow">APRENDA SEM SAIR DO CERNE CONCURSOS</div>
           <h2>Videoaulas para o seu concurso</h2>
           <p>
             Escolha a disciplina, assista pelo player incorporado e volte direto
@@ -342,7 +342,7 @@ export default function VideoLessonsPanel({ userId }) {
                 >
                   {active
                     ? "Aula selecionada"
-                    : "Assistir dentro do EditalRadar"}
+                    : "Assistir dentro do Cerne Concursos"}
                 </button>
               </div>
             </article>
@@ -358,7 +358,7 @@ export default function VideoLessonsPanel({ userId }) {
       <p className="video-lessons-note">
         As aulas são conteúdos públicos de seus respectivos canais. Alguns
         criadores podem desativar a incorporação; nesses casos, o próprio
-        YouTube pode impedir a reprodução dentro do EditalRadar.
+        YouTube pode impedir a reprodução dentro do Cerne Concursos.
       </p>
     </section>
   );
