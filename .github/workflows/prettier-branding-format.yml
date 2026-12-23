@@ -1,0 +1,51 @@
+name: Temporary Prettier formatting output
+
+on:
+  push:
+    branches:
+      - tmp/prettier-branding-format
+    paths:
+      - .github/workflows/prettier-branding-format.yml
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Format the changed files with the repository Prettier version
+        run: |
+          npx --yes prettier@3.5.3 --write \
+            e2e/mobile.spec.js \
+            scripts/android-emulator-smoke.node-test.mjs \
+            scripts/branding.node-test.mjs \
+            src/App.test.jsx \
+            src/Auth.test.jsx \
+            supabase/functions/push-notifications/index.ts
+
+      - name: Emit formatted file contents for exact application
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            e2e/mobile.spec.js \
+            scripts/android-emulator-smoke.node-test.mjs \
+            scripts/branding.node-test.mjs \
+            src/App.test.jsx \
+            src/Auth.test.jsx \
+            supabase/functions/push-notifications/index.ts; do
+            printf 'PRETTIER_BEGIN:%s\n' "$file"
+            base64 -w0 "$file"
+            printf '\nPRETTIER_END:%s\n' "$file"
+          done
