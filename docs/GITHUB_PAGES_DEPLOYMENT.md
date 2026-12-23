@@ -19,6 +19,6 @@ The `Test, build and deploy EditalRadar` workflow validates pushes and pull requ
 
 To publish the site, run the workflow manually on `main` and enable `publish_github_pages`. The read-only Supabase migration preflight must pass and report no pending migrations. This publication option does not apply migrations or publish Edge Functions.
 
-The separate `release_production` input is reserved for explicitly applying pending production migrations. If migrations are pending, the Pages deployment remains blocked unless that migration release is separately authorized and completes successfully.
+The separate `release_production` input authorizes the existing protected production migration and Edge Function release flow. It does not publish GitHub Pages unless `publish_github_pages` is also enabled. If migrations are pending, the Pages deployment remains blocked unless that migration release is separately authorized and completes successfully.
 
 The post-deployment smoke test checks the same repository-scoped URL and runs the Playwright suite against the published site.
