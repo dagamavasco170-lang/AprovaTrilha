@@ -1,7 +1,7 @@
 {
-  "name": "EditalRadar — Concursos públicos",
-  "short_name": "EditalRadar",
-  "description": "Encontre concursos públicos e organize sua preparação.",
+  "name": "Cerne Concursos — Editais e questões",
+  "short_name": "Cerne",
+  "description": "Acompanhe editais, resolva questões e organize sua preparação para concursos.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
