@@ -50,7 +50,10 @@ function createOversizedStreamRequest(maxBytes: number) {
   } as RequestInit;
 
   return {
-    request: new Request("https://edge.test/functions/v1/request-body-test", init),
+    request: new Request(
+      "https://edge.test/functions/v1/request-body-test",
+      init,
+    ),
     wasCancelled: () => cancelled,
   };
 }
@@ -65,7 +68,9 @@ async function assertRejectedBeforeExternalCalls(
   let fetchCalls = 0;
   globalThis.fetch = async () => {
     fetchCalls += 1;
-    throw new Error("Oversized request must be rejected before network access.");
+    throw new Error(
+      "Oversized request must be rejected before network access.",
+    );
   };
 
   try {
@@ -78,7 +83,11 @@ async function assertRejectedBeforeExternalCalls(
       "Solicitação excede o limite permitido.",
       endpoint + " public error",
     );
-    assertEquals(fetchCalls, 0, endpoint + " must not authenticate or query");
+    assertEquals(
+      fetchCalls,
+      0,
+      endpoint + " must not authenticate or query",
+    );
     assert(
       streamed.wasCancelled(),
       endpoint + " must cancel the oversized request stream",
