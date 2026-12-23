@@ -350,7 +350,7 @@ Deno.test(
         if (request.method === "POST") {
           insertedCandidate = await request.json();
           return Response.json(
-            [{ id: "33333333-3333-4333-8333-333333333333" }],
+            { id: "33333333-3333-4333-8333-333333333333" },
             { status: 201 },
           );
         }
