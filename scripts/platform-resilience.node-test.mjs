@@ -480,7 +480,7 @@ test("gerenciador de atualizações cancela callbacks ao ser encerrado", () => {
     downloadStart,
   );
   const downloadBlock = appUpdate.slice(downloadStart, downloadEnd);
-  assert.ok(downloadBlock.includes("if (!closed.get()) mainHandler.post"));
+  assert.match(downloadBlock, /if \(!closed\.get\(\)\)\s*\{\s*mainHandler\.post/);
   assert.ok(downloadBlock.includes("if (!closed.get()) onComplete(result)"));
   assert.ok(
     downloadBlock.includes(
