@@ -65,7 +65,10 @@ test("Android mantém builds verificados em pushes e exige autorização manual 
     ? publishReleaseJob.slice(conditionStart, conditionEnd)
     : "";
 
-  assert.ok(publishReleaseCondition.length > 0, "publish-release must declare an explicit condition");
+  assert.ok(
+    publishReleaseCondition.length > 0,
+    "publish-release must declare an explicit condition",
+  );
   assertIncludes(publishReleaseCondition, [
     "github.event_name == 'workflow_dispatch'",
     "inputs.publish_release == true",
