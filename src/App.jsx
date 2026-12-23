@@ -2003,9 +2003,9 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
     <div className="app-shell" data-page={page} data-native-shell={isAndroidApp() ? "true" : undefined}>
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       <aside className="sidebar">
-        <a className="brand" href="#inicio" onClick={() => setPage("inicio")}>
-          <span className="brand-mark">C</span>
-          <span>Cerne<span className="brand-light">Concursos</span><small>EDITAIS · QUESTÕES · ESTUDOS</small></span>
+        <a className="brand" href="#inicio" aria-label="Cerne Concursos — início" onClick={() => setPage("inicio")}>
+          <span className="brand-mark" aria-hidden="true">C</span>
+          <span>Cerne <span className="brand-light">Concursos</span><small>EDITAIS · QUESTÕES · ESTUDOS</small></span>
         </a>
         <div className="side-label">MENU PRINCIPAL</div>
         <nav className="sidebar-nav" aria-label="Navegação principal" data-items={isAdmin ? "6" : "5"}>
