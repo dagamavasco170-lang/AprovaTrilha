@@ -306,7 +306,9 @@ Deno.test(
       requestOrder.push(
         url.hostname === "generativelanguage.googleapis.com"
           ? url.hostname
-          : url.pathname,
+          : url.pathname === "/rest/v1/radar_ai_tutor_candidates"
+            ? "candidate:" + request.method
+            : url.pathname,
       );
 
       if (url.pathname === "/auth/v1/user") {
@@ -422,7 +424,7 @@ Deno.test(
       path.includes("generativelanguage.googleapis.com")
     );
     const insertIndex = requestOrder.findIndex(
-      (path) => path === "/rest/v1/radar_ai_tutor_candidates",
+      (path) => path === "candidate:POST",
     );
     assert(
       modelIndex >= 0 && insertIndex > modelIndex,
