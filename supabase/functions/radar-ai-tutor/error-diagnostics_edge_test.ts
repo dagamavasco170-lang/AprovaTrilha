@@ -303,7 +303,11 @@ Deno.test(
       const request =
         input instanceof Request ? input : new Request(input, init);
       const url = new URL(request.url);
-      requestOrder.push(url.pathname);
+      requestOrder.push(
+        url.hostname === "generativelanguage.googleapis.com"
+          ? url.hostname
+          : url.pathname,
+      );
 
       if (url.pathname === "/auth/v1/user") {
         return Response.json({
