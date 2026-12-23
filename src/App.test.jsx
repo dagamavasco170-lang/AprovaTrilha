@@ -142,7 +142,7 @@ describe("Cerne Concursos", () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /Ver notificações/ }));
-    expect(screen.getByRole("region", { name: "Notificações do EditalRadar" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Notificações do Cerne Concursos" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Notificação recente/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Não lidas \(1\)/ }));
@@ -288,7 +288,7 @@ describe("Cerne Concursos", () => {
     expect(within(dialog).getByText("iPhone ou iPad")).toBeInTheDocument();
     expect(within(dialog).getByText("Computador")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Entendi" }));
-    expect(screen.queryByRole("dialog", { name: "Instale o EditalRadar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Instale o Cerne Concursos" })).not.toBeInTheDocument();
   });
 
   it("informa quando o dispositivo fica sem conexão e quando reconecta", () => {
@@ -330,12 +330,12 @@ describe("Cerne Concursos", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Ver notificações/ }));
     expect(screen.getByRole("heading", { name: "Avisos e recomendações" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Notificações do EditalRadar" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Notificações do Cerne Concursos" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox", { name: "Buscar concurso por cargo ou órgão" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Meus alertas/ }));
     expect(screen.getByRole("region", { name: "Alertas personalizados" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Notificações do EditalRadar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Notificações do Cerne Concursos" })).not.toBeInTheDocument();
   });
 
   it("divide a área de estudos em seções sem misturar questões e desempenho", async () => {
@@ -528,7 +528,7 @@ describe("Cerne Concursos", () => {
     trigger.focus();
     fireEvent.click(trigger);
 
-    const dialog = screen.getByRole("dialog", { name: "Instale o EditalRadar" });
+    const dialog = screen.getByRole("dialog", { name: "Instale o Cerne Concursos" });
     const confirmButton = within(dialog).getByRole("button", { name: "Entendi" });
     const closeButton = within(dialog).getByRole("button", { name: "Fechar instruções de instalação" });
     expect(document.activeElement).toBe(confirmButton);
@@ -539,7 +539,7 @@ describe("Cerne Concursos", () => {
     expect(document.activeElement).toBe(confirmButton);
 
     fireEvent.keyDown(confirmButton, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "Instale o EditalRadar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Instale o Cerne Concursos" })).not.toBeInTheDocument();
     expect(document.activeElement).toBe(trigger);
   });
 
