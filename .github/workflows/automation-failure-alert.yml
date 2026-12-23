@@ -3,9 +3,9 @@ name: Alertar e acompanhar falhas de automação
 on:
   workflow_run:
     workflows:
-      - "Test, build and deploy EditalRadar"
+      - "Test, build and deploy AprovaTrilha"
       - "Android emulator smoke test"
-      - "Build EditalRadar Android APK"
+      - "Build AprovaTrilha Android APK"
       - "Monitorar fontes de concursos"
       - "Gerar e revisar questões automaticamente"
       - "Monitorar saúde das automações"
@@ -62,7 +62,7 @@ jobs:
               return;
             }
             const body = [
-              "## Falha em automação do EditalRadar",
+              "## Falha em automação do AprovaTrilha",
               "",
               "**Workflow:** " + run.name,
               "**Resultado:** " + run.conclusion,

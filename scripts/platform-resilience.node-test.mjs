@@ -322,7 +322,7 @@ test("workflow Android calcula a versão no CI e docs apontam para versão está
 
 test("WebView mantém navegação interna restrita à origem e ao caminho do app", () => {
   assert.match(android, /private fun isInternalAppUrl\(uri: Uri\)/);
-  assert.match(android, /HOME_PATH = "\/editalradar\/"/);
+  assert.ok(android.includes('HOME_PATH = "/AprovaTrilha/"'));
   assert.match(android, /uri\.encodedUserInfo != null/);
   assert.match(android, /uri\.port != -1 && uri\.port != 443/);
   assert.ok(android.includes("path.split('/').none { segment ->"));
@@ -544,7 +544,7 @@ test("WebView só fica pronta após a interface React montar", () => {
   assert.ok(android.includes("if (pendingFcmTokenDelivery) requestFcmToken()"));
   assert.ok(
     android.includes(
-      'nativeHeaderState.statusText = if (online) "EditalRadar • pronto" else "EditalRadar • disponível offline"',
+      'nativeHeaderState.statusText = if (online) "AprovaTrilha • pronto" else "AprovaTrilha • disponível offline"',
     ),
   );
 });
@@ -1208,15 +1208,18 @@ test("falha temporária ao consultar atualização não bloqueia novas tentativa
 });
 
 test("atualizador nativo consulta apenas releases oficiais e evita downgrade", () => {
-  assert.match(
-    appUpdate,
-    /^\s*private const val API_URL\s*=\s*\n\s*"https:\/\/api\.github\.com\/repos\/dagamavasco170-lang\/editalradar\/releases\/latest"\s*$/m,
+  assert.ok(
+    appUpdate.includes(
+      'private const val API_URL =\n            "https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases/latest"',
+    ),
   );
   assert.ok(appUpdate.includes('Regex("^android-v'));
   assert.ok(appUpdate.includes("versionCode <= installedVersionCode()"));
   assert.ok(appUpdate.includes('optBoolean("draft", true)'));
   assert.ok(appUpdate.includes('optBoolean("prerelease", true)'));
-  assert.ok(appUpdate.includes("EditalRadar-Android-v"));
+  assert.ok(appUpdate.includes('val currentName = "AprovaTrilha-Android-v$versionName.apk"'));
+  assert.ok(appUpdate.includes('listOf(currentName, "EditalRadar-Android-v$versionName.apk")'));
+  assert.ok(appUpdate.includes('versionName == "1.3.1801"'));
   assert.ok(appUpdate.includes("MAX_RELEASE_METADATA_BYTES = 512L * 1024L"));
   assert.ok(
     appUpdate.includes(
@@ -1236,7 +1239,8 @@ test("atualizador exige ativos publicados e confere o tamanho anunciado pela rel
 });
 
 test("download do atualizador valida origem, redirects, tamanho e SHA-256", () => {
-  assert.ok(appUpdate.includes("RELEASE_ASSET_PREFIX"));
+  assert.ok(appUpdate.includes("APROVATRILHA_RELEASE_ASSET_PREFIX"));
+  assert.ok(appUpdate.includes("LEGACY_EDITALRADAR_RELEASE_ASSET_PREFIX"));
   assert.ok(appUpdate.includes("release-assets.githubusercontent.com"));
   assert.ok(appUpdate.includes("objects.githubusercontent.com"));
   assert.ok(appUpdate.includes("MAX_APK_BYTES"));
@@ -1347,7 +1351,7 @@ test("carregamento do WebView é exibido pelo Compose e acompanha progresso e re
   assert.match(nativeHeader, /LinearProgressIndicator/);
   assert.match(nativeHeader, /state\.pageLoadProgress/);
   assert.match(nativeHeader, /state\.isPageLoading/);
-  assert.match(nativeHeader, /contentDescription\s*=\s*"Carregando EditalRadar:/);
+  assert.ok(nativeHeader.includes("Carregando AprovaTrilha: $progressPercent%"));
   assert.ok(
     android.includes(
       "nativeHeaderState.pageLoadProgress = newProgress.coerceIn(0, 100)",

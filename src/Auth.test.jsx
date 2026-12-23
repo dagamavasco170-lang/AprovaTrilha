@@ -141,7 +141,9 @@ describe("Autenticação EditalRadar", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Testar em segundo plano (15 s)" }));
     expect(
-      await screen.findByText(/Saia do AprovaTrilha e bloqueie a tela agora/),
+      await screen.findByText(
+        /Saia do AprovaTrilha e bloqueie a tela agora/,
+      ),
     ).toBeInTheDocument();
     await waitFor(() => expect(client.functions.invoke).toHaveBeenCalledWith("push-notifications", {
       body: { action: "test_self_background" }

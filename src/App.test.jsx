@@ -82,7 +82,9 @@ describe("AprovaTrilha", () => {
     render(<App authClient={null} authConfigured={false} />);
     fireEvent.click(screen.getByRole("button", { name: /Ver notificações/ }));
     const panel = within(
-      screen.getByRole("region", { name: "Notificações do AprovaTrilha" }),
+      screen.getByRole("region", {
+        name: "Notificações do AprovaTrilha",
+      }),
     );
     expect(panel.queryByText(/Firebase|Cloud Messaging|Supabase|SQL Editor|FCM|token|sincronização|cache/i)).not.toBeInTheDocument();
     expect(panel.queryByRole("button", { name: /Testar recebimento push|Testar em segundo plano/i })).not.toBeInTheDocument();
@@ -139,7 +141,9 @@ describe("AprovaTrilha", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Ver notificações/ }));
     expect(
-      screen.getByRole("region", { name: "Notificações do AprovaTrilha" }),
+      screen.getByRole("region", {
+        name: "Notificações do AprovaTrilha",
+      }),
     ).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Notificação recente/ })).toBeInTheDocument();
 
@@ -289,7 +293,9 @@ describe("AprovaTrilha", () => {
     expect(within(dialog).getByText("Computador")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Entendi" }));
     expect(
-      screen.queryByRole("dialog", { name: "Instale o AprovaTrilha" }),
+      screen.queryByRole("dialog", {
+        name: "Instale o AprovaTrilha",
+      }),
     ).not.toBeInTheDocument();
   });
 
@@ -333,14 +339,18 @@ describe("AprovaTrilha", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ver notificações/ }));
     expect(screen.getByRole("heading", { name: "Avisos e recomendações" })).toBeInTheDocument();
     expect(
-      screen.getByRole("region", { name: "Notificações do AprovaTrilha" }),
+      screen.getByRole("region", {
+        name: "Notificações do AprovaTrilha",
+      }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("searchbox", { name: "Buscar concurso por cargo ou órgão" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Meus alertas/ }));
     expect(screen.getByRole("region", { name: "Alertas personalizados" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("region", { name: "Notificações do AprovaTrilha" }),
+      screen.queryByRole("region", {
+        name: "Notificações do AprovaTrilha",
+      }),
     ).not.toBeInTheDocument();
   });
 
@@ -548,7 +558,9 @@ describe("AprovaTrilha", () => {
 
     fireEvent.keyDown(confirmButton, { key: "Escape" });
     expect(
-      screen.queryByRole("dialog", { name: "Instale o AprovaTrilha" }),
+      screen.queryByRole("dialog", {
+        name: "Instale o AprovaTrilha",
+      }),
     ).not.toBeInTheDocument();
     expect(document.activeElement).toBe(trigger);
   });
