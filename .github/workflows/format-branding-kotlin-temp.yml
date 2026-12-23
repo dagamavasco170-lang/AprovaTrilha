@@ -1,0 +1,38 @@
+name: Temporary Kotlin formatter for branding PR
+
+on:
+  push:
+    branches:
+      - feat/aprova-trilha-branding-20261223
+    paths:
+      - .github/workflows/format-branding-kotlin-temp.yml
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - name: Download ktlint 1.5.0
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location \
+            https://github.com/pinterest/ktlint/releases/download/1.5.0/ktlint \
+            --output "$RUNNER_TEMP/ktlint"
+          chmod +x "$RUNNER_TEMP/ktlint"
+      - name: Format only the Kotlin updater file
+        run: |
+          "$RUNNER_TEMP/ktlint" --format android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt
+      - name: Upload formatted source
+        uses: actions/upload-artifact@v7
+        with:
+          name: aprova-trilha-formatted-updater
+          path: android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt
+          if-no-files-found: error
+          retention-days: 1
