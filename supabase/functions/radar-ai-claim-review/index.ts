@@ -1,5 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  PayloadTooLargeError,
+  readBoundedJsonBody,
+} from "../_shared/request-body.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,16 +36,16 @@ async function requireAdmin(req: Request) {
   };
 }
 
-Deno.serve(async (req: Request) => {
+export async function handleClaimReviewRequest(req: Request) {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
 
   let body: any;
   try {
-    const raw = await req.text();
-    if (raw.length > 12000) return json({ error: "Solicitação excede o limite permitido." }, 413);
-    body = JSON.parse(raw);
-  } catch {
+    body = await readBoundedJsonBody(req, 12000);
+  } catch (error) {
+    if (error instanceof PayloadTooLargeError)
+      return json({ error: "Solicitação excede o limite permitido." }, 413);
     return json({ error: "JSON inválido." }, 400);
   }
 
@@ -106,4 +110,8 @@ Deno.serve(async (req: Request) => {
     console.error("radar-ai-claim-review failed:", error);
     return json({ error: "Falha interna no fluxo de revisão humana." }, 500);
   }
-});
+}
+
+if (import.meta.main) {
+  Deno.serve(handleClaimReviewRequest);
+}
