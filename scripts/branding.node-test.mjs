@@ -2,8 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const read = (path) =>
-  readFile(new URL("../" + path, import.meta.url), "utf8");
+const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 const assertIncludes = (source, value) => {
   assert.ok(source.includes(value), "Expected source to include: " + value);
@@ -50,9 +49,13 @@ const [
   read("android/app/src/main/res/values/strings.xml"),
   read("android/app/src/main/java/br/com/editalradar/app/MainActivity.kt"),
   read("android/app/src/main/java/br/com/editalradar/app/NativeHeader.kt"),
-  read("android/app/src/main/java/br/com/editalradar/app/EditalRadarMessagingService.kt"),
+  read(
+    "android/app/src/main/java/br/com/editalradar/app/EditalRadarMessagingService.kt",
+  ),
   read("android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt"),
-  read("android/app/src/test/java/br/com/editalradar/app/PushNotificationContentTest.kt"),
+  read(
+    "android/app/src/test/java/br/com/editalradar/app/PushNotificationContentTest.kt",
+  ),
   read("scripts/android-emulator-smoke.sh"),
   read("README.md"),
   read("android/README.md"),
@@ -72,86 +75,74 @@ test("documento inicial e PWA identificam AprovaTrilha", () => {
   assertIncludes(pwaIcon, 'fill="#12364b"');
 });
 
-test(
-  "Android apresenta a marca nova sem trocar applicationId ou callback OAuth",
-  () => {
-    assertIncludes(
-      androidAppName,
-      '<string name="app_name">AprovaTrilha</string>',
-    );
-    assertIncludes(androidManifest, 'android:label="@string/app_name"');
-    assertIncludes(
-      androidGradle,
-      'applicationId = "br.com.editalradar.app"',
-    );
-    assertIncludes(androidManifest, 'android:scheme="editalradar"');
-    assertIncludes(androidReadme, "editalradar://auth-callback");
-    assertIncludes(
-      mainActivity,
-      'HOME_URL = "https://dagamavasco170-lang.github.io/AprovaTrilha/"',
-    );
-    assertIncludes(mainActivity, 'HOME_PATH = "/AprovaTrilha/"');
-    assertIncludes(nativeHeader, "AprovaTrilha");
-    assertIncludes(nativeHeader, "Carregando AprovaTrilha: $progressPercent%");
-    assertIncludes(messagingService, '?: "AprovaTrilha"');
-    assertIncludes(messagingService, '.replace("EditalRadar", "AprovaTrilha")');
-    assertIncludes(pushTitleTest, 'assertEquals("AprovaTrilha"');
-    assertIncludes(
-      pushTitleTest,
-      'resolvePushNotificationTitle("Teste de notificações do EditalRadar", null)',
-    );
-    assertIncludes(appSource, "Notificações do AprovaTrilha");
-    assertIncludes(appSource, '<span className="brand-mark">A</span>');
-    assertIncludes(
-      appSource,
-      '<span>Aprova<span className="brand-light">Trilha</span>',
-    );
-    assertIncludes(mainActivity, '"Conteúdo do AprovaTrilha"');
-    assert.ok(
-      !mainActivity.includes(
-        'HOME_URL = "https://dagamavasco170-lang.github.io/editalradar/',
-      ),
-    );
-    assert.ok(!mainActivity.includes('HOME_PATH = "/editalradar/'));
-    assert.ok(!mainActivity.includes("Conteúdo do EditalRadar"));
-  },
-);
+test("Android apresenta a marca nova sem trocar applicationId ou callback OAuth", () => {
+  assertIncludes(
+    androidAppName,
+    '<string name="app_name">AprovaTrilha</string>',
+  );
+  assertIncludes(androidManifest, 'android:label="@string/app_name"');
+  assertIncludes(androidGradle, 'applicationId = "br.com.editalradar.app"');
+  assertIncludes(androidManifest, 'android:scheme="editalradar"');
+  assertIncludes(androidReadme, "editalradar://auth-callback");
+  assertIncludes(
+    mainActivity,
+    'HOME_URL = "https://dagamavasco170-lang.github.io/AprovaTrilha/"',
+  );
+  assertIncludes(mainActivity, 'HOME_PATH = "/AprovaTrilha/"');
+  assertIncludes(nativeHeader, "AprovaTrilha");
+  assertIncludes(nativeHeader, "Carregando AprovaTrilha: $progressPercent%");
+  assertIncludes(messagingService, '?: "AprovaTrilha"');
+  assertIncludes(messagingService, '.replace("EditalRadar", "AprovaTrilha")');
+  assertIncludes(pushTitleTest, 'assertEquals("AprovaTrilha"');
+  assertIncludes(
+    pushTitleTest,
+    'resolvePushNotificationTitle("Teste de notificações do EditalRadar", null)',
+  );
+  assertIncludes(appSource, "Notificações do AprovaTrilha");
+  assertIncludes(appSource, '<span className="brand-mark">A</span>');
+  assertIncludes(
+    appSource,
+    '<span>Aprova<span className="brand-light">Trilha</span>',
+  );
+  assertIncludes(mainActivity, '"Conteúdo do AprovaTrilha"');
+  assert.ok(
+    !mainActivity.includes(
+      'HOME_URL = "https://dagamavasco170-lang.github.io/editalradar/',
+    ),
+  );
+  assert.ok(!mainActivity.includes('HOME_PATH = "/editalradar/'));
+  assert.ok(!mainActivity.includes("Conteúdo do EditalRadar"));
+});
 
-test(
-  "GitHub Pages, Vite, smoke test e documentação usam o novo slug",
-  () => {
-    assertIncludes(vite, '"/AprovaTrilha/"');
-    assertIncludes(buildWorkflow, "/AprovaTrilha/assets/");
-    assertIncludes(
-      buildWorkflow,
-      "https://dagamavasco170-lang.github.io/AprovaTrilha/",
-    );
-    assertIncludes(
-      mainActivity,
-      "https://dagamavasco170-lang.github.io/AprovaTrilha/",
-    );
-    assertIncludes(
-      smokeScript,
-      "https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases?per_page=50",
-    );
-    assertIncludes(
-      smokeScript,
-      "https://github.com/dagamavasco170-lang/editalradar/releases/download/",
-    );
-    assertIncludes(deployGuide, "github.io/AprovaTrilha/");
-    assertIncludes(
-      deployGuide,
-      "não redireciona automaticamente URLs de sites de projeto do Pages",
-    );
-    assert.ok(!buildWorkflow.includes("github.io/editalradar/"));
-  },
-);
+test("GitHub Pages, Vite, smoke test e documentação usam o novo slug", () => {
+  assertIncludes(vite, '"/AprovaTrilha/"');
+  assertIncludes(buildWorkflow, "/AprovaTrilha/assets/");
+  assertIncludes(
+    buildWorkflow,
+    "https://dagamavasco170-lang.github.io/AprovaTrilha/",
+  );
+  assertIncludes(
+    mainActivity,
+    "https://dagamavasco170-lang.github.io/AprovaTrilha/",
+  );
+  assertIncludes(
+    smokeScript,
+    "https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases?per_page=50",
+  );
+  assertIncludes(
+    smokeScript,
+    "https://github.com/dagamavasco170-lang/editalradar/releases/download/",
+  );
+  assertIncludes(deployGuide, "github.io/AprovaTrilha/");
+  assertIncludes(
+    deployGuide,
+    "não redireciona automaticamente URLs de sites de projeto do Pages",
+  );
+  assert.ok(!buildWorkflow.includes("github.io/editalradar/"));
+});
 
 test("próximas releases e notificações usam AprovaTrilha", () => {
-  assertIncludes(
-    androidWorkflow,
-    "AprovaTrilha-Android-v${APP_VERSION}.apk",
-  );
+  assertIncludes(androidWorkflow, "AprovaTrilha-Android-v${APP_VERSION}.apk");
   assertIncludes(androidWorkflow, "AprovaTrilha Android v");
   assertIncludes(failureAlertWorkflow, "Test, build and deploy AprovaTrilha");
   assertIncludes(failureAlertWorkflow, "Build AprovaTrilha Android APK");
@@ -167,41 +158,32 @@ test("próximas releases e notificações usam AprovaTrilha", () => {
   assertIncludes(messagingService, '"Atualizações do AprovaTrilha"');
 });
 
-test(
-  "atualizador instala a release nova e mantém a transição da versão antiga",
-  () => {
-    assertIncludes(
-      appUpdateManager,
-      "https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases/latest",
-    );
-    assertIncludes(
-      appUpdateManager,
-      'val currentName = "AprovaTrilha-Android-v$versionName.apk"',
-    );
-    assertIncludes(
-      appUpdateManager,
-      'listOf(currentName, "EditalRadar-Android-v$versionName.apk")',
-    );
-    assertIncludes(
-      appUpdateManager,
-      "LEGACY_EDITALRADAR_RELEASE_ASSET_PREFIX",
-    );
-    assertIncludes(appUpdateManager, 'versionName == "1.3.1801"');
-  },
-);
+test("atualizador instala a release nova e mantém a transição da versão antiga", () => {
+  assertIncludes(
+    appUpdateManager,
+    "https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases/latest",
+  );
+  assertIncludes(
+    appUpdateManager,
+    'val currentName = "AprovaTrilha-Android-v$versionName.apk"',
+  );
+  assertIncludes(
+    appUpdateManager,
+    'listOf(currentName, "EditalRadar-Android-v$versionName.apk")',
+  );
+  assertIncludes(appUpdateManager, "LEGACY_EDITALRADAR_RELEASE_ASSET_PREFIX");
+  assertIncludes(appUpdateManager, 'versionName == "1.3.1801"');
+});
 
-test(
-  "documentação usa a marca nova e mantém o nome do APK histórico",
-  () => {
-    assert.ok(rootReadme.startsWith("# AprovaTrilha"));
-    assertIncludes(rootReadme, "dagamavasco170-lang/AprovaTrilha");
-    assertIncludes(rootReadme, "EditalRadar-Android-v1.3.1801.apk");
-    assert.ok(androidReadme.startsWith("# AprovaTrilha para Android"));
-    assertIncludes(androidReadme, "br.com.editalradar.app");
-    assert.ok(
-      license.startsWith(
-        "# LICENÇA PROPRIETÁRIA COM CÓDIGO-FONTE PÚBLICO — APROVATRILHA",
-      ),
-    );
-  },
-);
+test("documentação usa a marca nova e mantém o nome do APK histórico", () => {
+  assert.ok(rootReadme.startsWith("# AprovaTrilha"));
+  assertIncludes(rootReadme, "dagamavasco170-lang/AprovaTrilha");
+  assertIncludes(rootReadme, "EditalRadar-Android-v1.3.1801.apk");
+  assert.ok(androidReadme.startsWith("# AprovaTrilha para Android"));
+  assertIncludes(androidReadme, "br.com.editalradar.app");
+  assert.ok(
+    license.startsWith(
+      "# LICENÇA PROPRIETÁRIA COM CÓDIGO-FONTE PÚBLICO — APROVATRILHA",
+    ),
+  );
+});

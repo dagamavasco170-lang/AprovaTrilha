@@ -111,22 +111,17 @@ test("reprova quando o processo do app encerra antes da verificação", async ()
   assert.equal(result.adbArgs, "");
 });
 
-test(
-  "aceita o slug atual e o slug legado ao baixar a versão Android anterior",
-  () => {
-    assert.ok(smokeScript.includes("expected_prefixes = ("));
-    assert.ok(
-      smokeScript.includes(
-        "https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/",
-      ),
-    );
-    assert.ok(
-      smokeScript.includes(
-        "https://github.com/dagamavasco170-lang/editalradar/releases/download/",
-      ),
-    );
-    assert.ok(
-      smokeScript.includes("AprovaTrilha-Android-v${APP_VERSION}.apk"),
-    );
-  },
-);
+test("aceita o slug atual e o slug legado ao baixar a versão Android anterior", () => {
+  assert.ok(smokeScript.includes("expected_prefixes = ("));
+  assert.ok(
+    smokeScript.includes(
+      "https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/",
+    ),
+  );
+  assert.ok(
+    smokeScript.includes(
+      "https://github.com/dagamavasco170-lang/editalradar/releases/download/",
+    ),
+  );
+  assert.ok(smokeScript.includes("AprovaTrilha-Android-v${APP_VERSION}.apk"));
+});
