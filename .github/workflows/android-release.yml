@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: "Autorizar publicação pública do APK/AAB após todos os gates de validação"
+        description: "Publicar APK/AAB manualmente após todos os gates"
         required: true
         type: boolean
         default: false
