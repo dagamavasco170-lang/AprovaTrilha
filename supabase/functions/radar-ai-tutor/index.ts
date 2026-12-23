@@ -6,6 +6,10 @@ import {
   validateTutorCandidate,
 } from "./validation.js";
 import { summarizeTutorError } from "./error-diagnostics.js";
+import {
+  PayloadTooLargeError,
+  readBoundedJsonBody,
+} from "../_shared/request-body.ts";
 import { mapReviewedOfficialQuestion } from "../../../src/radar-ai/official-question-db-adapter.js";
 import { consumeStudyQuestionExplanationRateLimit } from "../study-question-explanation/rate-limit.js";
 import { loadPrivateQuestionExplanation } from "../_shared/private-question-explanation.ts";
@@ -44,7 +48,7 @@ const anonKey =
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const geminiKey = Deno.env.get("GEMINI_API_KEY") || "";
 const model = "gemini-3.1-flash-lite";
-const MAX_BODY_CHARS = 16000;
+const MAX_BODY_BYTES = 16000;
 const MAX_MESSAGE_CHARS = 1500;
 
 async function sha256(value: string): Promise<string> {
@@ -114,17 +118,12 @@ export async function handleTutorRequest(req: Request) {
   if (!geminiKey)
     return json({ error: "O serviço de IA não está configurado." }, 503);
 
-  const contentLength = Number(req.headers.get("content-length") || 0);
-  if (contentLength > MAX_BODY_CHARS)
-    return json({ error: "Solicitação excede o limite permitido." }, 413);
-
   let body: any;
   try {
-    const raw = await req.text();
-    if (raw.length > MAX_BODY_CHARS)
+    body = await readBoundedJsonBody(req, MAX_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof PayloadTooLargeError)
       return json({ error: "Solicitação excede o limite permitido." }, 413);
-    body = JSON.parse(raw);
-  } catch {
     return json({ error: "JSON inválido." }, 400);
   }
 

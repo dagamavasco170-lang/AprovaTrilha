@@ -54,8 +54,8 @@ jobs:
         run: npm test
       - name: Configurar Deno para testes reais da Edge Function
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
-      - name: Exercitar os caminhos de falha do Professor IA no runtime Deno
-        run: deno test --no-lock --node-modules-dir=auto --allow-env --allow-net supabase/functions/radar-ai-tutor/error-diagnostics_edge_test.ts supabase/functions/_shared/private-question-explanation_edge_test.ts
+      - name: Exercitar os caminhos de falha do Professor IA e limites de payload no runtime Deno
+        run: deno test --no-lock --node-modules-dir=auto --allow-env --allow-net supabase/functions/radar-ai-tutor/error-diagnostics_edge_test.ts supabase/functions/_shared/private-question-explanation_edge_test.ts supabase/functions/_shared/request-body_handlers_edge_test.ts
       - name: Testar monitoramento de fontes
         run: npm run test:monitor
 
