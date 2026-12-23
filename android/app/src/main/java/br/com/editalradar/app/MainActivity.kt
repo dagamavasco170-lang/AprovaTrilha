@@ -97,11 +97,11 @@ internal const val GOOGLE_CALLBACK_PENDING_STATUS_MESSAGE =
 
 class MainActivity : ComponentActivity() {
     companion object {
-        private const val HOME_URL = "https://dagamavasco170-lang.github.io/editalradar/"
+        private const val HOME_URL = "https://dagamavasco170-lang.github.io/AprovaTrilha/"
         private const val HOME_HOST = "dagamavasco170-lang.github.io"
         private const val DEBUG_ASSET_HOST = "appassets.androidplatform.net"
         private const val DEBUG_ASSET_HOME_URL = "https://appassets.androidplatform.net/"
-        private const val HOME_PATH = "/editalradar/"
+        private const val HOME_PATH = "/AprovaTrilha/"
         private const val MAX_OAUTH_CODE_CHARS = 4096
         private const val NOTIFICATION_CHANNEL_ID = "editalradar_updates"
         private const val MAX_NATIVE_MESSAGE_CHARS = 2_048
