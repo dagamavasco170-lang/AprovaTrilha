@@ -15,7 +15,9 @@ const pagesPath = "/AprovaTrilha/";
 const pagesUrl = `https://dagamavasco170-lang.github.io${pagesPath}`;
 
 test("Vite, Playwright and Android use the repository's GitHub Pages path", () => {
-  assert.ok(vite.includes(`GITHUB_ACTIONS === "true" ? "${pagesPath}" : "/"`));
+  assert.ok(
+    vite.includes(`GITHUB_ACTIONS === "true" ? "${pagesPath}" : "/"`),
+  );
   assert.ok(
     playwright.includes(`GITHUB_ACTIONS === "true" ? "${pagesPath}" : "/"`),
   );
@@ -25,7 +27,10 @@ test("Vite, Playwright and Android use the repository's GitHub Pages path", () =
 
 test("Pages build and post-deploy smoke test target the same repository path", () => {
   assert.ok(workflow.includes(`grep -q "${pagesPath}assets/" dist/index.html`));
-  assert.equal(workflow.split(`PLAYWRIGHT_BASE_URL: ${pagesUrl}`).length - 1, 2);
+  assert.equal(
+    workflow.split(`PLAYWRIGHT_BASE_URL: ${pagesUrl}`).length - 1,
+    2,
+  );
 });
 
 test("GitHub Pages publication has an explicit opt-in independent of migrations", () => {
