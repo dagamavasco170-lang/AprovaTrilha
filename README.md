@@ -1,5 +1,7 @@
 # Cerne Concursos
 
+> Editais · questões · estudos.
+
 ## Licença e propriedade intelectual
 
 O Cerne Concursos mantém seu código-fonte publicamente visível no GitHub, mas é um software proprietário. A visibilidade pública permite consulta e fork dentro dos limites dos Termos de Serviço do GitHub; isso não concede licença open source nem autorização adicional para comercializar, sublicenciar ou reutilizar os componentes proprietários fora dessas permissões. Bibliotecas e demais componentes de terceiros permanecem sujeitos às respectivas licenças.
