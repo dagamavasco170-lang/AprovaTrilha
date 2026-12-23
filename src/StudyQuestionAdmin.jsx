@@ -609,12 +609,12 @@ export default function StudyQuestionAdmin({ authClient, userId }) {
         <div className="question-ai-how">
           <strong>Como as questões entram no treinamento</strong>
           <p>
-            As questões publicadas no Cerne Concursos podem ser selecionadas como
-            exemplos. O sistema preserva banca, concurso, disciplina, enunciado,
-            alternativas, gabarito, justificativa e endereço da publicação. A
-            inclusão exige confirmação administrativa de autorização, revisão do
-            gabarito e registro da origem. Respostas e dados dos estudantes
-            nunca entram neste conjunto.
+            As questões publicadas no Cerne Concursos podem ser selecionadas
+            como exemplos. O sistema preserva banca, concurso, disciplina,
+            enunciado, alternativas, gabarito, justificativa e endereço da
+            publicação. A inclusão exige confirmação administrativa de
+            autorização, revisão do gabarito e registro da origem. Respostas e
+            dados dos estudantes nunca entram neste conjunto.
           </p>
         </div>
         <div className="question-ai-form-footer">
@@ -1382,8 +1382,8 @@ export default function StudyQuestionAdmin({ authClient, userId }) {
               onChange={(e) => setConfirmed(e.target.checked)}
             />
             <span>
-              Confirmo que o Cerne Concursos possui autorização ou licença válida
-              para reproduzir enunciado, alternativas e gabarito.
+              Confirmo que o Cerne Concursos possui autorização ou licença
+              válida para reproduzir enunciado, alternativas e gabarito.
             </span>
           </label>
           <div className="study-admin-footer">
