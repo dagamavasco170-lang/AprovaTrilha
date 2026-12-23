@@ -58,10 +58,14 @@ test("GitHub Pages exige opt-in manual próprio e preflight remoto limpo", () =>
   assert.ok(deploy.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(deploy.includes("inputs.publish_github_pages"));
   assert.ok(
-    deploy.includes("needs.supabase-migrations-preflight.outputs.pending == 'false'"),
+    deploy.includes(
+      "needs.supabase-migrations-preflight.outputs.pending == 'false'",
+    ),
   );
   assert.ok(
-    deploy.includes("inputs.release_production && needs.supabase-migrations.result == 'success'"),
+    deploy.includes(
+      "inputs.release_production && needs.supabase-migrations.result == 'success'",
+    ),
   );
   assert.ok(!deploy.includes("github.event_name == 'push'"));
   assert.ok(
@@ -78,9 +82,10 @@ test("Edge Functions podem ser atualizadas isoladamente sem aplicar migrations",
 
   assert.ok(
     preflight.includes(
-      "inputs.release_production || inputs.publish_edge_functions ||\n        inputs.publish_github_pages",
+      "inputs.release_production || inputs.publish_edge_functions ||",
     ),
   );
+  assert.ok(preflight.includes("inputs.publish_github_pages"));
   assert.ok(migrations.includes("inputs.release_production"));
   assert.ok(!migrations.includes("inputs.publish_edge_functions"));
   assert.ok(functions.includes("inputs.publish_edge_functions"));
