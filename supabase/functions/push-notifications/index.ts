@@ -276,8 +276,12 @@ Deno.serve(async (req: Request) => {
   try {
     context = await authenticate(req);
   } catch (error) {
+    console.error(
+      "[push-notifications] Falha ao autenticar solicitação:",
+      error instanceof Error ? error.name : "UnknownError",
+    );
     return json(
-      { error: error instanceof Error ? error.message : String(error) },
+      { error: "Não foi possível autenticar a solicitação." },
       401,
     );
   }
@@ -495,13 +499,12 @@ Deno.serve(async (req: Request) => {
       retry_expired: retryExpired,
     });
   } catch (error) {
+    console.error(
+      "[push-notifications] Falha ao processar notificação:",
+      error instanceof Error ? error.name : "UnknownError",
+    );
     return json(
-      {
-        error: (error instanceof Error ? error.message : String(error)).slice(
-          0,
-          300,
-        ),
-      },
+      { error: "Não foi possível processar a notificação." },
       502,
     );
   }
