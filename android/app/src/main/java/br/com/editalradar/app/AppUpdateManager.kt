@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -13,7 +14,6 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
-import org.json.JSONObject
 
 internal data class AppUpdateRelease(
     val versionName: String,
@@ -22,7 +22,7 @@ internal data class AppUpdateRelease(
     val apkName: String,
     val apkSizeBytes: Long,
     val apkUrl: String,
-    val checksumUrl: String
+    val checksumUrl: String,
 )
 
 internal const val APROVATRILHA_RELEASE_ASSET_PREFIX =
@@ -40,30 +40,35 @@ internal fun appUpdateApkAssetNames(versionName: String): List<String> {
 }
 
 internal fun isSupportedAppUpdateAssetUrl(value: String): Boolean {
-    val hasAllowedPrefix = value.startsWith(APROVATRILHA_RELEASE_ASSET_PREFIX) ||
-        value.startsWith(LEGACY_EDITALRADAR_RELEASE_ASSET_PREFIX)
-    return hasAllowedPrefix && runCatching {
-        val parsed = URL(value)
-        parsed.protocol == "https" &&
-            parsed.host.equals("github.com", ignoreCase = true) &&
-            parsed.userInfo == null &&
-            (parsed.port == -1 || parsed.port == 443)
-    }.getOrDefault(false)
+    val hasAllowedPrefix =
+        value.startsWith(APROVATRILHA_RELEASE_ASSET_PREFIX) ||
+            value.startsWith(LEGACY_EDITALRADAR_RELEASE_ASSET_PREFIX)
+    return hasAllowedPrefix &&
+        runCatching {
+            val parsed = URL(value)
+            parsed.protocol == "https" &&
+                parsed.host.equals("github.com", ignoreCase = true) &&
+                parsed.userInfo == null &&
+                (parsed.port == -1 || parsed.port == 443)
+        }.getOrDefault(false)
 }
 
-internal class AppUpdateManager(context: Context) {
+internal class AppUpdateManager(
+    context: Context,
+) {
     companion object {
         private const val API_URL =
             "https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases/latest"
         private const val MAX_APK_BYTES = 80L * 1024L * 1024L
         private const val MAX_RELEASE_METADATA_BYTES = 512L * 1024L
         private const val MAX_CHECKSUM_BYTES = 32L * 1024L
-        private val REDIRECT_HOSTS = setOf(
-            "github.com",
-            "release-assets.githubusercontent.com",
-            "objects.githubusercontent.com",
-            "github-releases.githubusercontent.com"
-        )
+        private val REDIRECT_HOSTS =
+            setOf(
+                "github.com",
+                "release-assets.githubusercontent.com",
+                "objects.githubusercontent.com",
+                "github-releases.githubusercontent.com",
+            )
     }
 
     private val appContext = context.applicationContext
@@ -75,8 +80,10 @@ internal class AppUpdateManager(context: Context) {
     fun checkForUpdate(onComplete: (Result<AppUpdateRelease?>) -> Unit) {
         if (closed.get()) return
         if (!busy.compareAndSet(false, true)) {
-            if (!closed.get()) mainHandler.post {
-                if (!closed.get()) onComplete(Result.failure(IllegalStateException("Uma verificação já está em andamento.")))
+            if (!closed.get()) {
+                mainHandler.post {
+                    if (!closed.get()) onComplete(Result.failure(IllegalStateException("Uma verificação já está em andamento.")))
+                }
             }
             return
         }
@@ -85,14 +92,18 @@ internal class AppUpdateManager(context: Context) {
             worker.execute {
                 val result = runCatching { findAvailableRelease() }
                 busy.set(false)
-                if (!closed.get()) mainHandler.post {
-                    if (!closed.get()) onComplete(result)
+                if (!closed.get()) {
+                    mainHandler.post {
+                        if (!closed.get()) onComplete(result)
+                    }
                 }
             }
         } catch (error: RejectedExecutionException) {
             busy.set(false)
-            if (!closed.get()) mainHandler.post {
-                if (!closed.get()) onComplete(Result.failure(error))
+            if (!closed.get()) {
+                mainHandler.post {
+                    if (!closed.get()) onComplete(Result.failure(error))
+                }
             }
         }
     }
@@ -100,12 +111,14 @@ internal class AppUpdateManager(context: Context) {
     fun downloadAndVerify(
         release: AppUpdateRelease,
         onProgress: (Int) -> Unit,
-        onComplete: (Result<File>) -> Unit
+        onComplete: (Result<File>) -> Unit,
     ) {
         if (closed.get()) return
         if (!busy.compareAndSet(false, true)) {
-            if (!closed.get()) mainHandler.post {
-                if (!closed.get()) onComplete(Result.failure(IllegalStateException("Um download já está em andamento.")))
+            if (!closed.get()) {
+                mainHandler.post {
+                    if (!closed.get()) onComplete(Result.failure(IllegalStateException("Um download já está em andamento.")))
+                }
             }
             return
         }
@@ -114,37 +127,43 @@ internal class AppUpdateManager(context: Context) {
             worker.execute {
                 val result = runCatching { downloadReleaseApk(release, onProgress) }
                 busy.set(false)
-                if (!closed.get()) mainHandler.post {
-                    if (!closed.get()) onComplete(result)
+                if (!closed.get()) {
+                    mainHandler.post {
+                        if (!closed.get()) onComplete(result)
+                    }
                 }
             }
         } catch (error: RejectedExecutionException) {
             busy.set(false)
-            if (!closed.get()) mainHandler.post {
-                if (!closed.get()) onComplete(Result.failure(error))
+            if (!closed.get()) {
+                mainHandler.post {
+                    if (!closed.get()) onComplete(Result.failure(error))
+                }
             }
         }
     }
 
     private fun findAvailableRelease(): AppUpdateRelease? {
-        val connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15_000
-            readTimeout = 20_000
-            instanceFollowRedirects = false
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            setRequestProperty("User-Agent", "AprovaTrilha-Android-Updater")
-        }
-
-        val payload = try {
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException("Não foi possível consultar as atualizações.")
+        val connection =
+            (URL(API_URL).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15_000
+                readTimeout = 20_000
+                instanceFollowRedirects = false
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                setRequestProperty("User-Agent", "AprovaTrilha-Android-Updater")
             }
-            readBoundedText(connection, MAX_RELEASE_METADATA_BYTES)
-        } finally {
-            connection.disconnect()
-        }
+
+        val payload =
+            try {
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                    throw IllegalStateException("Não foi possível consultar as atualizações.")
+                }
+                readBoundedText(connection, MAX_RELEASE_METADATA_BYTES)
+            } finally {
+                connection.disconnect()
+            }
 
         val releaseJson = JSONObject(payload)
         if (releaseJson.optBoolean("draft", true) || releaseJson.optBoolean("prerelease", true)) {
@@ -152,14 +171,19 @@ internal class AppUpdateManager(context: Context) {
         }
 
         val tag = releaseJson.optString("tag_name")
-        val versionMatch = Regex("^android-v(\\d+\\.\\d+\\.\\d+)$").matchEntire(tag)
-            ?: return null
+        val versionMatch =
+            Regex("^android-v(\\d+\\.\\d+\\.\\d+)$").matchEntire(tag)
+                ?: return null
         val versionName = versionMatch.groupValues[1]
 
         val body = releaseJson.optString("body")
-        val versionCode = Regex("(?im)^\\s*[-*]\\s*Versão\\s+(\\d+)\\.?\\s*$")
-            .find(body)?.groupValues?.get(1)?.toLongOrNull()
-            ?: return null
+        val versionCode =
+            Regex("(?im)^\\s*[-*]\\s*Versão\\s+(\\d+)\\.?\\s*$")
+                .find(body)
+                ?.groupValues
+                ?.get(1)
+                ?.toLongOrNull()
+                ?: return null
 
         if (versionCode <= installedVersionCode()) return null
 
@@ -197,27 +221,32 @@ internal class AppUpdateManager(context: Context) {
         if (!apkAssetUploaded || apkSizeBytes !in 1L..MAX_APK_BYTES) return null
         if (!checksumAssetUploaded || checksumSizeBytes !in 1L..MAX_CHECKSUM_BYTES) return null
 
-        val expectedPrefixes = listOf(
-            APROVATRILHA_RELEASE_ASSET_PREFIX,
-            LEGACY_EDITALRADAR_RELEASE_ASSET_PREFIX
-        ).map { "$it$tag/" }
-        val expectedPrefix = expectedPrefixes.firstOrNull { prefix ->
-            apkUrl?.startsWith(prefix) == true &&
-                checksumUrl?.startsWith(prefix) == true
-        } ?: return null
-        val verifiedApkUrl = apkUrl?.takeIf {
-            it == expectedPrefix + apkName && isOfficialReleaseAssetUrl(it)
-        } ?: return null
-        val verifiedChecksumUrl = checksumUrl?.takeIf {
-            it == expectedPrefix + "SHA256SUMS.txt" && isOfficialReleaseAssetUrl(it)
-        } ?: return null
+        val expectedPrefixes =
+            listOf(
+                APROVATRILHA_RELEASE_ASSET_PREFIX,
+                LEGACY_EDITALRADAR_RELEASE_ASSET_PREFIX,
+            ).map { "$it$tag/" }
+        val expectedPrefix =
+            expectedPrefixes.firstOrNull { prefix ->
+                apkUrl?.startsWith(prefix) == true &&
+                    checksumUrl?.startsWith(prefix) == true
+            } ?: return null
+        val verifiedApkUrl =
+            apkUrl?.takeIf {
+                it == expectedPrefix + apkName && isOfficialReleaseAssetUrl(it)
+            } ?: return null
+        val verifiedChecksumUrl =
+            checksumUrl?.takeIf {
+                it == expectedPrefix + "SHA256SUMS.txt" && isOfficialReleaseAssetUrl(it)
+            } ?: return null
 
-        val notes = body
-            .lineSequence()
-            .filterNot { it.startsWith("# ") || it.trim().startsWith("- Versão ") }
-            .joinToString("\n")
-            .trim()
-            .take(1_800)
+        val notes =
+            body
+                .lineSequence()
+                .filterNot { it.startsWith("# ") || it.trim().startsWith("- Versão ") }
+                .joinToString("\n")
+                .trim()
+                .take(1_800)
 
         return AppUpdateRelease(
             versionName = versionName,
@@ -226,29 +255,33 @@ internal class AppUpdateManager(context: Context) {
             apkName = apkName,
             apkSizeBytes = apkSizeBytes,
             apkUrl = verifiedApkUrl,
-            checksumUrl = verifiedChecksumUrl
+            checksumUrl = verifiedChecksumUrl,
         )
     }
 
     private fun downloadReleaseApk(
         release: AppUpdateRelease,
-        onProgress: (Int) -> Unit
+        onProgress: (Int) -> Unit,
     ): File {
         val checksumConnection = openReleaseAssetConnection(release.checksumUrl)
-        val checksumText = try {
-            readBoundedText(checksumConnection, MAX_CHECKSUM_BYTES)
-        } finally {
-            checksumConnection.disconnect()
-        }
+        val checksumText =
+            try {
+                readBoundedText(checksumConnection, MAX_CHECKSUM_BYTES)
+            } finally {
+                checksumConnection.disconnect()
+            }
 
-        val checksumPattern = Regex(
-            "^([a-fA-F0-9]{64})\\s+\\*?" + Regex.escape(release.apkName) + "$"
-        )
-        val expectedHash = checksumText.lineSequence()
-            .mapNotNull { checksumPattern.matchEntire(it.trim())?.groupValues?.get(1) }
-            .firstOrNull()
-            ?.lowercase()
-            ?: throw IllegalStateException("Não foi possível validar a atualização.")
+        val checksumPattern =
+            Regex(
+                "^([a-fA-F0-9]{64})\\s+\\*?" + Regex.escape(release.apkName) + "$",
+            )
+        val expectedHash =
+            checksumText
+                .lineSequence()
+                .mapNotNull { checksumPattern.matchEntire(it.trim())?.groupValues?.get(1) }
+                .firstOrNull()
+                ?.lowercase()
+                ?: throw IllegalStateException("Não foi possível validar a atualização.")
 
         val connection = openReleaseAssetConnection(release.apkUrl)
         val directory = File(appContext.filesDir, "updates")
@@ -285,17 +318,20 @@ internal class AppUpdateManager(context: Context) {
                         digest.update(buffer, 0, count)
                         output.write(buffer, 0, count)
 
-                        val percentage = if (declaredLength > 0L) {
-                            ((downloaded * 100L) / declaredLength).toInt().coerceIn(0, 100)
-                        } else {
-                            -1
-                        }
+                        val percentage =
+                            if (declaredLength > 0L) {
+                                ((downloaded * 100L) / declaredLength).toInt().coerceIn(0, 100)
+                            } else {
+                                -1
+                            }
                         // Atualiza a UI no máximo uma vez por percentual (mais o 100% final),
                         // evitando centenas de mensagens na fila principal em downloads grandes.
                         if (percentage != lastReportedPercentage) {
                             lastReportedPercentage = percentage
-                            if (!closed.get()) mainHandler.post {
-                                if (!closed.get()) onProgress(percentage)
+                            if (!closed.get()) {
+                                mainHandler.post {
+                                    if (!closed.get()) onProgress(percentage)
+                                }
                             }
                         }
                     }
@@ -313,7 +349,7 @@ internal class AppUpdateManager(context: Context) {
             val actualHash = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
             if (!MessageDigest.isEqual(
                     actualHash.toByteArray(Charsets.US_ASCII),
-                    expectedHash.toByteArray(Charsets.US_ASCII)
+                    expectedHash.toByteArray(Charsets.US_ASCII),
                 )
             ) {
                 throw SecurityException("A verificação de segurança da atualização falhou.")
@@ -324,8 +360,10 @@ internal class AppUpdateManager(context: Context) {
                 temporaryFile.copyTo(completedFile, overwrite = true)
                 temporaryFile.delete()
             }
-            if (!closed.get()) mainHandler.post {
-                if (!closed.get()) onProgress(100)
+            if (!closed.get()) {
+                mainHandler.post {
+                    if (!closed.get()) onProgress(100)
+                }
             }
             return completedFile
         } catch (error: Exception) {
@@ -350,24 +388,26 @@ internal class AppUpdateManager(context: Context) {
                 throw SecurityException("O endereço de download não é seguro.")
             }
 
-            val connection = (currentUrl.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 20_000
-                readTimeout = 30_000
-                instanceFollowRedirects = false
-                setRequestProperty("Accept", "application/octet-stream")
-                setRequestProperty("User-Agent", "AprovaTrilha-Android-Updater")
-            }
+            val connection =
+                (currentUrl.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 20_000
+                    readTimeout = 30_000
+                    instanceFollowRedirects = false
+                    setRequestProperty("Accept", "application/octet-stream")
+                    setRequestProperty("User-Agent", "AprovaTrilha-Android-Updater")
+                }
 
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK) return connection
 
             if (responseCode in 300..399) {
-                val location = connection.getHeaderField("Location")
-                    ?: run {
-                        connection.disconnect()
-                        throw IllegalStateException("O servidor não forneceu o arquivo de atualização.")
-                    }
+                val location =
+                    connection.getHeaderField("Location")
+                        ?: run {
+                            connection.disconnect()
+                            throw IllegalStateException("O servidor não forneceu o arquivo de atualização.")
+                        }
                 val redirectedUrl = URL(currentUrl, location)
                 connection.disconnect()
                 if (redirectedUrl.protocol != "https" ||
@@ -386,7 +426,10 @@ internal class AppUpdateManager(context: Context) {
         throw IllegalStateException("O servidor demorou demais para disponibilizar a atualização.")
     }
 
-    private fun readBoundedText(connection: HttpURLConnection, maxBytes: Long): String {
+    private fun readBoundedText(
+        connection: HttpURLConnection,
+        maxBytes: Long,
+    ): String {
         val declaredLength = connection.contentLengthLong
         if (declaredLength > maxBytes) {
             throw IllegalStateException("A resposta de atualização é inválida.")
@@ -409,9 +452,7 @@ internal class AppUpdateManager(context: Context) {
         return output.toString(Charsets.UTF_8.name())
     }
 
-    private fun isOfficialReleaseAssetUrl(value: String): Boolean {
-        return isSupportedAppUpdateAssetUrl(value)
-    }
+    private fun isOfficialReleaseAssetUrl(value: String): Boolean = isSupportedAppUpdateAssetUrl(value)
 
     @Suppress("DEPRECATION")
     private fun installedVersionCode(): Long {
@@ -435,32 +476,37 @@ internal class AppUpdateManager(context: Context) {
      */
     fun isValidUpdatePackage(
         apkFile: File,
-        expectedRelease: AppUpdateRelease? = null
+        expectedRelease: AppUpdateRelease? = null,
     ): Boolean {
         if (!apkFile.isFile || apkFile.length() <= 0L) return false
 
         return try {
-            val candidateInfo = appContext.packageManager.getPackageArchiveInfo(
-                apkFile.absolutePath,
-                0
-            ) ?: return false
+            val candidateInfo =
+                appContext.packageManager.getPackageArchiveInfo(
+                    apkFile.absolutePath,
+                    0,
+                ) ?: return false
 
             if (candidateInfo.packageName != appContext.packageName) return false
 
-            val candidateVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                candidateInfo.longVersionCode
-            } else {
-                @Suppress("DEPRECATION")
-                candidateInfo.versionCode.toLong()
-            }
+            val candidateVersionCode =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    candidateInfo.longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    candidateInfo.versionCode.toLong()
+                }
 
             if (candidateVersionCode <= installedVersionCode()) return false
 
-            if (expectedRelease != null && (
-                candidateVersionCode != expectedRelease.versionCode ||
-                    candidateInfo.versionName != expectedRelease.versionName
+            if (expectedRelease != null &&
+                (
+                    candidateVersionCode != expectedRelease.versionCode ||
+                        candidateInfo.versionName != expectedRelease.versionName
                 )
-            ) return false
+            ) {
+                return false
+            }
 
             true
         } catch (_: Exception) {
