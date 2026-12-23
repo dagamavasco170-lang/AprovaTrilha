@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       release_production:
-        description: "Aplica migrations pendentes no Supabase de produção. Não publica o site nem Edge Functions por si só."
+        description: "Aplica migrations pendentes e executa o fluxo protegido de Edge Functions; não publica GitHub Pages sem publish_github_pages=true."
         required: true
         default: false
         type: boolean
