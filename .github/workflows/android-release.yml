@@ -3,8 +3,8 @@ name: Build and publish EditalRadar Android release
 # API 36 release uses the AndroidX Activity Result contract with Fragment 1.9.2.
 
 on:
-  # Build an APK for every main update, including web/backend-only commits.
-  # Every main push gets a unique Android version and a signed public release when signing is configured.
+  # Build and validate Android artifacts for every main update.
+  # Public releases require a manual workflow_dispatch with publish_release=true.
   push:
     branches: [main]
   pull_request:
@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: "Publicar uma versão Android somente após mudanças relevantes e validação"
+        description: "Autorizar publicação pública do APK/AAB após todos os gates de validação"
         required: true
         type: boolean
         default: false
@@ -601,7 +601,15 @@ jobs:
     name: Publish signed Android release
     needs:
       [freshness, android-build, android-smoke, supabase-migrations-preflight]
-    if: needs.freshness.outputs.eligible == 'true' && needs.supabase-migrations-preflight.outputs.pending == 'false' && github.ref == 'refs/heads/main' && needs.android-build.outputs.release_ready == 'true' && needs.android-smoke.result == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true))
+    # Pushes create and validate artifacts; only an explicit manual dispatch can publish.
+    if: >-
+      needs.freshness.outputs.eligible == 'true' &&
+      needs.supabase-migrations-preflight.outputs.pending == 'false' &&
+      github.ref == 'refs/heads/main' &&
+      needs.android-build.outputs.release_ready == 'true' &&
+      needs.android-smoke.result == 'success' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.publish_release == true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
