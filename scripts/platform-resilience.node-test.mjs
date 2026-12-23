@@ -544,7 +544,7 @@ test("WebView só fica pronta após a interface React montar", () => {
   assert.ok(android.includes("if (pendingFcmTokenDelivery) requestFcmToken()"));
   assert.ok(
     android.includes(
-      'nativeHeaderState.statusText = if (online) "EditalRadar • pronto" else "EditalRadar • disponível offline"',
+      'nativeHeaderState.statusText = if (online) "Cerne Concursos • pronto" else "Cerne Concursos • disponível offline"',
     ),
   );
 });
@@ -1347,7 +1347,7 @@ test("carregamento do WebView é exibido pelo Compose e acompanha progresso e re
   assert.match(nativeHeader, /LinearProgressIndicator/);
   assert.match(nativeHeader, /state\.pageLoadProgress/);
   assert.match(nativeHeader, /state\.isPageLoading/);
-  assert.match(nativeHeader, /contentDescription\s*=\s*"Carregando EditalRadar:/);
+  assert.match(nativeHeader, /contentDescription\s*=\s*"Carregando Cerne Concursos:/);
   assert.ok(
     android.includes(
       "nativeHeaderState.pageLoadProgress = newProgress.coerceIn(0, 100)",
