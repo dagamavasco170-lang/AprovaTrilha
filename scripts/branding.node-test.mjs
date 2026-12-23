@@ -204,6 +204,17 @@ test("documentação usa a marca nova e mantém o nome do APK histórico", () =>
   );
 });
 
+test("documenta a migração manual única do Android após o redirecionamento do repositório", () => {
+  for (const source of [rootReadme, androidReadme]) {
+    assertIncludes(source, "redirecionamento HTTP 301");
+    assertIncludes(source, "sem desinstalar");
+    assertIncludes(
+      source,
+      "https://github.com/dagamavasco170-lang/AprovaTrilha/releases/latest",
+    );
+  }
+});
+
 test("notificações usam a nova marca e não expõem mensagens internas de erro", () => {
   assertIncludes(pushNotifications, "Teste de notificações do AprovaTrilha");
   assertIncludes(
