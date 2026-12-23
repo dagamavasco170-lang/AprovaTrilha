@@ -7,17 +7,20 @@ on:
       - .github/workflows/format-branding-kotlin-temp.yml
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   format:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Checkout PR branch
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref }}
-          persist-credentials: false
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: true
       - name: Download ktlint 1.5.0
         shell: bash
         run: |
@@ -28,10 +31,18 @@ jobs:
       - name: Format only the Kotlin updater file
         run: |
           "$RUNNER_TEMP/ktlint" --format android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt
-      - name: Upload formatted source
-        uses: actions/upload-artifact@v7
-        with:
-          name: aprova-trilha-formatted-updater
-          path: android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt
-          if-no-files-found: error
-          retention-days: 1
+      - name: Commit only the formatter result
+        shell: bash
+        env:
+          BRANCH_NAME: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt
+          if git diff --cached --quiet; then
+            echo "Kotlin updater already formatted."
+            exit 0
+          fi
+          git commit -m "style(android): format updater with ktlint"
+          git push origin "HEAD:${BRANCH_NAME}"
