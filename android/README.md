@@ -70,6 +70,7 @@ A instalação estável 1.3.1801 ainda consulta a API do repositório com o nome
 Quando a primeira release pós-renomeação estiver publicada, abra [AprovaTrilha — última release](https://github.com/dagamavasco170-lang/AprovaTrilha/releases/latest) no navegador do Android, baixe o APK AprovaTrilha com versão superior à instalada e abra o arquivo para instalar a atualização. Na instalação da versão estável 1.3.1801, **não desinstale o aplicativo antes**: o `applicationId` e a chave permanente de assinatura são preservados, então o Android pode instalar o novo APK por cima e manter os dados locais. Depois dessa primeira atualização, o atualizador interno já consultará o novo endereço do repositório.
 
 Versões de depuração antigas assinadas com chaves temporárias podem exigir uma instalação limpa; consulte [ANDROID_SIGNING.md](../ANDROID_SIGNING.md) antes de remover qualquer instalação que não seja a release estável.
+
 ## Integridade das atualizações e distribuição
 
 - O atualizador consulta somente a release estável oficial do GitHub e limita o tamanho da resposta de metadados.

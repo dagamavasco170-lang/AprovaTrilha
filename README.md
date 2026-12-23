@@ -77,6 +77,7 @@ As alterações são guardadas como sobreposições: fichas preexistentes podem 
 ### Primeira atualização do Android após a mudança de marca
 
 A versão estável 1.3.1801 ainda consulta o endereço antigo do repositório e não acompanha o redirecionamento HTTP 301 do GitHub. Quando a primeira release AprovaTrilha for publicada, faça a atualização inicial manualmente pela [página oficial de releases](https://github.com/dagamavasco170-lang/AprovaTrilha/releases/latest): baixe o novo APK e instale **por cima do aplicativo existente, sem desinstalar**. O identificador do pacote e a assinatura permanente são mantidos para preservar a compatibilidade e os dados locais. Depois dessa migração única, o atualizador do app usará o novo endereço.
+
 ## Instalação e uso offline
 
 O AprovaTrilha pode ser instalado no celular ou computador pelo menu de instalação do navegador. No iPhone/iPad, use Compartilhar → Adicionar à Tela de Início no Safari. O service worker mantém a interface e os arquivos estáticos em cache para permitir a abertura após a primeira visita online. Sem internet, o catálogo já carregado e os dados locais continuam acessíveis; login, sincronização com a conta e atualização do catálogo dependem de conexão. O navegador atualiza o aplicativo quando uma nova versão é publicada.
