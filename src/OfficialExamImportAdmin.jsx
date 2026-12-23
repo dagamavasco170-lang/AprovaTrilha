@@ -676,7 +676,7 @@ export default function OfficialExamImportAdmin({ authClient, userId }) {
         !manifest.imports.length
       ) {
         throw new Error(
-          "Arquivo inválido: selecione um manifesto gerado pelo importador do EditalRadar.",
+          "Arquivo inválido: selecione um manifesto gerado pelo importador do Cerne Concursos.",
         );
       }
       if (manifest.imports.length > 300)

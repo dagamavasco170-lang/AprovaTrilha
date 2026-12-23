@@ -2158,7 +2158,7 @@ export default function StudyArea({
                   }
                 >
                   <option>Todas</option>
-                  <option>EditalRadar</option>
+                  <option value="EditalRadar">Cerne Concursos</option>
                   <option>Provas oficiais e licenciadas</option>
                 </select>
               </label>
@@ -2686,7 +2686,7 @@ export default function StudyArea({
                             publicação com fonte rastreável. A explicação geral
                             do gabarito está disponível acima; a análise
                             individual de cada alternativa será exibida quando
-                            houver fundamentação validada. O EditalRadar não
+                            houver fundamentação validada. O Cerne Concursos não
                             inventará justificativas.
                           </p>
                         ))}
@@ -2997,7 +2997,7 @@ export default function StudyArea({
                     : question.origin === "licensed"
                       ? "Questão real reproduzida sob licença/autorização registrada. Fonte: " +
                         question.sourceUrl
-                      : "Questão autoral criada pelo EditalRadar em formato de treino. Não é questão oficial nem reprodução de prova."}{" "}
+                      : "Questão autoral criada pelo Cerne Concursos em formato de treino. Não é questão oficial nem reprodução de prova."}{" "}
                   Confira sempre o edital e a legislação atualizada.
                 </small>
               </div>
@@ -3139,7 +3139,7 @@ export default function StudyArea({
                 <span>
                   <strong>Videoaulas</strong>
                   <small>
-                    Assista a aulas do YouTube dentro do EditalRadar.
+                    Assista a aulas do YouTube dentro do Cerne Concursos.
                   </small>
                 </span>
                 <b>→</b>

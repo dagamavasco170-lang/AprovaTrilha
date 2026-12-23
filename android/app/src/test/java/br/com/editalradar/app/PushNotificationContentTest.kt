@@ -14,7 +14,7 @@ class PushNotificationContentTest {
 
     @Test
     fun fallsBackToDefaultTitleWhenBothTitlesAreBlank() {
-        assertEquals("EditalRadar", resolvePushNotificationTitle("", null))
+        assertEquals("Cerne Concursos", resolvePushNotificationTitle("", null))
     }
 
     @Test
