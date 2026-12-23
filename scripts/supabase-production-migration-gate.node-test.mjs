@@ -88,7 +88,7 @@ test("Edge Functions podem ser atualizadas isoladamente sem aplicar migrations",
 
   assert.ok(
     preflight.includes(
-      "inputs.release_production || inputs.publish_edge_functions",
+      "inputs.release_production || inputs.publish_site || inputs.publish_edge_functions",
     ),
   );
   assert.ok(migrations.includes("inputs.release_production"));
