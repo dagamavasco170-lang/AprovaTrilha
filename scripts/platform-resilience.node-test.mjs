@@ -322,7 +322,7 @@ test("workflow Android calcula a versão no CI e docs apontam para versão está
 
 test("WebView mantém navegação interna restrita à origem e ao caminho do app", () => {
   assert.match(android, /private fun isInternalAppUrl\(uri: Uri\)/);
-  assert.match(android, /HOME_PATH = "\/editalradar\/"/);
+  assert.match(android, /HOME_PATH = "\/AprovaTrilha\/"/);
   assert.match(android, /uri\.encodedUserInfo != null/);
   assert.match(android, /uri\.port != -1 && uri\.port != 443/);
   assert.ok(android.includes("path.split('/').none { segment ->"));
