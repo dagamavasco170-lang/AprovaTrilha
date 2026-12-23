@@ -36,7 +36,7 @@ export default class PanelErrorBoundary extends React.Component {
             Não foi possível carregar {this.props.label || "esta seção"}.
           </strong>
           <p className="muted">
-            O restante do EditalRadar continua disponível. Tente novamente ou
+            O restante do Cerne Concursos continua disponível. Tente novamente ou
             recarregue a página.
           </p>
           <div className="panel-error-actions">
