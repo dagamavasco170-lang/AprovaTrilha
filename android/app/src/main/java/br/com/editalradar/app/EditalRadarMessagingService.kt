@@ -19,7 +19,7 @@ internal fun resolvePushNotificationTitle(
         dataTitle?.takeIf { it.isNotBlank() }
             ?: notificationTitle?.takeIf { it.isNotBlank() }
             ?: "AprovaTrilha"
-    ).take(90)
+    ).take(90).replace("EditalRadar", "AprovaTrilha")
 
 internal fun resolvePushNotificationBody(
     dataBody: String?,

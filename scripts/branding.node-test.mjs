@@ -79,6 +79,8 @@ test("Android apresenta a marca nova sem trocar applicationId ou callback OAuth"
   assert.match(messagingService, /\?: "AprovaTrilha"/);
   assert.match(pushTitleTest, /assertEquals\("AprovaTrilha"/);
   assert.match(appSource, /Notificações do AprovaTrilha/);
+  assert.match(appSource, /brand-mark">A/);
+  assert.match(appSource, /Aprova<span className="brand-light">Trilha/);
   assert.match(mainActivity, /"Conteúdo do AprovaTrilha"/);
   assert.doesNotMatch(
     mainActivity,

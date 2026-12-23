@@ -13,6 +13,14 @@ class PushNotificationContentTest {
     }
 
     @Test
+    fun replacesLegacyProductBrandInPushTitles() {
+        assertEquals(
+            "Teste de notificações do AprovaTrilha",
+            resolvePushNotificationTitle("Teste de notificações do EditalRadar", null),
+        )
+    }
+
+    @Test
     fun fallsBackToDefaultTitleWhenBothTitlesAreBlank() {
         assertEquals("AprovaTrilha", resolvePushNotificationTitle("", null))
     }

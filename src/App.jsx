@@ -2004,8 +2004,8 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       <aside className="sidebar">
         <a className="brand" href="#inicio" onClick={() => setPage("inicio")}>
-          <span className="brand-mark">E</span>
-          <span>Edital<span className="brand-light">Radar</span><small>SEU PRÓXIMO PASSO</small></span>
+          <span className="brand-mark">A</span>
+          <span>Aprova<span className="brand-light">Trilha</span><small>SUA PREPARAÇÃO</small></span>
         </a>
         <div className="side-label">MENU PRINCIPAL</div>
         <nav className="sidebar-nav" aria-label="Navegação principal" data-items={isAdmin ? "6" : "5"}>
