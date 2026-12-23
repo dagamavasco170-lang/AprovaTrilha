@@ -19,7 +19,7 @@ describe("Cerne Concursos", () => {
     render(<App authClient={null} authConfigured={false} />);
 
     expect(
-      screen.getByRole("link", { name: "Cerne Concursos — início" })
+      screen.getByRole("link", { name: "Cerne Concursos — início" }),
     ).toBeInTheDocument();
   });
 
