@@ -4,6 +4,10 @@ import { consumeStudyQuestionExplanationRateLimit } from "./rate-limit.js";
 import { isTutorQuestionEligibleByRights } from "../radar-ai-tutor/validation.js";
 import { mapReviewedOfficialQuestion } from "../../../src/radar-ai/official-question-db-adapter.js";
 import { buildOfficialQuestionContext } from "../../../src/radar-ai/official-question-context.js";
+import {
+  PayloadTooLargeError,
+  readBoundedJsonBody,
+} from "../_shared/request-body.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,7 +47,7 @@ function normalizeOptions(value: unknown) {
     .filter((item) => item.id && item.text);
 }
 
-Deno.serve(async (req: Request) => {
+export async function handleStudyQuestionExplanation(req: Request) {
   if (req.method === "OPTIONS")
     return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST")
@@ -57,11 +61,10 @@ Deno.serve(async (req: Request) => {
 
   let body: any;
   try {
-    const raw = await req.text();
-    if (raw.length > 5000)
+    body = await readBoundedJsonBody(req, 5000);
+  } catch (error) {
+    if (error instanceof PayloadTooLargeError)
       return json({ error: "Solicitação excede o limite permitido." }, 413);
-    body = JSON.parse(raw);
-  } catch {
     return json({ error: "JSON inválido." }, 400);
   }
   const questionId = Number(body?.questionId);
@@ -372,4 +375,8 @@ Deno.serve(async (req: Request) => {
     console.error("study-question-explanation failed:", error);
     return json({ error: "Falha ao preparar a explicação pedagógica." }, 500);
   }
-});
+}
+
+if (import.meta.main) {
+  Deno.serve(handleStudyQuestionExplanation);
+}
