@@ -305,13 +305,13 @@ Deno.test(
       const request =
         input instanceof Request ? input : new Request(input, init);
       const url = new URL(request.url);
-      requestOrder.push(
-        url.hostname === "generativelanguage.googleapis.com"
-          ? url.hostname
-          : url.pathname === "/rest/v1/radar_ai_tutor_candidates"
-            ? "candidate:" + request.method
-            : url.pathname,
-      );
+      if (url.hostname === "generativelanguage.googleapis.com") {
+        requestOrder.push(url.hostname);
+      } else if (url.pathname === "/rest/v1/radar_ai_tutor_candidates") {
+        requestOrder.push("candidate:" + request.method);
+      } else {
+        requestOrder.push(url.pathname);
+      }
 
       if (url.pathname === "/auth/v1/user") {
         return Response.json({
@@ -425,12 +425,10 @@ Deno.test(
       "literal-match-only; semantic-entailment-not-evaluated",
       "a limitação da validação literal deve permanecer explícita",
     );
-    const modelIndex = requestOrder.findIndex(
-      (path) => path.includes("generativelanguage.googleapis.com"),
+    const modelIndex = requestOrder.indexOf(
+      "generativelanguage.googleapis.com",
     );
-    const insertIndex = requestOrder.findIndex(
-      (path) => path === "candidate:POST",
-    );
+    const insertIndex = requestOrder.indexOf("candidate:POST");
     assert(
       modelIndex >= 0 && insertIndex > modelIndex,
       "a candidata só pode ser persistida depois da geração e validação",
