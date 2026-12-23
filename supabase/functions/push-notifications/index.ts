@@ -276,7 +276,7 @@ Deno.serve(async (req: Request) => {
   try {
     context = await authenticate(req);
   } catch (error) {
-    return json({ error: String(error?.message || error) }, 401);
+    return json({ error: error instanceof Error ? error.message : String(error) }, 401);
   }
 
   const { user, adminDb } = context;
@@ -492,6 +492,6 @@ Deno.serve(async (req: Request) => {
       retry_expired: retryExpired,
     });
   } catch (error) {
-    return json({ error: String(error?.message || error).slice(0, 300) }, 502);
+    return json({ error: (error instanceof Error ? error.message : String(error)).slice(0, 300) }, 502);
   }
 });
