@@ -44,16 +44,19 @@ test("preflight detecta migrations pendentes em leitura e falha de forma fechada
   assert.ok(!preflight.includes("supabase db push --yes"));
 });
 
-test("push na main só publica o GitHub Pages quando não há migrations pendentes", () => {
+test("GitHub Pages exige workflow_dispatch manual e autorização explícita de produção", () => {
+  const input = webWorkflow.slice(
+    webWorkflow.indexOf("  workflow_dispatch:"),
+    webWorkflow.indexOf("\n\npermissions:"),
+  );
   const deploy = getJob(webWorkflow, "deploy");
 
-  assert.ok(
-    deploy.includes(
-      "needs.supabase-migrations-preflight.outputs.pending == 'false'",
-    ),
-  );
+  assert.ok(input.includes("release_production:"));
+  assert.ok(input.includes("default: false"));
+  assert.ok(deploy.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(deploy.includes("inputs.release_production"));
   assert.ok(deploy.includes("needs.supabase-migrations.result == 'success'"));
-  assert.ok(deploy.includes("github.event_name == 'push'"));
+  assert.ok(!deploy.includes("github.event_name == 'push'"));
   assert.ok(
     deploy.includes(
       "needs: [build, supabase-migrations-preflight, supabase-migrations]",
