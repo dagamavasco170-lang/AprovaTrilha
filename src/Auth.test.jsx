@@ -90,12 +90,10 @@ const createAuthClient = () => {
     adminDiscoveries,
     callback: null,
     functions: {
-      invoke: vi
-        .fn()
-        .mockResolvedValue({
-          data: { ok: true, total: 1, sent: 1, failed: 0 },
-          error: null,
-        }),
+      invoke: vi.fn().mockResolvedValue({
+        data: { ok: true, total: 1, sent: 1, failed: 0 },
+        error: null,
+      }),
     },
     auth: {
       getSession: vi
@@ -106,12 +104,10 @@ const createAuthClient = () => {
         return { data: { subscription: { unsubscribe: vi.fn() } } };
       }),
       signInWithPassword: vi.fn().mockResolvedValue({ error: null }),
-      signInWithOAuth: vi
-        .fn()
-        .mockResolvedValue({
-          data: { provider: "google", url: "https://accounts.google.com/" },
-          error: null,
-        }),
+      signInWithOAuth: vi.fn().mockResolvedValue({
+        data: { provider: "google", url: "https://accounts.google.com/" },
+        error: null,
+      }),
       signUp: vi
         .fn()
         .mockResolvedValue({ data: { session: null }, error: null }),
