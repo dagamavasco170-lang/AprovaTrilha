@@ -32,7 +32,7 @@ function assertUuid(value: unknown, message: string) {
   assert(typeof value === "string" && UUID_PATTERN.test(value), message);
 }
 
-function createTutorRequest() {
+function createTutorRequest(questionId = 1001) {
   return new Request("https://edge.test/functions/v1/radar-ai-tutor", {
     method: "POST",
     headers: {
@@ -40,13 +40,13 @@ function createTutorRequest() {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      questionId: 1001,
+      questionId,
       message: "Explique a justificativa cadastrada.",
     }),
   });
 }
 
-async function invokeWithMocks(fetchMock: typeof fetch) {
+async function invokeWithMocks(fetchMock: typeof fetch, questionId = 1001) {
   const originalFetch = globalThis.fetch;
   const originalConsoleError = console.error;
   const logs: unknown[][] = [];
@@ -57,7 +57,7 @@ async function invokeWithMocks(fetchMock: typeof fetch) {
   };
 
   try {
-    const response = await handleTutorRequest(createTutorRequest());
+    const response = await handleTutorRequest(createTutorRequest(questionId));
     return {
       status: response.status,
       body: (await response.json()) as Record<string, unknown>,
@@ -374,7 +374,7 @@ Deno.test(
       }
 
       return new Response("Unexpected request", { status: 404 });
-    });
+    }, questionId);
 
     assertEquals(result.status, 200, "HTTP status");
     assertEquals(
