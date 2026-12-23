@@ -66,10 +66,10 @@ async function assertRejectedBeforeExternalCalls(
   const streamed = createOversizedStreamRequest(maxBytes);
   const originalFetch = globalThis.fetch;
   let fetchCalls = 0;
-  globalThis.fetch = async () => {
+  globalThis.fetch = () => {
     fetchCalls += 1;
-    throw new Error(
-      "Oversized request must be rejected before network access.",
+    return Promise.reject(
+      new Error("Oversized request must be rejected before network access."),
     );
   };
 
