@@ -422,8 +422,8 @@ Deno.test(
       "literal-match-only; semantic-entailment-not-evaluated",
       "a limitação da validação literal deve permanecer explícita",
     );
-    const modelIndex = requestOrder.findIndex((path) =>
-      path.includes("generativelanguage.googleapis.com")
+    const modelIndex = requestOrder.findIndex(
+      (path) => path.includes("generativelanguage.googleapis.com"),
     );
     const insertIndex = requestOrder.findIndex(
       (path) => path === "candidate:POST",
