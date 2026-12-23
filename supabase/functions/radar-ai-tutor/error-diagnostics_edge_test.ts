@@ -296,7 +296,9 @@ Deno.test(
       },
     };
 
-    let insertedCandidate: Record<string, unknown> | null = null;
+    const captured: {
+      insertedCandidate: Record<string, unknown> | null;
+    } = { insertedCandidate: null };
     let userDataAuthorization = "";
     const requestOrder: string[] = [];
     const result = await invokeWithMocks(async (input, init) => {
@@ -350,7 +352,7 @@ Deno.test(
       if (url.pathname === "/rest/v1/radar_ai_tutor_candidates") {
         if (request.method === "GET") return Response.json([]);
         if (request.method === "POST") {
-          insertedCandidate = await request.json();
+          captured.insertedCandidate = await request.json();
           return Response.json(
             { id: "33333333-3333-4333-8333-333333333333" },
             { status: 201 },
@@ -394,6 +396,7 @@ Deno.test(
       "Bearer " + TEST_USER_TOKEN,
       "o progresso deve ser lido com o JWT do estudante",
     );
+    const insertedCandidate = captured.insertedCandidate;
     assert(insertedCandidate, "a candidata validada deve ser persistida");
     assertEquals(
       (insertedCandidate.answer as Record<string, unknown>).text,
