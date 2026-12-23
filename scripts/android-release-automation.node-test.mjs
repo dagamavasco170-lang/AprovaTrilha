@@ -39,7 +39,9 @@ test("Android gera uma versão única e crescente em cada push na main", () => {
   ]);
 });
 
-test("Android mantém builds verificados em pushes e exige autorização manual para publicar", () => {
+test(
+  "Android mantém builds verificados em pushes e exige autorização manual para publicar",
+  () => {
   assertIncludes(androidWorkflow, [
     "workflow_dispatch:",
     'description: "Autorizar publicação pública do APK/AAB após todos os gates de validação"',
@@ -58,12 +60,17 @@ test("Android mantém builds verificados em pushes e exige autorização manual 
     "make_latest: ${{ steps.freshness.outputs.is_latest }}",
   ]);
 
-  const publishReleaseJob = androidWorkflow.split("\n  publish-release:\n")[1] || "";
+  const publishReleaseJob =
+    androidWorkflow.split("\n  publish-release:\n")[1] || "";
   const conditionStart = publishReleaseJob.indexOf("    if: >-\n");
-  const conditionEnd = publishReleaseJob.indexOf("\n    runs-on:", conditionStart);
-  const publishReleaseCondition = conditionStart >= 0 && conditionEnd > conditionStart
-    ? publishReleaseJob.slice(conditionStart, conditionEnd)
-    : "";
+  const conditionEnd = publishReleaseJob.indexOf(
+    "\n    runs-on:",
+    conditionStart,
+  );
+  const publishReleaseCondition =
+    conditionStart >= 0 && conditionEnd > conditionStart
+      ? publishReleaseJob.slice(conditionStart, conditionEnd)
+      : "";
 
   assert.ok(
     publishReleaseCondition.length > 0,
