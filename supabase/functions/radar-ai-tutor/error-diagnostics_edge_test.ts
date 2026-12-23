@@ -289,7 +289,10 @@ Deno.test(
         ],
         alternatives: [
           { option: "A", analysis: "Corresponde à finalidade informada." },
-          { option: "B", analysis: "Propõe publicação sem a revisão necessária." },
+          {
+            option: "B",
+            analysis: "Propõe publicação sem a revisão necessária.",
+          },
         ],
         takeaway: "A resposta precisa estar vinculada a evidência verificável.",
         nextStep: "Revise as evidências antes de aprovar.",
@@ -440,4 +443,3 @@ Deno.test(
     );
   },
 );
-
