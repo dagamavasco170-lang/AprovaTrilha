@@ -14,7 +14,13 @@ afterEach(() => {
   window.history.replaceState({}, "", window.location.pathname + window.location.search);
 });
 
-describe("EditalRadar", () => {
+describe("Cerne Concursos", () => {
+  it("exibe a nova marca no menu lateral", () => {
+    render(<App authClient={null} authConfigured={false} />);
+
+    expect(screen.getByRole("link", { name: "Cerne Concursos — início" })).toBeInTheDocument();
+  });
+
   it("migra a preferência de modo escuro gravada pelas versões anteriores", () => {
     localStorage.clear();
     localStorage.setItem("er-theme", "dark");
@@ -81,7 +87,7 @@ describe("EditalRadar", () => {
     localStorage.clear();
     render(<App authClient={null} authConfigured={false} />);
     fireEvent.click(screen.getByRole("button", { name: /Ver notificações/ }));
-    const panel = within(screen.getByRole("region", { name: "Notificações do EditalRadar" }));
+    const panel = within(screen.getByRole("region", { name: "Notificações do Cerne Concursos" }));
     expect(panel.queryByText(/Firebase|Cloud Messaging|Supabase|SQL Editor|FCM|token|sincronização|cache/i)).not.toBeInTheDocument();
     expect(panel.queryByRole("button", { name: /Testar recebimento push|Testar em segundo plano/i })).not.toBeInTheDocument();
   });
@@ -277,7 +283,7 @@ describe("EditalRadar", () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: "Como instalar" }));
-    const dialog = screen.getByRole("dialog", { name: "Instale o EditalRadar" });
+    const dialog = screen.getByRole("dialog", { name: "Instale o Cerne Concursos" });
     expect(within(dialog).getByText("Android")).toBeInTheDocument();
     expect(within(dialog).getByText("iPhone ou iPad")).toBeInTheDocument();
     expect(within(dialog).getByText("Computador")).toBeInTheDocument();
