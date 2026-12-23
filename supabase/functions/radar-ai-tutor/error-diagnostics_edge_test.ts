@@ -232,3 +232,199 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "gera candidata fundamentada e a mantém pendente de revisão humana no caminho de sucesso",
+  async () => {
+    const userId = "22222222-2222-4222-8222-222222222222";
+    const questionId = 4242;
+    const sourceUrl = "https://example.test/questions/4242";
+    const question = {
+      id: questionId,
+      discipline: "Conhecimentos gerais",
+      topic: "Validação de evidências",
+      board: "Banca de Teste",
+      exam_name: "Prova de Integração",
+      exam_year: 2026,
+      prompt: "Qual é o objetivo do teste?",
+      options: [
+        { id: "A", text: "Validar evidências" },
+        { id: "B", text: "Publicar sem revisão" },
+      ],
+      explanation: "A resposta deve ser conferida antes da liberação.",
+      source_url: sourceUrl,
+      published: true,
+      origin: "ai_generated",
+      review_status: "admin_approved",
+      license_status: "public_domain",
+    };
+    const answer = {
+      answer: "A",
+      explanation: "A resposta deve ser conferida antes da liberação.",
+    };
+    const generatedCandidate = {
+      text: "O teste verifica se a explicação está apoiada no conteúdo registrado.",
+      claims: [
+        {
+          text: "A finalidade é validar evidências.",
+          evidence: [
+            {
+              sourceId: "question:" + questionId,
+              quote: "Enunciado: Qual é o objetivo do teste?",
+            },
+          ],
+        },
+      ],
+      references: [
+        {
+          sourceId: "question:" + questionId,
+          title: "Banca de Teste · Prova de Integração · 2026 · Questão 4242",
+          url: sourceUrl,
+        },
+      ],
+      pedagogy: {
+        steps: [
+          "Leia o objetivo descrito no enunciado.",
+          "Compare cada alternativa com a justificativa cadastrada.",
+        ],
+        alternatives: [
+          { option: "A", analysis: "Corresponde à finalidade informada." },
+          { option: "B", analysis: "Propõe publicação sem a revisão necessária." },
+        ],
+        takeaway: "A resposta precisa estar vinculada a evidência verificável.",
+        nextStep: "Revise as evidências antes de aprovar.",
+      },
+    };
+
+    let insertedCandidate: Record<string, unknown> | null = null;
+    let userDataAuthorization = "";
+    const requestOrder: string[] = [];
+    const result = await invokeWithMocks(async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      const url = new URL(request.url);
+      requestOrder.push(url.pathname);
+
+      if (url.pathname === "/auth/v1/user") {
+        return Response.json({
+          id: userId,
+          aud: "authenticated",
+          role: "authenticated",
+          email: "student@example.test",
+          app_metadata: {},
+          user_metadata: {},
+          created_at: "2026-01-01T00:00:00.000Z",
+        });
+      }
+
+      if (
+        url.pathname ===
+        "/rest/v1/rpc/consume_study_question_explanation_rate_limit"
+      ) {
+        return Response.json(true);
+      }
+
+      if (url.pathname === "/rest/v1/user_data") {
+        userDataAuthorization = request.headers.get("authorization") || "";
+        return Response.json({
+          question_progress: {
+            attempts: [{ questionId, correct: true }],
+          },
+        });
+      }
+
+      if (url.pathname === "/rest/v1/study_questions") {
+        return Response.json(question);
+      }
+
+      if (url.pathname === "/rest/v1/study_question_answers") {
+        return Response.json(answer);
+      }
+
+      if (url.pathname === "/rest/v1/radar_ai_tutor_candidates") {
+        if (request.method === "GET") return Response.json([]);
+        if (request.method === "POST") {
+          insertedCandidate = await request.json();
+          return Response.json(
+            [{ id: "33333333-3333-4333-8333-333333333333" }],
+            { status: 201 },
+          );
+        }
+      }
+
+      if (url.hostname === "generativelanguage.googleapis.com") {
+        return Response.json({
+          candidates: [
+            {
+              finishReason: "STOP",
+              content: { parts: [{ text: JSON.stringify(generatedCandidate) }] },
+            },
+          ],
+        });
+      }
+
+      return new Response("Unexpected request", { status: 404 });
+    });
+
+    assertEquals(result.status, 200, "HTTP status");
+    assertEquals(
+      result.body.status,
+      "pending-human-review",
+      "a resposta gerada deve aguardar revisão humana",
+    );
+    assertEquals(
+      result.body.candidateId,
+      "33333333-3333-4333-8333-333333333333",
+      "ID da candidata registrada",
+    );
+    assert(
+      !("answer" in result.body),
+      "a resposta não pode ser liberada ao estudante antes da revisão",
+    );
+    assertEquals(
+      userDataAuthorization,
+      "Bearer " + TEST_USER_TOKEN,
+      "o progresso deve ser lido com o JWT do estudante",
+    );
+    assert(insertedCandidate, "a candidata validada deve ser persistida");
+    assertEquals(
+      (insertedCandidate.answer as Record<string, unknown>).text,
+      generatedCandidate.text,
+      "o conteúdo validado deve ser armazenado para revisão",
+    );
+    assertEquals(
+      insertedCandidate.question_id,
+      questionId,
+      "a candidata deve permanecer vinculada à questão solicitada",
+    );
+    assertEquals(
+      insertedCandidate.created_by,
+      userId,
+      "a candidata deve permanecer vinculada ao estudante autenticado",
+    );
+    assert(
+      typeof insertedCandidate.source_snapshot_sha256 === "string" &&
+        /^[0-9a-f]{64}$/.test(
+          insertedCandidate.source_snapshot_sha256 as string,
+        ),
+      "o snapshot da fonte deve ser armazenado com SHA-256",
+    );
+    assertEquals(
+      insertedCandidate.validator_assessment,
+      "literal-match-only; semantic-entailment-not-evaluated",
+      "a limitação da validação literal deve permanecer explícita",
+    );
+    const modelIndex = requestOrder.findIndex((path) =>
+      path.includes("generativelanguage.googleapis.com")
+    );
+    const insertIndex = requestOrder.findIndex(
+      (path) => path === "/rest/v1/radar_ai_tutor_candidates",
+    );
+    assert(
+      modelIndex >= 0 && insertIndex > modelIndex,
+      "a candidata só pode ser persistida depois da geração e validação",
+    );
+    assertEquals(result.logs.length, 0, "o caminho de sucesso não deve logar erros");
+  },
+);
+
