@@ -44,18 +44,25 @@ test("preflight detecta migrations pendentes em leitura e falha de forma fechada
   assert.ok(!preflight.includes("supabase db push --yes"));
 });
 
-test("GitHub Pages exige workflow_dispatch manual e autorização explícita de produção", () => {
+test("GitHub Pages exige opt-in manual próprio e preflight remoto limpo", () => {
   const input = webWorkflow.slice(
     webWorkflow.indexOf("  workflow_dispatch:"),
     webWorkflow.indexOf("\n\npermissions:"),
   );
+  const preflight = getJob(webWorkflow, "supabase-migrations-preflight");
   const deploy = getJob(webWorkflow, "deploy");
 
-  assert.ok(input.includes("release_production:"));
+  assert.ok(input.includes("publish_github_pages:"));
   assert.ok(input.includes("default: false"));
+  assert.ok(preflight.includes("inputs.publish_github_pages"));
   assert.ok(deploy.includes("github.event_name == 'workflow_dispatch'"));
-  assert.ok(deploy.includes("inputs.release_production"));
-  assert.ok(deploy.includes("needs.supabase-migrations.result == 'success'"));
+  assert.ok(deploy.includes("inputs.publish_github_pages"));
+  assert.ok(
+    deploy.includes("needs.supabase-migrations-preflight.outputs.pending == 'false'"),
+  );
+  assert.ok(
+    deploy.includes("inputs.release_production && needs.supabase-migrations.result == 'success'"),
+  );
   assert.ok(!deploy.includes("github.event_name == 'push'"));
   assert.ok(
     deploy.includes(
@@ -71,7 +78,7 @@ test("Edge Functions podem ser atualizadas isoladamente sem aplicar migrations",
 
   assert.ok(
     preflight.includes(
-      "inputs.release_production || inputs.publish_edge_functions",
+      "inputs.release_production || inputs.publish_edge_functions ||\n        inputs.publish_github_pages",
     ),
   );
   assert.ok(migrations.includes("inputs.release_production"));
