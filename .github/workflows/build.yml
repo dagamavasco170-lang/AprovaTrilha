@@ -50,6 +50,10 @@ jobs:
             npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           fi
           npm ci --no-audit --no-fund
+      - name: TEMPORÁRIO diagnóstico de formatação Prettier
+        run: |
+          npx --yes prettier@3.5.3 --write AI_CHANGELOG.md supabase/functions/_shared/request-body_handlers_edge_test.ts
+          git diff -- AI_CHANGELOG.md supabase/functions/_shared/request-body_handlers_edge_test.ts
       - name: Executar testes
         run: npm test
       - name: Configurar Deno para testes reais da Edge Function
