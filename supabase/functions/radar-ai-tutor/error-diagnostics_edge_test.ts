@@ -363,7 +363,9 @@ Deno.test(
           candidates: [
             {
               finishReason: "STOP",
-              content: { parts: [{ text: JSON.stringify(generatedCandidate) }] },
+              content: {
+                parts: [{ text: JSON.stringify(generatedCandidate) }],
+              },
             },
           ],
         });
@@ -430,7 +432,11 @@ Deno.test(
       modelIndex >= 0 && insertIndex > modelIndex,
       "a candidata só pode ser persistida depois da geração e validação",
     );
-    assertEquals(result.logs.length, 0, "o caminho de sucesso não deve logar erros");
+    assertEquals(
+      result.logs.length,
+      0,
+      "o caminho de sucesso não deve logar erros",
+    );
   },
 );
 
