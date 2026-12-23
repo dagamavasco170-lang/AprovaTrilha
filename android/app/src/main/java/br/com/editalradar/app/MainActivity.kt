@@ -97,11 +97,11 @@ internal const val GOOGLE_CALLBACK_PENDING_STATUS_MESSAGE =
 
 class MainActivity : ComponentActivity() {
     companion object {
-        private const val HOME_URL = "https://dagamavasco170-lang.github.io/editalradar/"
+        private const val HOME_URL = "https://dagamavasco170-lang.github.io/AprovaTrilha/"
         private const val HOME_HOST = "dagamavasco170-lang.github.io"
         private const val DEBUG_ASSET_HOST = "appassets.androidplatform.net"
         private const val DEBUG_ASSET_HOME_URL = "https://appassets.androidplatform.net/"
-        private const val HOME_PATH = "/editalradar/"
+        private const val HOME_PATH = "/AprovaTrilha/"
         private const val MAX_OAUTH_CODE_CHARS = 4096
         private const val NOTIFICATION_CHANNEL_ID = "editalradar_updates"
         private const val MAX_NATIVE_MESSAGE_CHARS = 2_048
@@ -432,7 +432,7 @@ class MainActivity : ComponentActivity() {
                 nativeHeaderState.updateDescription = if (release != null) {
                     "Atualização ${release.versionName} disponível. Toque para baixar."
                 } else {
-                    "Verificar atualizações do EditalRadar"
+                    "Verificar atualizações do AprovaTrilha"
                 }
 
                 if (release != null) {
@@ -453,7 +453,7 @@ class MainActivity : ComponentActivity() {
         val notes = release.releaseNotes.ifBlank { "Melhorias de estabilidade e segurança." }
         themedAlertDialogBuilder()
             .setTitle("Nova versão disponível")
-            .setMessage("EditalRadar ${release.versionName}\n\n$notes")
+            .setMessage("AprovaTrilha ${release.versionName}\n\n$notes")
             .setPositiveButton("Baixar e instalar") { _, _ -> downloadAndInstall(release) }
             .setNegativeButton("Mais tarde", null)
             .show()
@@ -555,7 +555,7 @@ class MainActivity : ComponentActivity() {
 
             themedAlertDialogBuilder()
                 .setTitle("Permitir instalação")
-                .setMessage("Para concluir a atualização, permita que o EditalRadar instale sua própria atualização. O Android mostrará essa autorização uma única vez.")
+                .setMessage("Para concluir a atualização, permita que o AprovaTrilha instale sua própria atualização. O Android mostrará essa autorização uma única vez.")
                 .setPositiveButton("Abrir configurações") { _, _ ->
                     try {
                         val settingsIntent = Intent(
@@ -763,7 +763,7 @@ class MainActivity : ComponentActivity() {
                     dispatchPendingOAuthErrorIfReady()
                     dispatchPendingOAuthCodeIfReady()
                     val online = isInternetAvailable()
-                    nativeHeaderState.statusText = if (online) "EditalRadar • pronto" else "EditalRadar • disponível offline"
+                    nativeHeaderState.statusText = if (online) "AprovaTrilha • pronto" else "AprovaTrilha • disponível offline"
                     nativeHeaderState.statusTextColor =
                         if (isDarkThemeEnabled) Color.rgb(229, 237, 248) else Color.WHITE
                     nativeHeaderState.statusBackgroundColor =
@@ -832,7 +832,7 @@ class MainActivity : ComponentActivity() {
                         nativeHeaderState.statusText = "Não foi possível abrir o link externo."
                     }
                 } else {
-                    nativeHeaderState.statusText = "Este link não pode ser aberto dentro do EditalRadar."
+                    nativeHeaderState.statusText = "Este link não pode ser aberto dentro do AprovaTrilha."
                 }
                 return true
             }
@@ -975,7 +975,7 @@ class MainActivity : ComponentActivity() {
 
         nativeHeaderState.pageLoadProgress = 0
         nativeHeaderState.isPageLoading = true
-        setStatusWarning("O EditalRadar precisou reiniciar uma página e já está se recuperando…")
+        setStatusWarning("O AprovaTrilha precisou reiniciar uma página e já está se recuperando…")
 
         return try {
             configureWebView()
@@ -985,7 +985,7 @@ class MainActivity : ComponentActivity() {
         } catch (error: Exception) {
             nativeHeaderState.pageLoadProgress = 100
             nativeHeaderState.isPageLoading = false
-            nativeHeaderState.statusText = "Não foi possível reabrir o EditalRadar agora. Feche e abra o aplicativo novamente."
+            nativeHeaderState.statusText = "Não foi possível reabrir o AprovaTrilha agora. Feche e abra o aplicativo novamente."
             SafeLogger.w("EditalRadarWebView", "WebView recovery initialization failed", error)
             true
         }
@@ -1147,8 +1147,8 @@ class MainActivity : ComponentActivity() {
             "set_theme" -> applyNativeTheme(message.optString("theme") == "dark")
             "request_notification_permission" -> requestNativeNotificationPermission()
             "show_notification" -> {
-                val title = message.optString("title", "EditalRadar")
-                    .take(90).ifBlank { "EditalRadar" }
+                val title = message.optString("title", "AprovaTrilha")
+                    .take(90).ifBlank { "AprovaTrilha" }
                 val body = message.optString("message", "Há uma atualização no seu acompanhamento.")
                     .take(350).ifBlank { "Há uma atualização no seu acompanhamento." }
                 val tag = message.optString("tag").take(96)
@@ -1702,7 +1702,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
-                "Atualizações do EditalRadar",
+                "Atualizações do AprovaTrilha",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "Avisos sobre concursos novos e atualizações dos favoritos"
@@ -1949,7 +1949,7 @@ class MainActivity : ComponentActivity() {
             else -> "falha não especificada"
         }
         val diagnostic = buildString {
-            append("EditalRadar Android ").append(versionName.ifBlank { "versão desconhecida" })
+            append("AprovaTrilha Android ").append(versionName.ifBlank { "versão desconhecida" })
             append("\nCódigo do instalador: ").append(status)
             append("\nMotivo: ").append(statusLabel)
             if (statusMessage.isNotBlank()) append("\nMensagem do Android: ").append(statusMessage)
@@ -2031,7 +2031,7 @@ class MainActivity : ComponentActivity() {
         lastKnownOnlineState = online
 
         nativeHeaderState.statusText = if (online) {
-            if (connectionRestored) "Conexão restabelecida • atualizando…" else "EditalRadar • conectado"
+            if (connectionRestored) "Conexão restabelecida • atualizando…" else "AprovaTrilha • conectado"
         } else {
             "Sem conexão. Algumas informações já carregadas ainda podem estar disponíveis. Toque para tentar novamente."
         }

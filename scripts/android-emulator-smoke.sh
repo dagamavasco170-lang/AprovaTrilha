@@ -132,10 +132,16 @@ checksums = next(
 if apk is None or checksums is None:
     raise SystemExit("A release anterior não possui APK e SHA256SUMS publicados.")
 
-expected_prefix = f"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/{tag}/"
+expected_prefixes = (
+    f"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/{tag}/",
+    f"https://github.com/dagamavasco170-lang/editalradar/releases/download/{tag}/",
+)
 apk_url = apk.get("browser_download_url", "")
 checksums_url = checksums.get("browser_download_url", "")
-if not apk_url.startswith(expected_prefix) or not checksums_url.startswith(expected_prefix):
+if not any(
+    apk_url.startswith(prefix) and checksums_url.startswith(prefix)
+    for prefix in expected_prefixes
+):
     raise SystemExit("A release anterior contém URLs de download fora do repositório oficial.")
 
 print(tag)
@@ -395,7 +401,7 @@ echo "Conteúdo principal do catálogo Compose confirmado."
 
 # O emulador Android 10 pode registrar exceções fatais em serviços do
 # sistema (por exemplo, UiAutomation) sem que o processo do app tenha falhado.
-# Restringir a consulta ao PID do EditalRadar evita falsos negativos do smoke.
+# Restringir a consulta ao PID do AprovaTrilha evita falsos negativos do smoke.
 verify_app_process_health() {
   local app_pid app_fatal_log
 

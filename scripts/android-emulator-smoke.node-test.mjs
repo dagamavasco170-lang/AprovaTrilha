@@ -110,3 +110,10 @@ test("reprova quando o processo do app encerra antes da verificação", async ()
   assert.match(result.stdout, /encerrou antes da verificação final/);
   assert.equal(result.adbArgs, "");
 });
+
+test("aceita o slug atual e o slug legado ao baixar a versão Android anterior", () => {
+  assert.match(smokeScript, /expected_prefixes = \(/);
+  assert.match(smokeScript, /github\.com\/dagamavasco170-lang\/AprovaTrilha\/releases\/download/);
+  assert.match(smokeScript, /github\.com\/dagamavasco170-lang\/editalradar\/releases\/download/);
+  assert.match(smokeScript, /AprovaTrilha-Android-v\$\{APP_VERSION\}\.apk/);
+});

@@ -80,6 +80,10 @@ test("Android apresenta a marca nova sem trocar applicationId ou callback OAuth"
   assert.match(pushTitleTest, /assertEquals\("AprovaTrilha"/);
   assert.match(appSource, /Notificações do AprovaTrilha/);
   assert.match(mainActivity, /"Conteúdo do AprovaTrilha"/);
+  assert.doesNotMatch(
+    mainActivity,
+    /HOME_URL = "https:\/\/dagamavasco170-lang\.github\.io\/editalradar\/|HOME_PATH = "\/editalradar\/|Conteúdo do EditalRadar|Verificar atualizações do EditalRadar|EditalRadar • pronto|EditalRadar • disponível offline|Atualizações do EditalRadar|EditalRadar Android |EditalRadar • conectado/,
+  );
 });
 
 test("GitHub Pages, Vite, smoke test e documentação usam o novo slug", () => {
