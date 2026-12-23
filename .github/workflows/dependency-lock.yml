@@ -35,8 +35,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Guardar metadados de plataforma existentes
+        run: cp package-lock.json "$RUNNER_TEMP/package-lock.before.json"
       - name: Resolver dependências e gerar lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Restaurar metadados libc das dependências nativas
+        run: |
+          node scripts/preserve-npm-lockfile-platform-metadata.mjs "$RUNNER_TEMP/package-lock.before.json"
       - name: Preservar a ordem canônica das dependências raiz
         run: |
           node <<'NODE'
@@ -55,6 +60,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm test
+          npm run test:monitor
           npm run build
       - name: Abrir PR para atualização do lockfile
         id: create_pr
