@@ -1,0 +1,45 @@
+name: Temporary XML formatting output
+
+on:
+  push:
+    branches:
+      - tmp/xml-format-branding
+    paths:
+      - .github/workflows/xml-branding-format.yml
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install xmllint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxml2-utils
+      - name: Emit exact XML formatter output
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            android/app/src/main/AndroidManifest.xml
+            android/app/src/main/res/drawable/ic_launcher.xml
+            android/app/src/main/res/drawable/ic_stat_editalradar.xml
+            android/app/src/main/res/values/strings.xml
+            public/favicon.svg
+            public/pwa-icon.svg
+          )
+          for file in "${files[@]}"; do
+            formatted="$(mktemp)"
+            xmllint --format "$file" > "$formatted"
+            mv "$formatted" "$file"
+          done
+          for file in "${files[@]}"; do
+            printf 'XML_BEGIN:%s\n' "$file"
+            base64 -w0 "$file"
+            printf '\nXML_END:%s\n' "$file"
+          done
