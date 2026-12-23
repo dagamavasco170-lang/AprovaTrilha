@@ -18,7 +18,7 @@ internal fun resolvePushNotificationTitle(
     (
         dataTitle?.takeIf { it.isNotBlank() }
             ?: notificationTitle?.takeIf { it.isNotBlank() }
-            ?: "EditalRadar"
+            ?: "Cerne Concursos"
     ).take(90)
 
 internal fun resolvePushNotificationBody(
@@ -75,7 +75,7 @@ class EditalRadarMessagingService : FirebaseMessagingService() {
             val channel =
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Atualizações do EditalRadar",
+                    "Atualizações do Cerne Concursos",
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ).apply {
                     description = "Avisos sobre novos concursos e alterações no catálogo"
