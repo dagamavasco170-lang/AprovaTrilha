@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [webWorkflow, androidWorkflow, viteConfig, mainActivity] = await Promise.all([
+const [webWorkflow, androidWorkflow, viteConfig, mainActivity] =
+  await Promise.all([
   readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
   readFile(
     new URL("../.github/workflows/android-release.yml", import.meta.url),
@@ -63,7 +64,11 @@ test("GitHub Pages permite publicação manual isolada quando o preflight está 
   assert.ok(deploy.includes("inputs.release_production"));
   assert.ok(deploy.includes("inputs.publish_site"));
   assert.ok(deploy.includes("needs.supabase-migrations.result == 'success'"));
-  assert.ok(deploy.includes("needs.supabase-migrations-preflight.outputs.pending == 'false'"));
+  assert.ok(
+    deploy.includes(
+      "needs.supabase-migrations-preflight.outputs.pending == 'false'",
+    ),
+  );
   assert.ok(!deploy.includes("github.event_name == 'push'"));
   assert.ok(
     deploy.includes(
@@ -77,7 +82,9 @@ test("Vite, Android e smoke pós-deploy usam o caminho do repositório renomeado
   assert.ok(viteConfig.includes('? "/AprovaTrilha/" : "/")'));
   assert.ok(mainActivity.includes(`HOME_URL = "${pagesUrl}"`));
   assert.ok(mainActivity.includes('HOME_PATH = "/AprovaTrilha/"'));
-  assert.ok(webWorkflow.includes('grep -q "/AprovaTrilha/assets/" dist/index.html'));
+  assert.ok(
+    webWorkflow.includes('grep -q "/AprovaTrilha/assets/" dist/index.html'),
+  );
   assert.ok(webWorkflow.includes(`PLAYWRIGHT_BASE_URL: ${pagesUrl}`));
 });
 
