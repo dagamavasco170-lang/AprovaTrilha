@@ -56,16 +56,6 @@ jobs:
           fi
           cat "$RUNNER_TEMP/changed-files.txt"
 
-      - name: Emit exact Prettier output for brand test repair
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          set -euo pipefail
-          npx --yes prettier@3.5.3 --write src/App.test.jsx
-          printf 'CERNE_PRETTIER_BEGIN\\n'
-          base64 -w0 src/App.test.jsx
-          printf '\\nCERNE_PRETTIER_END\\n'
-
       - name: Validate JavaScript, TypeScript, JSON, CSS, HTML, YAML and Markdown formatting
         shell: bash
         run: |
