@@ -100,7 +100,7 @@ test("a publicação exclusiva das Edge Functions exige autorização manual e p
   assert.ok(workflow.includes("não aplica migrations nem publica o site"));
   assert.ok(
     preflight.includes(
-      "inputs.release_production || inputs.publish_edge_functions",
+      "inputs.release_production || inputs.publish_site || inputs.publish_edge_functions",
     ),
   );
   assert.ok(functionsJob.includes("github.event_name == 'workflow_dispatch'"));
