@@ -18,7 +18,9 @@ describe("Cerne Concursos", () => {
   it("exibe a nova marca no menu lateral", () => {
     render(<App authClient={null} authConfigured={false} />);
 
-    expect(screen.getByRole("link", { name: "Cerne Concursos — início" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Cerne Concursos — início" })
+    ).toBeInTheDocument();
   });
 
   it("migra a preferência de modo escuro gravada pelas versões anteriores", () => {
