@@ -280,10 +280,7 @@ Deno.serve(async (req: Request) => {
       "[push-notifications] Falha ao autenticar solicitação:",
       error instanceof Error ? error.name : "UnknownError",
     );
-    return json(
-      { error: "Não foi possível autenticar a solicitação." },
-      401,
-    );
+    return json({ error: "Não foi possível autenticar a solicitação." }, 401);
   }
 
   const { user, adminDb } = context;
@@ -503,9 +500,6 @@ Deno.serve(async (req: Request) => {
       "[push-notifications] Falha ao processar notificação:",
       error instanceof Error ? error.name : "UnknownError",
     );
-    return json(
-      { error: "Não foi possível processar a notificação." },
-      502,
-    );
+    return json({ error: "Não foi possível processar a notificação." }, 502);
   }
 });
