@@ -1,0 +1,31 @@
+name: Temporary Auth Prettier output
+
+on:
+  push:
+    branches:
+      - tmp/prettier-auth-branding-20261223
+    paths:
+      - .github/workflows/prettier-auth-branding.yml
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Apply official Prettier
+        run: npx --yes prettier@3.5.3 --write src/Auth.test.jsx
+      - name: Emit exact formatted content
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'PRETTIER_BEGIN:src/Auth.test.jsx\n'
+          base64 -w0 src/Auth.test.jsx
+          printf '\nPRETTIER_END:src/Auth.test.jsx\n'
