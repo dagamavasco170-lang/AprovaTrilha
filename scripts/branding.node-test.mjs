@@ -14,6 +14,7 @@ const [
   favicon,
   pwaIcon,
   vite,
+  playwrightConfig,
   buildWorkflow,
   failureAlertWorkflow,
   ciFailureReportWorkflow,
@@ -40,6 +41,7 @@ const [
   read("public/favicon.svg"),
   read("public/pwa-icon.svg"),
   read("vite.config.js"),
+  read("playwright.config.js"),
   read(".github/workflows/build.yml"),
   read(".github/workflows/automation-failure-alert.yml"),
   read(".github/workflows/ci-failure-report.yml"),
@@ -65,6 +67,18 @@ const [
   read("src/App.jsx"),
   read("supabase/functions/push-notifications/index.ts"),
 ]);
+
+test("Playwright local usa o mesmo subcaminho de marca configurado no Vite", () => {
+  assertIncludes(
+    vite,
+    '(process.env.GITHUB_ACTIONS === "true" ? "/AprovaTrilha/" : "/")',
+  );
+  assertIncludes(
+    playwrightConfig,
+    'process.env.GITHUB_ACTIONS === "true" ? "/AprovaTrilha/" : "/"',
+  );
+  assert.doesNotMatch(playwrightConfig, /\/editalradar\//);
+});
 
 test("documento inicial e PWA identificam AprovaTrilha", () => {
   const manifest = JSON.parse(manifestText);
