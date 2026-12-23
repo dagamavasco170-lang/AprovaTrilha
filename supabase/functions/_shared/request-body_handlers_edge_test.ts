@@ -83,11 +83,7 @@ async function assertRejectedBeforeExternalCalls(
       "Solicitação excede o limite permitido.",
       endpoint + " public error",
     );
-    assertEquals(
-      fetchCalls,
-      0,
-      endpoint + " must not authenticate or query",
-    );
+    assertEquals(fetchCalls, 0, endpoint + " must not authenticate or query");
     assert(
       streamed.wasCancelled(),
       endpoint + " must cancel the oversized request stream",
