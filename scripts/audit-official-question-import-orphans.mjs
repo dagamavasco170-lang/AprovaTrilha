@@ -158,18 +158,13 @@ export function buildOrphanAudit(
     unpublished: orphans.filter((row) => !row.published).length,
     withAnswer: orphans.filter((row) => row.hasAnswer).length,
     missingAnswer: orphans.filter((row) => !row.hasAnswer).length,
-    withApprovalEvent: orphans.filter(
-      (row) => row.approvalEventCount > 0,
-    ).length,
-    missingApprovalEvent: orphans.filter(
-      (row) => row.approvalEventCount === 0,
-    ).length,
-    withVersionHistory: orphans.filter(
-      (row) => row.versionCount > 0,
-    ).length,
-    missingVersionHistory: orphans.filter(
-      (row) => row.versionCount === 0,
-    ).length,
+    withApprovalEvent: orphans.filter((row) => row.approvalEventCount > 0)
+      .length,
+    missingApprovalEvent: orphans.filter((row) => row.approvalEventCount === 0)
+      .length,
+    withVersionHistory: orphans.filter((row) => row.versionCount > 0).length,
+    missingVersionHistory: orphans.filter((row) => row.versionCount === 0)
+      .length,
     fingerprintCandidates: orphans.filter(
       (row) => row.fingerprintCandidateImportIds.length,
     ).length,
@@ -335,7 +330,9 @@ async function main() {
     { mode: 0o600 },
   );
   console.log(JSON.stringify(report.summary, null, 2));
-  console.log("Relatórios somente leitura gravados em .cache/official-question-orphan-audit.{json,md}");
+  console.log(
+    "Relatórios somente leitura gravados em .cache/official-question-orphan-audit.{json,md}",
+  );
 }
 
 if (
