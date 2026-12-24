@@ -8,7 +8,7 @@ const workflow = await readFile(
 );
 
 const writeGate =
-  "github.event_name == 'workflow_dispatch' && inputs.enable_database_writes == true";
+  "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.enable_database_writes == true";
 
 function getStep(name) {
   const header = "      - name: " + name;
