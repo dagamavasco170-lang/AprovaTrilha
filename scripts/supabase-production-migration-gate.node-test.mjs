@@ -2,8 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [webWorkflow, androidWorkflow, viteConfig, mainActivity, playwrightConfig] =
-  await Promise.all([
+const [
+  webWorkflow,
+  androidWorkflow,
+  viteConfig,
+  mainActivity,
+  playwrightConfig,
+] = await Promise.all([
     readFile(
       new URL("../.github/workflows/build.yml", import.meta.url),
       "utf8",
