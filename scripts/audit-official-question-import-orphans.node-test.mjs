@@ -21,7 +21,9 @@ const orphan = {
   source_fingerprint: "f".repeat(64),
 };
 
-test("classifica candidata única por hash, página e metadados sem autolink", () => {
+test(
+  "classifica candidata única por hash, página e metadados sem autolink",
+  () => {
   const imports = [
     {
       id: 81,
@@ -65,7 +67,9 @@ test("mantém ambígua uma página que contém várias importações", () => {
   assert.equal(result.safeToAutolink, false);
 });
 
-test("não converte número ausente em zero nem cria correspondência exata falsa", () => {
+test(
+  "não converte número ausente em zero nem cria correspondência exata falsa",
+  () => {
   const question = { ...orphan, source_question_number: null };
   const imports = [
     {
@@ -89,7 +93,9 @@ test("não converte número ausente em zero nem cria correspondência exata fals
   );
 });
 
-test("recusa candidatas por página quando o número da página está ausente", () => {
+test(
+  "recusa candidatas por página quando o número da página está ausente",
+  () => {
   const question = { ...orphan, source_page: null };
   const imports = [
     {
@@ -125,7 +131,10 @@ test("usa fingerprint antes da comparação por página", () => {
     },
   ];
   const result = classifyOrphan(orphan, imports, new Set());
-  assert.equal(result.classification, "fingerprint_candidate_requires_pdf_review");
+  assert.equal(
+    result.classification,
+    "fingerprint_candidate_requires_pdf_review",
+  );
   assert.deepEqual(result.fingerprintCandidateImportIds, [90]);
 });
 
@@ -212,6 +221,8 @@ test("ignora registros que não são questões oficiais", () => {
   assert.equal(report.summary.orphanCount, 0);
 });
 
-test("escapa barras invertidas, pipes e quebras de linha em células Markdown", () => {
+test(
+  "escapa barras invertidas, pipes e quebras de linha em células Markdown",
+  () => {
   assert.equal(escapeMarkdownTableCell("A\\B|C\r\nD"), "A\\\\B\\|C D");
 });
