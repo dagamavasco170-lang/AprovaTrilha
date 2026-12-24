@@ -61,8 +61,7 @@ export function classifyOrphan(
   let classification = "no_document_page_candidate";
   if (fingerprintCandidates.length) {
     classification = "fingerprint_candidate_requires_pdf_review";
-  }
-  else if (exactLocatorCandidates.length === 1) {
+  } else if (exactLocatorCandidates.length === 1) {
     classification = "unique_exact_locator_candidate_requires_pdf_review";
   } else if (exactLocatorCandidates.length > 1) {
     classification = "multiple_exact_locator_candidates";
@@ -112,7 +111,9 @@ export function classifyOrphan(
       questionNumber: toPositiveInteger(row.source_question_number),
       status: row.status,
       publishedQuestionId:
-        row.published_question_id == null ? null : Number(row.published_question_id),
+        row.published_question_id == null
+          ? null
+          : Number(row.published_question_id),
     })),
     safeToAutolink: false,
     reviewRequirement:
@@ -170,8 +171,9 @@ export function buildOrphanAudit(
     missingVersionHistory: orphans.filter(
       (row) => row.versionCount === 0,
     ).length,
-    fingerprintCandidates: orphans.filter((row) => row.fingerprintCandidateImportIds.length)
-      .length,
+    fingerprintCandidates: orphans.filter(
+      (row) => row.fingerprintCandidateImportIds.length,
+    ).length,
     pageCandidates: orphans.filter((row) => row.pageCandidateCount > 0).length,
     uniquePageMetadataCandidates: orphans.filter(
       (row) => row.classification === "unique_page_metadata_candidate_requires_pdf_review",
@@ -179,8 +181,9 @@ export function buildOrphanAudit(
     ambiguousPageMetadataCandidates: orphans.filter(
       (row) => row.classification === "ambiguous_page_metadata_candidates",
     ).length,
-    exactLocatorCandidates: orphans.filter((row) => row.exactLocatorCandidateCount > 0)
-      .length,
+    exactLocatorCandidates: orphans.filter(
+      (row) => row.exactLocatorCandidateCount > 0,
+    ).length,
     safeAutomaticAssociations: 0,
   };
   return { generatedAt: new Date().toISOString(), summary, orphans };
@@ -233,20 +236,20 @@ export async function runOrphanAudit() {
   }
   const [questions, imports, answers, approvalEvents, versions] =
     await Promise.all([
-    getAll(
+      getAll(
       "study_questions?select=id,origin,published,review_status,board,exam_name,exam_year,source_document_sha256,source_page,source_question_number,source_fingerprint&origin=eq.exam_import",
     ),
-    getAll(
-      "study_exam_question_imports?select=id,board,exam_name,exam_year,source_document_sha256,source_page,source_question_number,fingerprint,status,published_question_id",
-    ),
-    getAll("study_question_answers?select=question_id", "question_id"),
-    getAll(
-      "study_exam_question_import_approval_events?select=id,question_id,import_id,created_at",
-    ),
-    getAll(
-      "study_question_versions?select=id,question_id,version_number,created_at",
-    ),
-  ]);
+      getAll(
+        "study_exam_question_imports?select=id,board,exam_name,exam_year,source_document_sha256,source_page,source_question_number,fingerprint,status,published_question_id",
+      ),
+      getAll("study_question_answers?select=question_id", "question_id"),
+      getAll(
+        "study_exam_question_import_approval_events?select=id,question_id,import_id,created_at",
+      ),
+      getAll(
+        "study_question_versions?select=id,question_id,version_number,created_at",
+      ),
+    ]);
   return buildOrphanAudit(
     questions,
     imports,
