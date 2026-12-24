@@ -183,7 +183,7 @@ class MainActivityWebViewSecurityTest {
                         String::class.java,
                     )
                 openPushDestination.isAccessible = true
-                openPushDestination.invoke(activity, "/AprovaTrilha/#concursos")
+                openPushDestination.invoke(activity, "/editalradar/#concursos")
 
                 assertEquals(android.view.View.GONE, dashboard.visibility)
                 assertEquals(android.view.View.GONE, catalog.visibility)
@@ -211,15 +211,15 @@ class MainActivityWebViewSecurityTest {
 
                 val untrustedTargets =
                     listOf(
-                        "https://example.com/AprovaTrilha/concursos",
-                        "http://dagamavasco170-lang.github.io/AprovaTrilha/concursos",
-                        "https://dagamavasco170-lang.github.io.evil.example/AprovaTrilha/concursos",
-                        "https://user@dagamavasco170-lang.github.io/AprovaTrilha/concursos",
-                        "https://dagamavasco170-lang.github.io:444/AprovaTrilha/concursos",
-                        "//example.com/AprovaTrilha/concursos",
+                        "https://example.com/editalradar/concursos",
+                        "http://dagamavasco170-lang.github.io/editalradar/concursos",
+                        "https://dagamavasco170-lang.github.io.evil.example/editalradar/concursos",
+                        "https://user@dagamavasco170-lang.github.io/editalradar/concursos",
+                        "https://dagamavasco170-lang.github.io:444/editalradar/concursos",
+                        "//example.com/editalradar/concursos",
                         "javascript:alert(1)",
                         "/%2e%2e/private",
-                        "/AprovaTrilha/%2e%2e/private",
+                        "/editalradar/%2e%2e/private",
                     )
 
                 untrustedTargets.forEach { target ->
@@ -235,10 +235,10 @@ class MainActivityWebViewSecurityTest {
                     resolver.invoke(activity, "/concursos"),
                 )
                 assertEquals(
-                    "https://dagamavasco170-lang.github.io/AprovaTrilha/#concursos",
+                    "https://dagamavasco170-lang.github.io/editalradar/#concursos",
                     resolver.invoke(
                         activity,
-                        "https://dagamavasco170-lang.github.io/AprovaTrilha/#concursos",
+                        "https://dagamavasco170-lang.github.io/editalradar/#concursos",
                     ),
                 )
             }
