@@ -74,20 +74,25 @@ if [[ "$RELEASE_READY" == "true" ]]; then
   # Seleciona a versão estável imediatamente anterior, não apenas /latest.
   # Isso mantém o fluxo repetível caso a mesma versão seja reexecutada após publicar.
   : "${GH_TOKEN:?GH_TOKEN é obrigatório para consultar releases no smoke de atualização}"
+  : "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY é obrigatório para localizar as releases do repositório atual}"
   RELEASES_JSON="$(
     curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
       --header "Authorization: Bearer ${GH_TOKEN}" \
       --header "Accept: application/vnd.github+json" \
-      "https://api.github.com/repos/dagamavasco170-lang/editalradar/releases?per_page=50"
+      "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=50"
   )"
 
   RELEASES_FILE="$RUNNER_TEMP/android-releases.json"
   PREVIOUS_INFO_FILE="$RUNNER_TEMP/previous-release-info.txt"
   printf '%s' "$RELEASES_JSON" >"$RELEASES_FILE"
-  python3 - "$APP_VERSION" "$RELEASES_FILE" >"$PREVIOUS_INFO_FILE" <<'PY'
+  python3 - "$APP_VERSION" "$RELEASES_FILE" "$GITHUB_REPOSITORY" >"$PREVIOUS_INFO_FILE" <<'PY'
 import json
 import re
 import sys
+
+repository = sys.argv[3]
+if re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) is None:
+    raise SystemExit("GITHUB_REPOSITORY possui formato inválido.")
 
 current_version = tuple(int(part) for part in sys.argv[1].split("."))
 with open(sys.argv[2], encoding="utf-8") as releases_file:
@@ -132,7 +137,7 @@ checksums = next(
 if apk is None or checksums is None:
     raise SystemExit("A release anterior não possui APK e SHA256SUMS publicados.")
 
-expected_prefix = f"https://github.com/dagamavasco170-lang/editalradar/releases/download/{tag}/"
+expected_prefix = f"https://github.com/{repository}/releases/download/{tag}/"
 apk_url = apk.get("browser_download_url", "")
 checksums_url = checksums.get("browser_download_url", "")
 if not apk_url.startswith(expected_prefix) or not checksums_url.startswith(expected_prefix):
