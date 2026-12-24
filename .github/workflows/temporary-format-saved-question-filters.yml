@@ -1,0 +1,42 @@
+name: Temporary formatting for saved question filters
+
+on:
+  push:
+    branches:
+      - feat/study-saved-question-filters
+    paths:
+      - "src/StudyArea.jsx"
+      - "src/StudyArea.test.jsx"
+      - "src/lib/question-bank.js"
+      - "src/lib/question-bank.test.js"
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/study-saved-question-filters
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Format changed JavaScript and JSX files
+        run: npx --yes prettier@3.5.3 --write src/StudyArea.jsx src/StudyArea.test.jsx src/lib/question-bank.js src/lib/question-bank.test.js
+      - name: Commit formatting changes when needed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "All changed source files already follow Prettier formatting."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/StudyArea.jsx src/StudyArea.test.jsx src/lib/question-bank.js src/lib/question-bank.test.js
+          git commit -m "style: format saved question filter changes"
+          git push origin HEAD:feat/study-saved-question-filters
