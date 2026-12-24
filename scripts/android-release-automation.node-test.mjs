@@ -135,7 +135,7 @@ test("atualizador mantém compatibilidade durante a renomeação temporária do 
     '"https://api.github.com/repos/dagamavasco170-lang/editalradar/releases/latest"',
     '"https://api.github.com/repositories/1466466825/releases/latest"',
     '"https://github.com/dagamavasco170-lang/editalradar/releases/download/"',
-    '"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"',
+    '"https://github.com/dagamavasco170-lang/CerneConcursos/releases/download/"',
     "private fun openLatestReleaseApiConnection(): HttpURLConnection",
     "private fun isOfficialApiRedirect(value: String): Boolean",
     'parsed.path == "/repositories/1466466825/releases/latest"',
@@ -144,6 +144,7 @@ test("atualizador mantém compatibilidade durante a renomeação temporária do 
     "RELEASE_ASSET_PREFIXES.any(value::startsWith)",
   ]);
   assertExcludes(androidUpdateManager, [
+    '"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"',
     "instanceFollowRedirects = true",
     "https://api.github.com/repos/editalradar/",
   ]);
