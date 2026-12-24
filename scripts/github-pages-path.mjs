@@ -10,7 +10,9 @@ function validateBasePath(value) {
     value.includes("\\") ||
     /[?#]/.test(value)
   ) {
-    throw new Error("VITE_BASE_PATH deve ser um caminho absoluto terminado em /.");
+    throw new Error(
+      "VITE_BASE_PATH deve ser um caminho absoluto terminado em /.",
+    );
   }
 
   const segments = value.slice(1, -1).split("/");
