@@ -5,13 +5,21 @@ import { readFile } from "node:fs/promises";
 const readProjectFile = (path) =>
   readFile(new URL(path, import.meta.url), "utf8");
 
-const [androidWorkflow, webWorkflow, androidSmokeScript, vercelWorkflow] =
-  await Promise.all([
-    readProjectFile("../.github/workflows/android-release.yml"),
-    readProjectFile("../.github/workflows/build.yml"),
-    readProjectFile("./android-emulator-smoke.sh"),
-    readProjectFile("../.github/workflows/vercel-production-release.yml"),
-  ]);
+const [
+  androidWorkflow,
+  webWorkflow,
+  androidSmokeScript,
+  vercelWorkflow,
+  androidUpdateManager,
+] = await Promise.all([
+  readProjectFile("../.github/workflows/android-release.yml"),
+  readProjectFile("../.github/workflows/build.yml"),
+  readProjectFile("./android-emulator-smoke.sh"),
+  readProjectFile("../.github/workflows/vercel-production-release.yml"),
+  readProjectFile(
+    "../android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt",
+  ),
+]);
 
 const assertIncludes = (source, fragments) => {
   for (const fragment of fragments) {
@@ -107,5 +115,41 @@ test("release smoke autentica a API sem expor token em URLs", () => {
       'no smoke de atualização}"',
     '--header "Authorization: Bearer ${GH_TOKEN}"',
     '--header "Accept: application/vnd.github+json"',
+  ]);
+});
+
+test("smoke localiza a release anterior usando a identidade atual do repositório", () => {
+  assertIncludes(androidSmokeScript, [
+    ': "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY é obrigatório para localizar as releases do repositório atual}"',
+    '"https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=50"',
+    'python3 - "$APP_VERSION" "$RELEASES_FILE" "$GITHUB_REPOSITORY"',
+    "repository = sys.argv[3]",
+    're.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)',
+    "allowed_repository_slugs = {",
+    "def is_official_release_asset_url(value, asset_name):",
+    "path_parts[1] in allowed_repository_slugs",
+    "path_parts[4] == tag",
+    "path_parts[5] == asset_name",
+  ]);
+  assertExcludes(androidSmokeScript, ["dagamavasco170-lang/editalradar"]);
+});
+
+test("atualizador mantém compatibilidade durante a renomeação temporária do mesmo repositório", () => {
+  assertIncludes(androidUpdateManager, [
+    '"https://api.github.com/repos/dagamavasco170-lang/editalradar/releases/latest"',
+    '"https://api.github.com/repositories/1466466825/releases/latest"',
+    '"https://github.com/dagamavasco170-lang/editalradar/releases/download/"',
+    '"https://github.com/dagamavasco170-lang/CerneConcursos/releases/download/"',
+    "private fun openLatestReleaseApiConnection(): HttpURLConnection",
+    "private fun isOfficialApiRedirect(value: String): Boolean",
+    'parsed.path == "/repositories/1466466825/releases/latest"',
+    "instanceFollowRedirects = false",
+    "followedRedirect = true",
+    "RELEASE_ASSET_PREFIXES.any(value::startsWith)",
+  ]);
+  assertExcludes(androidUpdateManager, [
+    '"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"',
+    "instanceFollowRedirects = true",
+    "https://api.github.com/repos/editalradar/",
   ]);
 });
