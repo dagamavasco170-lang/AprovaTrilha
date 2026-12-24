@@ -53,3 +53,11 @@ test("nenhuma outra etapa do workflow recebe a chave service_role", () => {
     /Informar que as gravações no Supabase foram ignoradas[\s\S]*?somente leitura/,
   );
 });
+test("ignora a contagem de pendências quando a triagem é ignorada", () => {
+  const guardedPendingCount =
+    "steps.resolve.outcome == 'success' && steps.resolve.outputs.pending_count != '0'";
+  assert.equal(
+    workflow.split(guardedPendingCount).length - 1,
+    2,
+  );
+});
