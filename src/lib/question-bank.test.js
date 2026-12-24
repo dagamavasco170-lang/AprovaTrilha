@@ -79,4 +79,42 @@ describe("banco de questões e progresso", () => {
     expect(merged.saved).toEqual(["p1","p2"]);
     expect(merged.simulations).toHaveLength(1);
   });
+
+  it("valida, limita e sincroniza filtros salvos sem duplicar identificadores ou nomes", () => {
+    const valid = (id, name) => ({
+      id,
+      name,
+      filters: { discipline: "Direito Constitucional", questionSearch: "controle de constitucionalidade" }
+    });
+    const normalized = normalizeQuestionFilterPresets([
+      valid("one", "Constitucional"),
+      valid("one", "Duplicado por ID"),
+      valid("two", "constitucional"),
+      ...Array.from({ length: 24 }, (_, index) => valid("preset-" + index, "Filtro " + index))
+    ]);
+    const sanitized = normalizeQuestionFilterPresets([
+      { id: "bad", name: "Inválido", filters: { discipline: 7, board: "FGV", questionSearch: "x".repeat(150) } }
+    ]);
+
+    expect(normalized).toHaveLength(20);
+    expect(normalized[0].id).toBe("preset-4");
+    expect(sanitized[0].filters).toEqual({
+      discipline: "",
+      board: "FGV",
+      topic: "",
+      examYear: "",
+      difficulty: "",
+      originFilter: "",
+      questionSearch: "x".repeat(120),
+      sortBy: ""
+    });
+
+    const merged = mergeQuestionFilterPresets(
+      [valid("shared", "Filtro remoto"), valid("remote", "Remoto")],
+      [valid("shared", "Filtro local"), valid("local", "Local")]
+    );
+    expect(merged.map((item) => item.id)).toEqual(["shared", "remote", "local"]);
+    expect(merged[0].name).toBe("Filtro local");
+  });
+
 });
