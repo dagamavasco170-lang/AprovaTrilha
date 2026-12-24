@@ -27,10 +27,16 @@ internal data class AppUpdateRelease(
 
 internal class AppUpdateManager(context: Context) {
     companion object {
+        // Mantém a URL gravada no APK legado. Após a restauração do nome do repositório,
+        // o GitHub redireciona essa rota para o endpoint imutável baseado no ID do repo.
         private const val API_URL =
-            "https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases/latest"
-        private const val RELEASE_ASSET_PREFIX =
+            "https://api.github.com/repos/dagamavasco170-lang/editalradar/releases/latest"
+        private const val API_REDIRECT_URL =
+            "https://api.github.com/repositories/1466466825/releases/latest"
+        private val RELEASE_ASSET_PREFIXES = setOf(
+            "https://github.com/dagamavasco170-lang/editalradar/releases/download/",
             "https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"
+        )
         private const val MAX_APK_BYTES = 80L * 1024L * 1024L
         private const val MAX_RELEASE_METADATA_BYTES = 512L * 1024L
         private const val MAX_CHECKSUM_BYTES = 32L * 1024L
@@ -102,21 +108,71 @@ internal class AppUpdateManager(context: Context) {
         }
     }
 
-    private fun findAvailableRelease(): AppUpdateRelease? {
-        val connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15_000
-            readTimeout = 20_000
-            instanceFollowRedirects = false
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            setRequestProperty("User-Agent", "EditalRadar-Android-Updater")
-        }
+    private fun openLatestReleaseApiConnection(): HttpURLConnection {
+        var currentUrl = URL(API_URL)
+        var followedRedirect = false
 
-        val payload = try {
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+        repeat(2) {
+            val connection = (currentUrl.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15_000
+                readTimeout = 20_000
+                instanceFollowRedirects = false
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                setRequestProperty("User-Agent", "CerneConcursos-Android-Updater")
+            }
+
+            val responseCode = try {
+                connection.responseCode
+            } catch (error: Exception) {
+                connection.disconnect()
+                throw error
+            }
+
+            if (responseCode == HttpURLConnection.HTTP_OK) return connection
+
+            if (responseCode in 300..399 && !followedRedirect) {
+                val location = connection.getHeaderField("Location")
+                    ?: run {
+                        connection.disconnect()
+                        throw IllegalStateException("O servidor não informou o endereço da atualização.")
+                    }
+                val redirectedUrl = URL(currentUrl, location)
+                connection.disconnect()
+
+                if (!isOfficialApiRedirect(redirectedUrl.toExternalForm())) {
+                    throw SecurityException("O redirecionamento da atualização não é permitido.")
+                }
+
+                currentUrl = redirectedUrl
+                followedRedirect = true
+            } else {
+                connection.disconnect()
                 throw IllegalStateException("Não foi possível consultar as atualizações.")
             }
+        }
+
+        throw IllegalStateException("O servidor demorou demais para localizar a atualização.")
+    }
+
+    private fun isOfficialApiRedirect(value: String): Boolean {
+        return value == API_REDIRECT_URL &&
+            runCatching {
+                val parsed = URL(value)
+                parsed.protocol == "https" &&
+                    parsed.host.equals("api.github.com", ignoreCase = true) &&
+                    parsed.userInfo == null &&
+                    (parsed.port == -1 || parsed.port == 443) &&
+                    parsed.path == "/repositories/1466466825/releases/latest" &&
+                    parsed.query == null &&
+                    parsed.ref == null
+            }.getOrDefault(false)
+    }
+
+    private fun findAvailableRelease(): AppUpdateRelease? {
+        val connection = openLatestReleaseApiConnection()
+        val payload = try {
             readBoundedText(connection, MAX_RELEASE_METADATA_BYTES)
         } finally {
             connection.disconnect()
@@ -167,11 +223,20 @@ internal class AppUpdateManager(context: Context) {
         if (!apkAssetUploaded || apkSizeBytes !in 1L..MAX_APK_BYTES) return null
         if (!checksumAssetUploaded || checksumSizeBytes !in 1L..MAX_CHECKSUM_BYTES) return null
 
-        val expectedPrefix = "$RELEASE_ASSET_PREFIX$tag/"
-        val verifiedApkUrl = apkUrl?.takeIf {
+        val uploadedApkUrl = apkUrl ?: return null
+        val uploadedChecksumUrl = checksumUrl ?: return null
+        val expectedPrefix = RELEASE_ASSET_PREFIXES
+            .asSequence()
+            .map { "$it$tag/" }
+            .firstOrNull { prefix ->
+                uploadedApkUrl == prefix + apkName &&
+                    uploadedChecksumUrl == prefix + "SHA256SUMS.txt"
+            } ?: return null
+
+        val verifiedApkUrl = uploadedApkUrl.takeIf {
             it == expectedPrefix + apkName && isOfficialReleaseAssetUrl(it)
         } ?: return null
-        val verifiedChecksumUrl = checksumUrl?.takeIf {
+        val verifiedChecksumUrl = uploadedChecksumUrl.takeIf {
             it == expectedPrefix + "SHA256SUMS.txt" && isOfficialReleaseAssetUrl(it)
         } ?: return null
 
@@ -373,7 +438,7 @@ internal class AppUpdateManager(context: Context) {
     }
 
     private fun isOfficialReleaseAssetUrl(value: String): Boolean {
-        return value.startsWith(RELEASE_ASSET_PREFIX) &&
+        return RELEASE_ASSET_PREFIXES.any(value::startsWith) &&
             runCatching {
                 val parsed = URL(value)
                 parsed.protocol == "https" &&
@@ -426,11 +491,12 @@ internal class AppUpdateManager(context: Context) {
 
             if (candidateVersionCode <= installedVersionCode()) return false
 
-            if (expectedRelease != null && (
-                candidateVersionCode != expectedRelease.versionCode ||
-                    candidateInfo.versionName != expectedRelease.versionName
-                )
-            ) return false
+            if (expectedRelease != null) {
+                val matchesExpectedRelease =
+                    candidateVersionCode == expectedRelease.versionCode &&
+                        candidateInfo.versionName == expectedRelease.versionName
+                if (!matchesExpectedRelease) return false
+            }
 
             true
         } catch (_: Exception) {
