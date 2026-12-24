@@ -88,7 +88,9 @@ test("GitHub Pages permite publicação manual isolada quando o preflight está 
   );
 });
 
-test("GitHub Pages, Playwright e Android seguem o slug atual do repositório", () => {
+test(
+  "GitHub Pages, Playwright e Android seguem o slug atual do repositório",
+  () => {
   const pagesUrl = "https://dagamavasco170-lang.github.io/editalradar/";
   assert.equal(
     resolveGitHubPagesBasePath({
