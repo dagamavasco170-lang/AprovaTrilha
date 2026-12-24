@@ -9,10 +9,7 @@ const [
   mainActivity,
   playwrightConfig,
 ] = await Promise.all([
-  readFile(
-    new URL("../.github/workflows/build.yml", import.meta.url),
-    "utf8",
-  ),
+  readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
   readFile(
     new URL("../.github/workflows/android-release.yml", import.meta.url),
     "utf8",
@@ -45,9 +42,7 @@ test("migrations de produção exigem execução manual e opção explicitamente
 
   assert.ok(input.includes("release_production:"));
   assert.ok(input.includes("default: false"));
-  assert.ok(
-    migrationJob.includes("github.event_name == 'workflow_dispatch'"),
-  );
+  assert.ok(migrationJob.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(migrationJob.includes("inputs.release_production"));
   assert.ok(!migrationJob.includes("inputs.publish_site"));
   assert.ok(!migrationJob.includes("github.event_name == 'push'"));
@@ -78,9 +73,7 @@ test("GitHub Pages permite publicação manual isolada quando o preflight está 
   assert.ok(deploy.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(deploy.includes("inputs.release_production"));
   assert.ok(deploy.includes("inputs.publish_site"));
-  assert.ok(
-    deploy.includes("needs.supabase-migrations.result == 'success'"),
-  );
+  assert.ok(deploy.includes("needs.supabase-migrations.result == 'success'"));
   assert.ok(
     deploy.includes(
       "needs.supabase-migrations-preflight.outputs.pending == 'false'",
