@@ -77,7 +77,10 @@ jobs:
             let deletedArtifacts = 0;
             let skippedActiveArtifacts = 0;
             for (const artifact of artifacts) {
-              if (artifact.expired || new Date(artifact.created_at).getTime() >= cutoff) continue;
+              // Respect the effective retention configured by upload-artifact and the repository.
+              // Age alone must never delete evidence before its actual expires_at timestamp.
+              const expiresAt = Date.parse(artifact.expires_at || "");
+              if (!Number.isFinite(expiresAt) || expiresAt > Date.now()) continue;
               // Avoid deleting artifacts attached to currently active workflow runs.
               const linkedRunId = artifact.workflow_run?.id;
               if (linkedRunId && activeRunIds.has(linkedRunId)) {
@@ -97,10 +100,10 @@ jobs:
               "",
               "- Modo: **" + (dryRun ? "simulação (nenhum item apagado)" : "execução real") + "**",
               "- Execuções concluídas removidas (mais de 5 dias, mantendo 12 mais recentes por workflow): **" + deletedRuns + "**",
-              "- Artifacts removidos (mais de 5 dias): **" + deletedArtifacts + "**",
+              "- Artifacts expirados removidos: **" + deletedArtifacts + "**",
               "- Artifacts vinculados a execuções ativas ignorados: **" + skippedActiveArtifacts + "**",
               "- Execuções em andamento não foram tocadas.",
-              "- Retenção: 5 dias para runs e artifacts."
+              "- Retenção de artifacts respeita o expires_at efetivo definido pelo GitHub."
             ].join("\n");
             await core.summary.addRaw(summary).write();
             core.info(summary);
