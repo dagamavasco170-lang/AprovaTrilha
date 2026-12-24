@@ -898,16 +898,16 @@ export const concursos = [
     "vagas": 12,
     "vagasTotais": 12,
     "vagasImediatas": 12,
-    "atoOficial": "Edital nº 01/2026, publicado em 23/11/2026",
-    "status": "Edital publicado · inscrições começam em 30/11/2026 às 16h",
+    "atoOficial": "Edital nº 01/2026, publicado em 23/11/2026; 1ª retificação datada de 30/11/2026 (página da FGV atualizada em 08/12/2026)",
+    "status": "Em andamento · inscrições abertas até 29/12/2026 às 16h · edital retificado",
     "periodoInscricao": {
       "inicio": "2026-11-30",
       "fim": "2026-12-29",
       "inicioHoraLocal": "16:00",
       "fimHoraLocal": "16:00",
-      "fonteUrl": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-cro-pr.pdf",
-      "fonteDescricao": "Edital CRO/PR nº 01/2026 · item 4.1, p. 4",
-      "verificadoEm": "2026-11-25"
+      "fonteUrl": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-retificado-cro-pr-1-retificacao.pdf",
+      "fonteDescricao": "Edital CRO/PR nº 01/2026, versão retificada · item 4.1, p. 4",
+      "verificadoEm": "2026-12-24"
     },
     "area": "Federal",
     "estado": "Paraná",
@@ -916,9 +916,14 @@ export const concursos = [
     "inscricaoUrl": "https://conhecimento.fgv.br/concursos/cropr",
     "documentos": [
       {
-        "title": "Edital nº 01/2026 — PDF integral",
-        "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-cro-pr.pdf",
-        "description": "Edital oficial com os sete cargos, distribuição das 12 vagas, requisitos, remuneração e cronograma."
+        "title": "Edital nº 01/2026 — PDF integral (versão retificada)",
+        "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-retificado-cro-pr-1-retificacao.pdf",
+        "description": "Edital oficial consolidado com a 1ª retificação, os sete cargos, a distribuição das 12 vagas, os requisitos, a remuneração e o cronograma."
+      },
+      {
+        "title": "1ª Retificação do Edital nº 01/2026 — PDF integral",
+        "url": "https://conhecimento.fgv.br/sites/default/files/concursos/1-retificacao_cro-pr-2026-12-08.pdf",
+        "description": "Documento datado de 30/11/2026, listado pela FGV como atualizado em 08/12/2026. Altera o regime de contratação para CLT, amplia as hipóteses de isenção e ajusta conteúdo programático, requisitos e atribuições."
       }
     ],
     "remuneracao": {
@@ -926,12 +931,12 @@ export const concursos = [
       "moeda": "BRL",
       "periodicidade": "mensal",
       "natureza": "Faixa inicial por cargo: R$ 4.300,26 a R$ 14.318,45",
-      "observacao": "A remuneração varia conforme o cargo. O edital prevê valores iniciais de R$ 4.300,26 para Auxiliar Administrativo e até R$ 14.318,45 para Procurador Jurídico, além dos benefícios previstos no instrumento.",
-      "sourceUrl": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-cro-pr.pdf",
-      "sourceLabel": "FGV Conhecimento — Edital CRO/PR nº 01/2026",
-      "verificadoEm": "2026-11-25"
+      "observacao": "A remuneração varia conforme o cargo. O edital retificado prevê valores iniciais de R$ 4.300,26 para Auxiliar Administrativo e até R$ 14.318,45 para Procurador Jurídico, além dos benefícios previstos no instrumento.",
+      "sourceUrl": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-retificado-cro-pr-1-retificacao.pdf",
+      "sourceLabel": "FGV Conhecimento — Edital CRO/PR nº 01/2026 (versão retificada)",
+      "verificadoEm": "2026-12-24"
     },
-    "observacao": "Concurso do Conselho Regional de Odontologia do Paraná com 12 vagas distribuídas em sete cargos. As oportunidades abrangem Curitiba, Foz do Iguaçu, Cascavel e Londrina. Inscrições de 30/11/2026 às 16h até 29/12/2026 às 16h. A abertura ainda não ocorreu em 25/11/2026; o edital já foi publicado. Confira no edital os requisitos e a remuneração específica do cargo."
+    "observacao": "Concurso do Conselho Regional de Odontologia do Paraná com 12 vagas distribuídas em sete cargos. As oportunidades abrangem Curitiba, Foz do Iguaçu, Cascavel e Londrina. As inscrições vão de 30/11/2026 às 16h até 29/12/2026 às 16h. A 1ª retificação ajusta o regime de contratação para CLT, amplia a isenção da taxa para doadores de medula óssea, atualiza o conteúdo de Informática e altera requisitos e atribuições de cargos. Consulte o edital consolidado e a retificação em seus PDFs oficiais."
   },
   {
     "id": 522,
