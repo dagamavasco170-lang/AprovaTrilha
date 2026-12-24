@@ -176,7 +176,9 @@ export function buildOrphanAudit(
     ).length,
     pageCandidates: orphans.filter((row) => row.pageCandidateCount > 0).length,
     uniquePageMetadataCandidates: orphans.filter(
-      (row) => row.classification === "unique_page_metadata_candidate_requires_pdf_review",
+      (row) =>
+        row.classification ===
+        "unique_page_metadata_candidate_requires_pdf_review",
     ).length,
     ambiguousPageMetadataCandidates: orphans.filter(
       (row) => row.classification === "ambiguous_page_metadata_candidates",
