@@ -1,0 +1,42 @@
+name: Temporary source monitor formatter
+
+on:
+  push:
+    branches:
+      - fix/ci-source-monitor-explicit-write-opt-in
+    paths:
+      - .github/workflows/temporary-format-source-monitor.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v7
+        with:
+          ref: fix/ci-source-monitor-explicit-write-opt-in
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Format only the source monitor files
+        run: npx --yes prettier@3.5.3 --write .github/workflows/source-monitor.yml scripts/source-monitor-workflow.node-test.mjs
+
+      - name: Commit formatted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet; then
+            echo "No formatting changes were necessary."
+            exit 0
+          fi
+          git add .github/workflows/source-monitor.yml scripts/source-monitor-workflow.node-test.mjs
+          git commit -m "style(ci): format source monitor workflow tests"
+          git push origin HEAD:fix/ci-source-monitor-explicit-write-opt-in
