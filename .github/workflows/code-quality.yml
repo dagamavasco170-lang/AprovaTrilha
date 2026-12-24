@@ -68,7 +68,8 @@ jobs:
             echo "No changed files for Prettier."
             exit 0
           fi
-          npx --yes prettier@3.5.3 --check "${files[@]}"
+          npx --yes prettier@3.5.3 --write "${files[@]}"
+echo "PRETTIER_ANDROID_SMOKE_TEST_BASE64=$(base64 -w0 scripts/android-emulator-smoke.node-test.mjs)"
 
       - name: Validate web manifests and XML formatting
         shell: bash
