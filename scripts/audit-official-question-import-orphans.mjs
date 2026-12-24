@@ -8,7 +8,7 @@ const KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "");
 const HEADERS = { apikey: KEY, Authorization: "Bearer " + KEY };
 
 function toPositiveInteger(value) {
-  if (value === null || value === undefined || String(value).trim() === "") return null;
+  if (value === null || value === undefined || String(value).trim() === "") {\n    return null;\n  }
   const number = Number(value);
   return Number.isSafeInteger(number) && number > 0 ? number : null;
 }
@@ -28,7 +28,7 @@ export function classifyOrphan(
   const board = String(question?.board || "").trim();
   const examName = String(question?.exam_name || "").trim();
   const fingerprintCandidates = imports.filter(
-    (row) => fingerprint && String(row?.fingerprint || "").toLowerCase() === fingerprint,
+    (row) =>\n      fingerprint && String(row?.fingerprint || "").toLowerCase() === fingerprint,
   );
   const pageCandidates = imports.filter(
     (row) =>
@@ -54,7 +54,7 @@ export function classifyOrphan(
   );
 
   let classification = "no_document_page_candidate";
-  if (fingerprintCandidates.length) classification = "fingerprint_candidate_requires_pdf_review";
+  if (fingerprintCandidates.length) {\n    classification = "fingerprint_candidate_requires_pdf_review";\n  }
   else if (exactLocatorCandidates.length === 1) {
     classification = "unique_exact_locator_candidate_requires_pdf_review";
   } else if (exactLocatorCandidates.length > 1) {
@@ -94,7 +94,7 @@ export function classifyOrphan(
       ? Number(questionVersions[questionVersions.length - 1].version_number)
       : null,
     classification,
-    fingerprintCandidateImportIds: fingerprintCandidates.map((row) => Number(row.id)),
+    fingerprintCandidateImportIds: fingerprintCandidates.map((row) =>\n      Number(row.id),\n    ),
     pageCandidateCount: pageCandidates.length,
     metadataCandidateCount: metadataCandidates.length,
     exactLocatorCandidateCount: exactLocatorCandidates.length,
@@ -118,7 +118,7 @@ export function buildOrphanAudit(
   approvalEvents = [],
   versions = [],
 ) {
-  const answerQuestionIds = new Set((answers || []).map((row) => Number(row.question_id)));
+  const answerQuestionIds = new Set(\n    (answers || []).map((row) => Number(row.question_id)),\n  );
   const linkedQuestionIds = new Set(
     (imports || [])
       .map((row) => toPositiveInteger(row.published_question_id))
@@ -127,10 +127,10 @@ export function buildOrphanAudit(
   const orphans = (questions || [])
     .filter(
       (question) =>
-        question.origin === "exam_import" && !linkedQuestionIds.has(Number(question.id)),
+        question.origin === "exam_import" &&\n        !linkedQuestionIds.has(Number(question.id)),
     )
     .map((question) =>
-      classifyOrphan(question, imports || [], answerQuestionIds, approvalEvents, versions),
+      classifyOrphan(\n        question,\n        imports || [],\n        answerQuestionIds,\n        approvalEvents,\n        versions,\n      ),
     )
     .sort((a, b) => a.questionId - b.questionId);
 
@@ -140,10 +140,10 @@ export function buildOrphanAudit(
     unpublished: orphans.filter((row) => !row.published).length,
     withAnswer: orphans.filter((row) => row.hasAnswer).length,
     missingAnswer: orphans.filter((row) => !row.hasAnswer).length,
-    withApprovalEvent: orphans.filter((row) => row.approvalEventCount > 0).length,
-    missingApprovalEvent: orphans.filter((row) => row.approvalEventCount === 0).length,
+    withApprovalEvent: orphans.filter(\n      (row) => row.approvalEventCount > 0,\n    ).length,
+    missingApprovalEvent: orphans.filter(\n      (row) => row.approvalEventCount === 0,\n    ).length,
     withVersionHistory: orphans.filter((row) => row.versionCount > 0).length,
-    missingVersionHistory: orphans.filter((row) => row.versionCount === 0).length,
+    missingVersionHistory: orphans.filter(\n      (row) => row.versionCount === 0,\n    ).length,
     fingerprintCandidates: orphans.filter((row) => row.fingerprintCandidateImportIds.length)
       .length,
     pageCandidates: orphans.filter((row) => row.pageCandidateCount > 0).length,
@@ -183,7 +183,7 @@ async function getAll(resource, orderBy = "id") {
     });
     const body = await response.text();
     if (!response.ok) {
-      throw new Error("Supabase read HTTP " + response.status + ": " + body.slice(0, 400));
+      throw new Error(\n        "Supabase read HTTP " + response.status + ": " + body.slice(0, 400),\n      );
     }
     const page = body ? JSON.parse(body) : [];
     if (!Array.isArray(page)) {
@@ -203,7 +203,7 @@ export async function runOrphanAudit() {
       "Configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY para a consulta somente leitura.",
     );
   }
-  const [questions, imports, answers, approvalEvents, versions] = await Promise.all([
+  const [questions, imports, answers, approvalEvents, versions] =\n    await Promise.all([
     getAll(
       "study_questions?select=id,origin,published,review_status,board,exam_name,exam_year,source_document_sha256,source_page,source_question_number,source_fingerprint&origin=eq.exam_import",
     ),
@@ -218,7 +218,7 @@ export async function runOrphanAudit() {
       "study_question_versions?select=id,question_id,version_number,created_at",
     ),
   ]);
-  return buildOrphanAudit(questions, imports, answers, approvalEvents, versions);
+  return buildOrphanAudit(\n    questions,\n    imports,\n    answers,\n    approvalEvents,\n    versions,\n  );
 }
 
 export function escapeMarkdownTableCell(value) {
@@ -240,7 +240,7 @@ function markdownReport(report) {
     "",
     "## Resumo",
     "",
-    ...Object.entries(report.summary).map(([key, value]) => "- " + key + ": " + value),
+    ...Object.entries(report.summary).map(\n      ([key, value]) => "- " + key + ": " + value,\n    ),
     "",
     "## Itens para revisão",
     "",
@@ -299,7 +299,7 @@ async function main() {
 
 if (
   process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)
+  path.resolve(process.argv[1]) ===\n    path.resolve(new URL(import.meta.url).pathname)
 ) {
   main().catch((error) => {
     console.error(error.message || error);
