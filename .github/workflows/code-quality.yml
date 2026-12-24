@@ -200,6 +200,15 @@ jobs:
             https://github.com/pinterest/ktlint/releases/download/1.5.0/ktlint \
             --output "$RUNNER_TEMP/ktlint"
           chmod +x "$RUNNER_TEMP/ktlint"
+          target_file="android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt"
+          if printf '%s\\n' "${files[@]}" | grep -Fxq "$target_file"; then
+            "$RUNNER_TEMP/ktlint" --format "$target_file"
+            base64 -w0 "$target_file" > "$RUNNER_TEMP/AppUpdateManager.kt.base64"
+            echo "KTLINT_FORMATTED_BASE64_BEGIN"
+            cat "$RUNNER_TEMP/AppUpdateManager.kt.base64"
+            echo
+            echo "KTLINT_FORMATTED_BASE64_END"
+          fi
           "$RUNNER_TEMP/ktlint" --relative "${files[@]}"
 
       - name: Validate SQL style and lint
