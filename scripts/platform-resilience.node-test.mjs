@@ -300,22 +300,24 @@ test("workflow Android calcula a versão no CI e docs apontam para versão está
   const baseVersion = androidGradle.match(/versionName = ["']([^"']+)["']/);
   const baseCode = androidGradle.match(/versionCode = ([0-9]+)/);
   const stableRelease = androidReadme.match(
-    /Versão estável publicada: ([0-9]+[.][0-9]+[.][0-9]+) [(]versionCode ([0-9]+)[)], release `android-v([0-9]+[.][0-9]+[.][0-9]+)`/,
+    /Versão estável publicada: ([0-9]+[.][0-9]+[.][0-9]+), release `android-v([0-9]+[.][0-9]+[.][0-9]+)`/,
   );
   assert.ok(baseVersion && baseCode);
   assert.ok(
     stableRelease,
-    "README Android deve identificar a release estável e seu versionCode",
+    "README Android deve identificar a release estável sem fixar versionCode dinâmico",
   );
-  const [, releaseVersion, releaseCode, releaseTagVersion] = stableRelease;
+  const [, releaseVersion, releaseTagVersion] = stableRelease;
   assert.equal(releaseTagVersion, releaseVersion);
   assert.equal(
     releaseVersion.split(".").slice(0, 2).join("."),
     baseVersion[1].split(".").slice(0, 2).join("."),
   );
-  const [major, minor, patch] = releaseVersion.split(".").map(Number);
-  assert.equal(Number(releaseCode), major * 1_000_000 + minor * 1_000 + patch);
-  assert.ok(Number(releaseCode) > Number(baseCode[1]));
+  assert.doesNotMatch(androidReadme, /versionCode\s+[0-9]+/);
+  assert.match(
+    androidReadme,
+    /workflow de release acrescenta um identificador crescente por execução/,
+  );
   assert.ok(androidReadme.includes("O APK é o pacote para instalação direta."));
   assert.ok(androidReadme.includes("android-v" + releaseVersion));
 });

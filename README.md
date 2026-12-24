@@ -74,7 +74,7 @@ As alterações são guardadas como sobreposições: fichas preexistentes podem 
 
 ## Aplicativo Android
 
-Versão estável: **1.3.1801**. [Baixar APK para instalar no Android](https://github.com/dagamavasco170-lang/editalradar/releases/download/android-v1.3.1801/EditalRadar-Android-v1.3.1801.apk) · [Abrir a GitHub Release e conferir AAB e checksums](https://github.com/dagamavasco170-lang/editalradar/releases/tag/android-v1.3.1801). A atualização preserva a assinatura permanente do aplicativo. Consulte a release para conferir os arquivos e validações da versão.
+Versão estável: **1.3.2258** (publicada em 22/12/2026). [Baixar APK para instalar no Android](https://github.com/dagamavasco170-lang/editalradar/releases/download/android-v1.3.2258/EditalRadar-Android-v1.3.2258.apk) · [Abrir a GitHub Release e conferir AAB e checksums](https://github.com/dagamavasco170-lang/editalradar/releases/tag/android-v1.3.2258). A atualização preserva a assinatura permanente do aplicativo. Consulte a release para conferir os arquivos e validações da versão.
 
 ## Instalação e uso offline
 
