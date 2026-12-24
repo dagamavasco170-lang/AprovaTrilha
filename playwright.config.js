@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const productionBaseURL = process.env.PLAYWRIGHT_BASE_URL;
-const localBasePath = process.env.GITHUB_ACTIONS === "true" ? "/editalradar/" : "/";
+const localBasePath = process.env.GITHUB_ACTIONS === "true" ? "/AprovaTrilha/" : "/";
 const localBaseURL = `http://127.0.0.1:4173${localBasePath}`;
 
 export default defineConfig({
