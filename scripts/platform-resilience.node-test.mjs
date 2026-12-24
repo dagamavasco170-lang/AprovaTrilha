@@ -313,7 +313,7 @@ test("workflow Android calcula a versão no CI e docs apontam para versão está
     releaseVersion.split(".").slice(0, 2).join("."),
     baseVersion[1].split(".").slice(0, 2).join("."),
   );
-  assert.doesNotMatch(androidReadme, /versionCode\\s+[0-9]+/);
+  assert.doesNotMatch(androidReadme, /versionCode\s+[0-9]+/);
   assert.match(
     androidReadme,
     /workflow de release acrescenta um identificador crescente por execução/,
