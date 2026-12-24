@@ -52,7 +52,8 @@ test(
   assert.ok(!migrationJob.includes("inputs.publish_site"));
   assert.ok(!migrationJob.includes("github.event_name == 'push'"));
   assert.ok(migrationJob.includes("supabase db push --yes"));
-});
+  },
+);
 
 test(
   "preflight detecta migrations pendentes em leitura e falha de forma fechada",
@@ -65,7 +66,8 @@ test(
   assert.ok(preflight.includes("Remote database is up to date."));
   assert.ok(preflight.includes("Resposta inesperada do Supabase CLI"));
   assert.ok(!preflight.includes("supabase db push --yes"));
-});
+  },
+);
 
 test(
   "GitHub Pages permite publicação manual isolada quando o preflight está limpo",
@@ -94,7 +96,8 @@ test(
       "needs: [build, supabase-migrations-preflight, supabase-migrations]",
     ),
   );
-});
+  },
+);
 
 test(
   "Vite, Android e smoke pós-deploy usam o caminho do repositório renomeado",
@@ -112,7 +115,8 @@ test(
     webWorkflow.includes('grep -q "/AprovaTrilha/assets/" dist/index.html'),
   );
   assert.ok(webWorkflow.includes(`PLAYWRIGHT_BASE_URL: ${pagesUrl}`));
-});
+  },
+);
 
 test(
   "Edge Functions podem ser atualizadas isoladamente sem aplicar migrations",
@@ -143,7 +147,8 @@ test(
     ),
   );
   assert.ok(!functions.includes("supabase db push --yes"));
-});
+  },
+);
 
 test(
   "release Android é bloqueada até o histórico remoto de migrations estar sincronizado",
@@ -164,11 +169,13 @@ test(
     release,
     /needs:\s*\[freshness,\s*android-build,\s*android-smoke,\s*supabase-migrations-preflight\]/,
   );
-});
+  },
+);
 
 test(
   "a CI principal não aguarda mais uma implantação automática da Vercel",
   () => {
   assert.ok(!webWorkflow.includes("vercel-production-test:"));
   assert.ok(!webWorkflow.includes("vercel-production-gate:"));
-});
+  },
+);
