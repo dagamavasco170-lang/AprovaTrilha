@@ -2,12 +2,27 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [webWorkflow, androidWorkflow] = await Promise.all([
+const [
+  webWorkflow,
+  androidWorkflow,
+  viteConfig,
+  mainActivity,
+  playwrightConfig,
+] = await Promise.all([
   readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
   readFile(
     new URL("../.github/workflows/android-release.yml", import.meta.url),
     "utf8",
   ),
+  readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
+  readFile(
+    new URL(
+      "../android/app/src/main/java/br/com/editalradar/app/MainActivity.kt",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+  readFile(new URL("../playwright.config.js", import.meta.url), "utf8"),
 ]);
 
 function getJob(source, name) {
@@ -29,6 +44,7 @@ test("migrations de produção exigem execução manual e opção explicitamente
   assert.ok(input.includes("default: false"));
   assert.ok(migrationJob.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(migrationJob.includes("inputs.release_production"));
+  assert.ok(!migrationJob.includes("inputs.publish_site"));
   assert.ok(!migrationJob.includes("github.event_name == 'push'"));
   assert.ok(migrationJob.includes("supabase db push --yes"));
 });
@@ -44,7 +60,7 @@ test("preflight detecta migrations pendentes em leitura e falha de forma fechada
   assert.ok(!preflight.includes("supabase db push --yes"));
 });
 
-test("GitHub Pages exige workflow_dispatch manual e autorização explícita de produção", () => {
+test("GitHub Pages permite publicação manual isolada quando o preflight está limpo", () => {
   const input = webWorkflow.slice(
     webWorkflow.indexOf("  workflow_dispatch:"),
     webWorkflow.indexOf("\n\npermissions:"),
@@ -52,16 +68,39 @@ test("GitHub Pages exige workflow_dispatch manual e autorização explícita de 
   const deploy = getJob(webWorkflow, "deploy");
 
   assert.ok(input.includes("release_production:"));
+  assert.ok(input.includes("publish_site:"));
   assert.ok(input.includes("default: false"));
   assert.ok(deploy.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(deploy.includes("inputs.release_production"));
+  assert.ok(deploy.includes("inputs.publish_site"));
   assert.ok(deploy.includes("needs.supabase-migrations.result == 'success'"));
+  assert.ok(
+    deploy.includes(
+      "needs.supabase-migrations-preflight.outputs.pending == 'false'",
+    ),
+  );
   assert.ok(!deploy.includes("github.event_name == 'push'"));
   assert.ok(
     deploy.includes(
       "needs: [build, supabase-migrations-preflight, supabase-migrations]",
     ),
   );
+});
+
+test("Vite, Android e smoke pós-deploy usam o caminho do repositório renomeado", () => {
+  const pagesUrl = "https://dagamavasco170-lang.github.io/AprovaTrilha/";
+  assert.ok(viteConfig.includes('? "/AprovaTrilha/" : "/")'));
+  assert.ok(mainActivity.includes(`HOME_URL = "${pagesUrl}"`));
+  assert.ok(mainActivity.includes('HOME_PATH = "/AprovaTrilha/"'));
+  assert.ok(
+    playwrightConfig.includes(
+      'GITHUB_ACTIONS === "true" ? "/AprovaTrilha/" : "/"',
+    ),
+  );
+  assert.ok(
+    webWorkflow.includes('grep -q "/AprovaTrilha/assets/" dist/index.html'),
+  );
+  assert.ok(webWorkflow.includes(`PLAYWRIGHT_BASE_URL: ${pagesUrl}`));
 });
 
 test("Edge Functions podem ser atualizadas isoladamente sem aplicar migrations", () => {
@@ -71,7 +110,7 @@ test("Edge Functions podem ser atualizadas isoladamente sem aplicar migrations",
 
   assert.ok(
     preflight.includes(
-      "inputs.release_production || inputs.publish_edge_functions",
+      "inputs.release_production || inputs.publish_site || inputs.publish_edge_functions",
     ),
   );
   assert.ok(migrations.includes("inputs.release_production"));

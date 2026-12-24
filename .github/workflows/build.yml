@@ -8,7 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       release_production:
-        description: "Aplica migrations de produção somente nesta execução manual quando habilitada; também autoriza publicar GitHub Pages."
+        description: "Aplica migrations de produção e autoriza o release completo nesta execução manual."
+        required: true
+        default: false
+        type: boolean
+      publish_site:
+        description: "Publica somente o site quando o preflight confirmar que o banco já está sincronizado; não aplica migrations nem publica Edge Functions."
         required: true
         default: false
         type: boolean
@@ -128,7 +133,7 @@ jobs:
       - name: Verificar caminhos do GitHub Pages
         run: |
           test -s dist/index.html
-          grep -q "/editalradar/assets/" dist/index.html
+          grep -q "/AprovaTrilha/assets/" dist/index.html
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v6
       - name: Enviar artefato do Pages
@@ -141,7 +146,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' ||
-       (github.event_name == 'workflow_dispatch' && (inputs.release_production || inputs.publish_edge_functions)))
+       (github.event_name == 'workflow_dispatch' && (inputs.release_production || inputs.publish_site || inputs.publish_edge_functions)))
     outputs:
       pending: ${{ steps.detect-pending.outputs.pending }}
     needs: [test, code-quality]
@@ -409,10 +414,12 @@ jobs:
       always() &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' &&
-      inputs.release_production &&
       needs.build.result == 'success' &&
       needs.supabase-migrations-preflight.result == 'success' &&
-      needs.supabase-migrations.result == 'success'
+      (
+        (inputs.release_production && needs.supabase-migrations.result == 'success') ||
+        (inputs.publish_site && needs.supabase-migrations-preflight.outputs.pending == 'false')
+      )
     needs: [build, supabase-migrations-preflight, supabase-migrations]
     permissions:
       contents: read
@@ -444,12 +451,12 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Aguardar o site público responder
         env:
-          PLAYWRIGHT_BASE_URL: https://dagamavasco170-lang.github.io/editalradar/
+          PLAYWRIGHT_BASE_URL: https://dagamavasco170-lang.github.io/AprovaTrilha/
         run: |
           curl --fail --location --retry 12 --retry-delay 5 --retry-all-errors "$PLAYWRIGHT_BASE_URL"
       - name: Testar o endereço público após o deploy
         env:
-          PLAYWRIGHT_BASE_URL: https://dagamavasco170-lang.github.io/editalradar/
+          PLAYWRIGHT_BASE_URL: https://dagamavasco170-lang.github.io/AprovaTrilha/
           EXPECTED_APP_COMMIT: ${{ github.sha }}
         run: npm run test:e2e
       - name: Salvar evidências do teste em produção

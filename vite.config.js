@@ -5,7 +5,7 @@ const appCommit =
   process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "local";
 const appBasePath =
   process.env.VITE_BASE_PATH ||
-  (process.env.GITHUB_ACTIONS === "true" ? "/editalradar/" : "/");
+  (process.env.GITHUB_ACTIONS === "true" ? "/AprovaTrilha/" : "/");
 
 export default defineConfig({
   define: {
