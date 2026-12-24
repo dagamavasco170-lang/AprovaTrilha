@@ -95,7 +95,9 @@ async function validatePreviousReleaseAssetUrls(
   repositorySlug,
   apkUrlOverride,
 ) {
-  const directory = await mkdtemp(join(tmpdir(), "editalradar-release-assets-"));
+  const directory = await mkdtemp(
+    join(tmpdir(), "editalradar-release-assets-"),
+  );
   const releasesPath = join(directory, "releases.json");
   const tag = "android-v1.3.2258";
   const apkName = "EditalRadar-Android-v1.3.2258.apk";
