@@ -58,7 +58,7 @@ Os avisos locais existentes continuam funcionando quando o aplicativo está aber
 
 ## Pacotes publicados
 
-- **Versão estável publicada: 1.3.1801 (versionCode 1004801), release `android-v1.3.1801`.** A versão foi publicada com APK e AAB assinados pela chave permanente do Cerne Concursos. O Gradle mantém `versionName` e `versionCode`-base; o workflow de release acrescenta um identificador crescente por execução para gerar a versão distribuída. A tela inicial nativa Compose está incluída; catálogo, estudos e demais rotas ainda usam a WebView de compatibilidade. A substituição será gradual e não deve ser anunciada como concluída até haver paridade funcional.
+- **Versão estável publicada: 1.3.2258, release `android-v1.3.2258` (22/12/2026).** A versão foi publicada com APK e AAB assinados pela chave permanente do Cerne Concursos. O Gradle mantém `versionName` e `versionCode`-base; o workflow de release acrescenta um identificador crescente por execução para gerar a versão distribuída. A tela inicial nativa Compose está incluída; catálogo, estudos e demais rotas ainda usam a WebView de compatibilidade. A substituição será gradual e não deve ser anunciada como concluída até haver paridade funcional.
 - O APK é o pacote para instalação direta. O AAB fica disponível para uma eventual distribuição pela Play Store; a publicação na loja não é automática.
 - Builds debug são usados somente para verificação de CI quando a assinatura de produção não está disponível e não substituem a versão estável.
 
