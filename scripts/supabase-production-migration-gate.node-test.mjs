@@ -36,9 +36,7 @@ function getJob(source, name) {
   return nextJob === -1 ? remainder : remainder.slice(0, nextJob);
 }
 
-test(
-  "migrations de produção exigem execução manual e opção explicitamente habilitada",
-  () => {
+test("migrations de produção exigem execução manual e opção explicitamente habilitada", () => {
     const input = webWorkflow.slice(
       webWorkflow.indexOf("  workflow_dispatch:"),
       webWorkflow.indexOf("\n\npermissions:"),
@@ -54,12 +52,9 @@ test(
     assert.ok(!migrationJob.includes("inputs.publish_site"));
     assert.ok(!migrationJob.includes("github.event_name == 'push'"));
     assert.ok(migrationJob.includes("supabase db push --yes"));
-  },
-);
+});
 
-test(
-  "preflight detecta migrations pendentes em leitura e falha de forma fechada",
-  () => {
+test("preflight detecta migrations pendentes em leitura e falha de forma fechada", () => {
     const preflight = getJob(webWorkflow, "supabase-migrations-preflight");
 
     assert.ok(preflight.includes("steps.detect-pending.outputs.pending"));
@@ -68,12 +63,9 @@ test(
     assert.ok(preflight.includes("Remote database is up to date."));
     assert.ok(preflight.includes("Resposta inesperada do Supabase CLI"));
     assert.ok(!preflight.includes("supabase db push --yes"));
-  },
-);
+});
 
-test(
-  "GitHub Pages permite publicação manual isolada quando o preflight está limpo",
-  () => {
+test("GitHub Pages permite publicação manual isolada quando o preflight está limpo", () => {
     const input = webWorkflow.slice(
       webWorkflow.indexOf("  workflow_dispatch:"),
       webWorkflow.indexOf("\n\npermissions:"),
@@ -100,12 +92,9 @@ test(
         "needs: [build, supabase-migrations-preflight, supabase-migrations]",
       ),
     );
-  },
-);
+});
 
-test(
-  "Vite, Android e smoke pós-deploy usam o caminho do repositório renomeado",
-  () => {
+test("Vite, Android e smoke pós-deploy usam o caminho do repositório renomeado", () => {
     const pagesUrl = "https://dagamavasco170-lang.github.io/AprovaTrilha/";
     assert.ok(viteConfig.includes('? "/AprovaTrilha/" : "/")'));
     assert.ok(mainActivity.includes(`HOME_URL = "${pagesUrl}"`));
@@ -119,12 +108,9 @@ test(
       webWorkflow.includes('grep -q "/AprovaTrilha/assets/" dist/index.html'),
     );
     assert.ok(webWorkflow.includes(`PLAYWRIGHT_BASE_URL: ${pagesUrl}`));
-  },
-);
+});
 
-test(
-  "Edge Functions podem ser atualizadas isoladamente sem aplicar migrations",
-  () => {
+test("Edge Functions podem ser atualizadas isoladamente sem aplicar migrations", () => {
     const preflight = getJob(webWorkflow, "supabase-migrations-preflight");
     const migrations = getJob(webWorkflow, "supabase-migrations");
     const functions = getJob(webWorkflow, "supabase-functions");
@@ -151,12 +137,9 @@ test(
       ),
     );
     assert.ok(!functions.includes("supabase db push --yes"));
-  },
-);
+});
 
-test(
-  "release Android é bloqueada até o histórico remoto de migrations estar sincronizado",
-  () => {
+test("release Android é bloqueada até o histórico remoto de migrations estar sincronizado", () => {
     const preflight = getJob(androidWorkflow, "supabase-migrations-preflight");
     const release = getJob(androidWorkflow, "publish-release");
 
@@ -173,13 +156,9 @@ test(
       release,
       /needs:\s*\[freshness,\s*android-build,\s*android-smoke,\s*supabase-migrations-preflight\]/,
     );
-  },
-);
+});
 
-test(
-  "a CI principal não aguarda mais uma implantação automática da Vercel",
-  () => {
+test("a CI principal não aguarda mais uma implantação automática da Vercel", () => {
     assert.ok(!webWorkflow.includes("vercel-production-test:"));
     assert.ok(!webWorkflow.includes("vercel-production-gate:"));
-  },
-);
+});
