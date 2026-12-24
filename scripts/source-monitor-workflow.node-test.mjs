@@ -58,3 +58,6 @@ test("ignora a contagem de pendências quando a triagem é ignorada", () => {
     "steps.resolve.outcome == 'success' && steps.resolve.outputs.pending_count != '0'";
   assert.equal(workflow.split(guardedPendingCount).length - 1, 2);
 });
+test("mantém expressões do GitHub Actions sem escape literal", () => {
+  assert.doesNotMatch(workflow, /\\\$\{\{/);
+});
