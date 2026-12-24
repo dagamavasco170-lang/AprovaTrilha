@@ -83,8 +83,8 @@ async function runHealthCheck({
 }
 
 const releaseMetadataScript = smokeScript.match(
-  /python3 - "\$APP_VERSION" "\$RELEASES_FILE" "\$GITHUB_REPOSITORY" >"\$PREVIOUS_INFO_FILE" <<'PY'\\n([\\s\\S]*?)\\nPY/,
   /python3 - "\$APP_VERSION" "\$RELEASES_FILE" "\$GITHUB_REPOSITORY" >"\$PREVIOUS_INFO_FILE" <<'PY'\n([\s\S]*?)\nPY/,
+)?.[1];
 
 assert.ok(
   releaseMetadataScript,
