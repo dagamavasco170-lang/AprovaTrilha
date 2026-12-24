@@ -9,23 +9,23 @@ const [
   mainActivity,
   playwrightConfig,
 ] = await Promise.all([
-    readFile(
+  readFile(
       new URL("../.github/workflows/build.yml", import.meta.url),
       "utf8",
     ),
-    readFile(
+  readFile(
       new URL("../.github/workflows/android-release.yml", import.meta.url),
       "utf8",
     ),
-    readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
-    readFile(
+  readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
+  readFile(
       new URL(
         "../android/app/src/main/java/br/com/editalradar/app/MainActivity.kt",
         import.meta.url,
       ),
       "utf8",
     ),
-    readFile(new URL("../playwright.config.js", import.meta.url), "utf8"),
+  readFile(new URL("../playwright.config.js", import.meta.url), "utf8"),
   ]);
 
 function getJob(source, name) {
