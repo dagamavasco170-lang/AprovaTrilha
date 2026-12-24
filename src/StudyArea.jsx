@@ -1026,19 +1026,24 @@ export default function StudyArea({
   const saveQuestionFilterPreset = () => {
     const name = questionPresetName.trim().slice(0, 40);
     if (!name) {
-      setQuestionPresetMessage("Informe um nome para salvar este conjunto de filtros.");
+      setQuestionPresetMessage(
+        "Informe um nome para salvar este conjunto de filtros.",
+      );
       return;
     }
     if (
       questionProgress.savedFilters.some(
-        (preset) => preset.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"),
+        (preset) =>
+          preset.name.toLocaleLowerCase("pt-BR") ===
+          name.toLocaleLowerCase("pt-BR"),
       )
     ) {
       setQuestionPresetMessage("Já existe um filtro salvo com esse nome.");
       return;
     }
-    const id = globalThis.crypto?.randomUUID?.()
-      || "filter-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    const id =
+      globalThis.crypto?.randomUUID?.() ||
+      "filter-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
     const filters = {
       discipline,
       board,
@@ -1051,10 +1056,15 @@ export default function StudyArea({
     };
     updateQuestionProgress((current) => ({
       ...current,
-      savedFilters: [...(current.savedFilters || []), { id, name, filters }].slice(-20),
+      savedFilters: [
+        ...(current.savedFilters || []),
+        { id, name, filters },
+      ].slice(-20),
     }));
     setQuestionPresetName("");
-    setQuestionPresetMessage("Filtros salvos. Você pode reaplicá-los quando quiser.");
+    setQuestionPresetMessage(
+      "Filtros salvos. Você pode reaplicá-los quando quiser.",
+    );
   };
   const applyQuestionFilterPreset = (preset) => {
     const filters = preset.filters || {};
@@ -1073,7 +1083,9 @@ export default function StudyArea({
   const removeQuestionFilterPreset = (presetId) => {
     updateQuestionProgress((current) => ({
       ...current,
-      savedFilters: (current.savedFilters || []).filter((preset) => preset.id !== presetId),
+      savedFilters: (current.savedFilters || []).filter(
+        (preset) => preset.id !== presetId,
+      ),
     }));
     setQuestionPresetMessage("Filtro salvo removido.");
   };
@@ -2332,7 +2344,10 @@ export default function StudyArea({
                 Revisão hoje <span>{collectionCounts.due}</span>
               </button>
             </div>
-            <section className="question-filter-presets" aria-label="Filtros salvos">
+            <section
+              className="question-filter-presets"
+              aria-label="Filtros salvos"
+            >
               <div className="question-filter-preset-form">
                 <label>
                   Salvar combinação de filtros
@@ -2341,7 +2356,9 @@ export default function StudyArea({
                     maxLength={40}
                     placeholder="Ex.: Constitucional · FGV"
                     value={questionPresetName}
-                    onChange={(event) => setQuestionPresetName(event.target.value)}
+                    onChange={(event) =>
+                      setQuestionPresetName(event.target.value)
+                    }
                   />
                 </label>
                 <button
@@ -2359,7 +2376,10 @@ export default function StudyArea({
                 </p>
               )}
               {questionProgress.savedFilters.length > 0 && (
-                <div className="question-filter-preset-list" aria-label="Combinações salvas">
+                <div
+                  className="question-filter-preset-list"
+                  aria-label="Combinações salvas"
+                >
                   {questionProgress.savedFilters.map((preset) => (
                     <div className="question-filter-preset" key={preset.id}>
                       <button

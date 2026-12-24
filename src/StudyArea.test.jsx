@@ -95,9 +95,12 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     fireEvent.change(screen.getByLabelText("Filtrar questões por disciplina"), {
       target: { value: "Direito Constitucional" },
     });
-    fireEvent.change(screen.getByLabelText("Filtrar questões por estilo de banca"), {
-      target: { value: "FGV" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("Filtrar questões por estilo de banca"),
+      {
+        target: { value: "FGV" },
+      },
+    );
     fireEvent.change(screen.getByLabelText("Nome do filtro salvo"), {
       target: { value: "Constitucional · FGV" },
     });
@@ -113,22 +116,27 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     });
     fireEvent.click(applyButton);
 
-    expect(screen.getByLabelText("Filtrar questões por disciplina")).toHaveValue(
-      "Direito Constitucional",
-    );
-    expect(screen.getByLabelText("Filtrar questões por estilo de banca")).toHaveValue(
-      "FGV",
-    );
+    expect(
+      screen.getByLabelText("Filtrar questões por disciplina"),
+    ).toHaveValue("Direito Constitucional");
+    expect(
+      screen.getByLabelText("Filtrar questões por estilo de banca"),
+    ).toHaveValue("FGV");
 
-    fireEvent.click(screen.getByRole("button", {
-      name: "Excluir filtro Constitucional · FGV",
-    }));
-    expect(screen.queryByRole("button", {
-      name: "Aplicar filtro Constitucional · FGV",
-    })).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Excluir filtro Constitucional · FGV",
+      }),
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: "Aplicar filtro Constitucional · FGV",
+      }),
+    ).not.toBeInTheDocument();
 
-    const stored = JSON.parse(localStorage.getItem(questionProgressStorageKey(null)));
+    const stored = JSON.parse(
+      localStorage.getItem(questionProgressStorageKey(null)),
+    );
     expect(stored.savedFilters).toEqual([]);
   });
-
 });
