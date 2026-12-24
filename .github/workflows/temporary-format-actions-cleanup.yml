@@ -1,0 +1,39 @@
+name: Temporary CI formatting for Actions cleanup regression test
+
+on:
+  push:
+    branches:
+      - fix/actions-cleanup-respect-artifact-retention
+    paths:
+      - scripts/actions-cleanup.node-test.mjs
+      - .github/workflows/temporary-format-actions-cleanup.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format-and-remove:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout formatting branch
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Apply repository Prettier version
+        run: npx --yes prettier@3.5.3 --write scripts/actions-cleanup.node-test.mjs
+      - name: Remove temporary formatter and commit formatted file
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/actions-cleanup.node-test.mjs
+          git rm .github/workflows/temporary-format-actions-cleanup.yml
+          if git diff --cached --quiet; then
+            echo "No formatting changes were necessary."
+            exit 0
+          fi
+          git commit -m "style(ci): format artifact retention regression test"
+          git push origin HEAD
