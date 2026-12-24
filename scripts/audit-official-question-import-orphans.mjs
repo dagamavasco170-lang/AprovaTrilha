@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { normalizeSupabaseProjectUrl } from "./automatic-official-exam-ingestion.mjs";
+import {
+  normalizeSupabaseProjectUrl,
+} from "./automatic-official-exam-ingestion.mjs";
 
 const BASE = normalizeSupabaseProjectUrl(process.env.SUPABASE_URL);
 const KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "");
@@ -31,7 +33,8 @@ export function classifyOrphan(
   const examName = String(question?.exam_name || "").trim();
   const fingerprintCandidates = imports.filter(
     (row) =>
-      fingerprint && String(row?.fingerprint || "").toLowerCase() === fingerprint,
+      fingerprint &&
+      String(row?.fingerprint || "").toLowerCase() === fingerprint,
   );
   const pageCandidates = imports.filter(
     (row) =>
