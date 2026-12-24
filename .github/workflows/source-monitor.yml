@@ -75,7 +75,7 @@ jobs:
 
       - name: Enviar oportunidades detectadas para a fila administrativa
         id: publish_discoveries
-        if: github.event_name == 'workflow_dispatch' && inputs.enable_database_writes == true && steps.monitor.outputs.discovered_count != '0'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.enable_database_writes == true && steps.monitor.outputs.discovered_count != '0'
         run: npm run publish:discoveries
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -89,7 +89,7 @@ jobs:
 
       - name: Triar e cadastrar automaticamente oportunidades confirmadas
         id: resolve
-        if: github.event_name == 'workflow_dispatch' && inputs.enable_database_writes == true
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.enable_database_writes == true
         timeout-minutes: 30
         run: npm run auto:resolve
         env:
@@ -104,7 +104,7 @@ jobs:
           TRIAGE_MAX_ITEMS: 40
 
       - name: Informar que as gravações no Supabase foram ignoradas
-        if: always() && (github.event_name != 'workflow_dispatch' || inputs.enable_database_writes != true)
+        if: always() && (github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main' || inputs.enable_database_writes != true)
         run: |
           {
             echo "### Supabase: execução somente leitura"
