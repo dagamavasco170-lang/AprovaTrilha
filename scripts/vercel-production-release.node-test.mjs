@@ -9,23 +9,19 @@ const [
   vercelConfigSource,
   viteConfigSource,
   githubPagesPathSource,
-] =
-  await Promise.all([
-    readFile(
-      new URL(
-        "../.github/workflows/vercel-production-release.yml",
-        import.meta.url,
-      ),
-      "utf8",
+] = await Promise.all([
+  readFile(
+    new URL(
+      "../.github/workflows/vercel-production-release.yml",
+      import.meta.url,
     ),
-    readFile(
-      new URL("../.github/workflows/build.yml", import.meta.url),
-      "utf8",
-    ),
-    readFile(new URL("../vercel.json", import.meta.url), "utf8"),
-    readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
-    readFile(new URL("./github-pages-path.mjs", import.meta.url), "utf8"),
-  ]);
+    "utf8",
+  ),
+  readFile(new URL("../.github/workflows/build.yml", import.meta.url), "utf8"),
+  readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+  readFile(new URL("../vite.config.js", import.meta.url), "utf8"),
+  readFile(new URL("./github-pages-path.mjs", import.meta.url), "utf8"),
+]);
 const vercelConfig = JSON.parse(vercelConfigSource);
 
 function getStep(source, name) {
@@ -89,10 +85,10 @@ test("o preflight Supabase bloqueia migrations pendentes", () => {
 test("Vercel usa base raiz por variável própria", () => {
   assert.ok(viteConfigSource.includes("base: appBasePath,"));
   assert.ok(viteConfigSource.includes("resolveGitHubPagesBasePath()"));
-  assert.ok(githubPagesPathSource.includes("override = process.env.VITE_BASE_PATH"));
   assert.ok(
-    githubPagesPathSource.includes('if (!githubActions) return "/";'),
+    githubPagesPathSource.includes("override = process.env.VITE_BASE_PATH"),
   );
+  assert.ok(githubPagesPathSource.includes('if (!githubActions) return "/";'));
   assert.equal(
     resolveGitHubPagesBasePath({
       githubActions: true,
