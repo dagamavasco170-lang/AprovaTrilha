@@ -5,14 +5,21 @@ import { readFile } from "node:fs/promises";
 const readProjectFile = (path) =>
   readFile(new URL(path, import.meta.url), "utf8");
 
-const [androidWorkflow, webWorkflow, androidSmokeScript, vercelWorkflow, androidUpdateManager] =
-  await Promise.all([
-    readProjectFile("../.github/workflows/android-release.yml"),
-    readProjectFile("../.github/workflows/build.yml"),
-    readProjectFile("./android-emulator-smoke.sh"),
-    readProjectFile("../.github/workflows/vercel-production-release.yml"),
-    readProjectFile("../android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt"),
-  ]);
+const [
+  androidWorkflow,
+  webWorkflow,
+  androidSmokeScript,
+  vercelWorkflow,
+  androidUpdateManager,
+] = await Promise.all([
+  readProjectFile("../.github/workflows/android-release.yml"),
+  readProjectFile("../.github/workflows/build.yml"),
+  readProjectFile("./android-emulator-smoke.sh"),
+  readProjectFile("../.github/workflows/vercel-production-release.yml"),
+  readProjectFile(
+    "../android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt",
+  ),
+]);
 
 const assertIncludes = (source, fragments) => {
   for (const fragment of fragments) {
@@ -111,8 +118,10 @@ test("release smoke autentica a API sem expor token em URLs", () => {
   ]);
 });
 
-test("smoke localiza a release anterior usando a identidade atual do repositório", () => {
-  assertIncludes(androidSmokeScript, [
+test(
+  "smoke localiza a release anterior usando a identidade atual do repositório",
+  () => {
+    assertIncludes(androidSmokeScript, [
     ': "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY é obrigatório para localizar as releases do repositório atual}"',
     '"https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=50"',
     'python3 - "$APP_VERSION" "$RELEASES_FILE" "$GITHUB_REPOSITORY"',
@@ -127,6 +136,7 @@ test("atualizador instalado consulta releases e assets no repositório atual", (
   assertIncludes(androidUpdateManager, [
     '"https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases/latest"',
     '"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"',
-  ]);
-  assertExcludes(androidUpdateManager, ["dagamavasco170-lang/editalradar"]);
-});
+    ]);
+    assertExcludes(androidUpdateManager, ["dagamavasco170-lang/editalradar"]);
+  },
+);
