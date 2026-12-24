@@ -137,6 +137,6 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     const stored = JSON.parse(
       localStorage.getItem(questionFilterPresetsStorageKey(null)),
     );
-    expect(stored.savedFilters).toEqual([]);
+    expect(stored).toEqual([]);
   });
 });
