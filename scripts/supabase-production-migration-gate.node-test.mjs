@@ -86,7 +86,9 @@ test(
     assert.ok(deploy.includes("github.event_name == 'workflow_dispatch'"));
     assert.ok(deploy.includes("inputs.release_production"));
     assert.ok(deploy.includes("inputs.publish_site"));
-    assert.ok(deploy.includes("needs.supabase-migrations.result == 'success'"));
+    assert.ok(
+      deploy.includes("needs.supabase-migrations.result == 'success'"),
+    );
     assert.ok(
       deploy.includes(
         "needs.supabase-migrations-preflight.outputs.pending == 'false'",
