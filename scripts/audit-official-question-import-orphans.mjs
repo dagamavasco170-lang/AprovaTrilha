@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { normalizeSupabaseProjectUrl } from "./automatic-official-exam-ingestion.mjs";
+import {
+  normalizeSupabaseProjectUrl,
+} from "./automatic-official-exam-ingestion.mjs";
 
 const BASE = normalizeSupabaseProjectUrl(process.env.SUPABASE_URL);
 const KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "");
@@ -162,7 +164,9 @@ export function buildOrphanAudit(
     missingApprovalEvent: orphans.filter(
       (row) => row.approvalEventCount === 0,
     ).length,
-    withVersionHistory: orphans.filter((row) => row.versionCount > 0).length,
+    withVersionHistory: orphans.filter(
+      (row) => row.versionCount > 0,
+    ).length,
     missingVersionHistory: orphans.filter(
       (row) => row.versionCount === 0,
     ).length,
