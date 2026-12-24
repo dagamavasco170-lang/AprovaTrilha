@@ -68,7 +68,6 @@ jobs:
             echo "No changed files for Prettier."
             exit 0
           fi
-          diff -u scripts/audit-official-question-import-orphans.mjs <(npx --yes prettier@3.5.3 scripts/audit-official-question-import-orphans.mjs) || true
           npx --yes prettier@3.5.3 --check "${files[@]}"
 
       - name: Validate web manifests and XML formatting
