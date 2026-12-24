@@ -78,6 +78,11 @@ describe("banco de questões e progresso", () => {
     expect(latestP1.correct).toBe(true);
     expect(merged.saved).toEqual(["p1","p2"]);
     expect(merged.simulations).toHaveLength(1);
+    const savedFilters = mergeQuestionProgress(
+      { savedFilters: [{ id: "remote", name: "Remoto", filters: { board: "FGV" } }] },
+      { savedFilters: [{ id: "local", name: "Local", filters: { discipline: "Direito Constitucional" } }] }
+    ).savedFilters;
+    expect(savedFilters.map((preset) => preset.id)).toEqual(["remote", "local"]);
   });
 
   it("valida, limita e sincroniza filtros salvos sem duplicar identificadores ou nomes", () => {
