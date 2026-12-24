@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import StudyArea from "./StudyArea.jsx";
+import { questionFilterPresetsStorageKey } from "./lib/question-filter-presets.js";
 
 function renderStudyArea() {
   return render(
@@ -85,5 +86,57 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     expect(overview).toHaveAttribute("aria-selected", "true");
     expect(plan).toHaveAttribute("aria-selected", "false");
     expect(document.activeElement).toBe(overview);
+  });
+
+  it("salva, reaplica e remove combinações de filtros do banco de questões", async () => {
+    renderStudyArea();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
+    fireEvent.change(screen.getByLabelText("Filtrar questões por disciplina"), {
+      target: { value: "Direito Constitucional" },
+    });
+    fireEvent.change(
+      screen.getByLabelText("Filtrar questões por estilo de banca"),
+      {
+        target: { value: "FGV" },
+      },
+    );
+    fireEvent.change(screen.getByLabelText("Nome do filtro salvo"), {
+      target: { value: "Constitucional · FGV" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar filtros" }));
+
+    const applyButton = screen.getByRole("button", {
+      name: "Aplicar filtro Constitucional · FGV",
+    });
+    expect(applyButton).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Filtrar questões por disciplina"), {
+      target: { value: "Língua Portuguesa" },
+    });
+    fireEvent.click(applyButton);
+
+    expect(
+      screen.getByLabelText("Filtrar questões por disciplina"),
+    ).toHaveValue("Direito Constitucional");
+    expect(
+      screen.getByLabelText("Filtrar questões por estilo de banca"),
+    ).toHaveValue("FGV");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Excluir filtro Constitucional · FGV",
+      }),
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: "Aplicar filtro Constitucional · FGV",
+      }),
+    ).not.toBeInTheDocument();
+
+    const stored = JSON.parse(
+      localStorage.getItem(questionFilterPresetsStorageKey(null)),
+    );
+    expect(stored).toEqual([]);
   });
 });

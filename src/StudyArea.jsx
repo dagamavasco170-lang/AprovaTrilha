@@ -6,6 +6,11 @@ import {
   questionProgressStorageKey,
 } from "./lib/question-bank.js";
 import { buildQuestionBankView } from "./lib/question-bank-view.js";
+import {
+  loadQuestionFilterPresets,
+  mergeQuestionFilterPresets,
+  questionFilterPresetsStorageKey,
+} from "./lib/question-filter-presets.js";
 import PanelErrorBoundary from "./PanelErrorBoundary.jsx";
 import { buildQuestionProgressMetrics } from "./lib/question-progress-metrics.js";
 import { buildPerformanceReport } from "./lib/performance-report.js";
@@ -206,6 +211,8 @@ export default function StudyArea({
   const [difficulty, setDifficulty] = useState("Todas");
   const [sortBy, setSortBy] = useState("original");
   const [collection, setCollection] = useState("all");
+  const [questionPresetName, setQuestionPresetName] = useState("");
+  const [questionPresetMessage, setQuestionPresetMessage] = useState("");
   const [questionSearch, setQuestionSearch] = useState("");
   const [originFilter, setOriginFilter] = useState("Todas");
   const [licensedQuestions, setLicensedQuestions] = useState([]);
@@ -259,6 +266,16 @@ export default function StudyArea({
     questionProgressState.userId === activeUserId
       ? questionProgressState.data
       : loadQuestionProgress(activeUserId);
+  const [questionFilterPresetsState, setQuestionFilterPresetsState] = useState(
+    () => ({
+      userId: activeUserId,
+      data: loadQuestionFilterPresets(activeUserId),
+    }),
+  );
+  const questionFilterPresets =
+    questionFilterPresetsState.userId === activeUserId
+      ? questionFilterPresetsState.data
+      : loadQuestionFilterPresets(activeUserId);
   const [timerMinutes, setTimerMinutes] = useState(25);
   const [timerRemaining, setTimerRemaining] = useState(25 * 60);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -275,6 +292,10 @@ export default function StudyArea({
     setQuestionProgressState({
       userId: activeUserId,
       data: loadQuestionProgress(activeUserId),
+    });
+    setQuestionFilterPresetsState({
+      userId: activeUserId,
+      data: loadQuestionFilterPresets(activeUserId),
     });
     setQuestionProgressReady(!activeUserId || !authClient);
     setQuestionSyncStatus(activeUserId ? "loading" : "local");
@@ -432,6 +453,19 @@ export default function StudyArea({
             data: mergeQuestionProgress(data?.question_progress, newestLocal),
           };
         });
+        setQuestionFilterPresetsState((current) => {
+          const newestLocal =
+            current.userId === activeUserId
+              ? current.data
+              : loadQuestionFilterPresets(activeUserId);
+          return {
+            userId: activeUserId,
+            data: mergeQuestionFilterPresets(
+              data?.question_progress?.savedFilters,
+              newestLocal,
+            ),
+          };
+        });
         setQuestionSyncStatus("synced");
       } catch {
         if (!cancelled) setQuestionSyncStatus("local");
@@ -558,7 +592,10 @@ export default function StudyArea({
       try {
         const { error } = await authClient.from("user_data").upsert({
           user_id: activeUserId,
-          question_progress: questionProgressState.data,
+          question_progress: {
+            ...questionProgressState.data,
+            savedFilters: questionFilterPresets,
+          },
           updated_at: new Date().toISOString(),
         });
         if (error) throw error;
@@ -571,7 +608,13 @@ export default function StudyArea({
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [activeUserId, authClient, questionProgressReady, questionProgressState]);
+  }, [
+    activeUserId,
+    authClient,
+    questionProgressReady,
+    questionProgressState,
+    questionFilterPresets,
+  ]);
 
   useEffect(() => {
     if (questionProgressState.userId !== activeUserId) return;
@@ -584,6 +627,17 @@ export default function StudyArea({
       /* O banco continua utilizável durante esta sessão. */
     }
   }, [questionProgressState, activeUserId]);
+  useEffect(() => {
+    if (questionFilterPresetsState.userId !== activeUserId) return;
+    try {
+      localStorage.setItem(
+        questionFilterPresetsStorageKey(activeUserId),
+        JSON.stringify(questionFilterPresetsState.data),
+      );
+    } catch {
+      /* Os filtros continuam disponíveis durante esta sessão. */
+    }
+  }, [questionFilterPresetsState, activeUserId]);
 
   const latestAttempts = useMemo(() => {
     const latest = {};
@@ -1020,6 +1074,79 @@ export default function StudyArea({
   const selectCollection = (next) => {
     setCollection(next);
     resetQuestionSelection();
+  };
+  const saveQuestionFilterPreset = () => {
+    const name = questionPresetName.trim().slice(0, 40);
+    if (!name) {
+      setQuestionPresetMessage(
+        "Informe um nome para salvar este conjunto de filtros.",
+      );
+      return;
+    }
+    if (
+      questionFilterPresets.some(
+        (preset) =>
+          preset.name.toLocaleLowerCase("pt-BR") ===
+          name.toLocaleLowerCase("pt-BR"),
+      )
+    ) {
+      setQuestionPresetMessage("Já existe um filtro salvo com esse nome.");
+      return;
+    }
+    const id =
+      globalThis.crypto?.randomUUID?.() ||
+      "filter-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    const filters = {
+      discipline,
+      board,
+      topic,
+      examYear,
+      difficulty,
+      originFilter,
+      questionSearch,
+      sortBy,
+    };
+    setQuestionFilterPresetsState((current) => {
+      const existing =
+        current.userId === activeUserId
+          ? current.data
+          : loadQuestionFilterPresets(activeUserId);
+      return {
+        userId: activeUserId,
+        data: [...existing, { id, name, filters }].slice(-20),
+      };
+    });
+    setQuestionPresetName("");
+    setQuestionPresetMessage(
+      "Filtros salvos. Você pode reaplicá-los quando quiser.",
+    );
+  };
+  const applyQuestionFilterPreset = (preset) => {
+    const filters = preset.filters || {};
+    setDiscipline(filters.discipline || "Todas");
+    setBoard(filters.board || "Todas");
+    setTopic(filters.topic || "Todos os assuntos");
+    setExamYear(filters.examYear || "Todos");
+    setDifficulty(filters.difficulty || "Todas");
+    setOriginFilter(filters.originFilter || "Todas");
+    setQuestionSearch(filters.questionSearch || "");
+    setSortBy(filters.sortBy || "original");
+    setCollection("all");
+    resetQuestionSelection();
+    setQuestionPresetMessage('Filtros "' + preset.name + '" aplicados.');
+  };
+  const removeQuestionFilterPreset = (presetId) => {
+    setQuestionFilterPresetsState((current) => {
+      const existing =
+        current.userId === activeUserId
+          ? current.data
+          : loadQuestionFilterPresets(activeUserId);
+      return {
+        userId: activeUserId,
+        data: existing.filter((preset) => preset.id !== presetId),
+      };
+    });
+    setQuestionPresetMessage("Filtro salvo removido.");
   };
   const setQuestionFilter = (setter, value) => {
     setter(value);
@@ -2276,6 +2403,65 @@ export default function StudyArea({
                 Revisão hoje <span>{collectionCounts.due}</span>
               </button>
             </div>
+            <section
+              className="question-filter-presets"
+              aria-label="Filtros salvos"
+            >
+              <div className="question-filter-preset-form">
+                <label>
+                  Salvar combinação de filtros
+                  <input
+                    aria-label="Nome do filtro salvo"
+                    maxLength={40}
+                    placeholder="Ex.: Constitucional · FGV"
+                    value={questionPresetName}
+                    onChange={(event) =>
+                      setQuestionPresetName(event.target.value)
+                    }
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="detail-btn"
+                  onClick={saveQuestionFilterPreset}
+                  disabled={!questionPresetName.trim()}
+                >
+                  Salvar filtros
+                </button>
+              </div>
+              {questionPresetMessage && (
+                <p className="question-filter-preset-message" role="status">
+                  {questionPresetMessage}
+                </p>
+              )}
+              {questionFilterPresets.length > 0 && (
+                <div
+                  className="question-filter-preset-list"
+                  aria-label="Combinações salvas"
+                >
+                  {questionFilterPresets.map((preset) => (
+                    <div className="question-filter-preset" key={preset.id}>
+                      <button
+                        type="button"
+                        onClick={() => applyQuestionFilterPreset(preset)}
+                        aria-label={"Aplicar filtro " + preset.name}
+                      >
+                        {preset.name}
+                      </button>
+                      <button
+                        type="button"
+                        className="question-filter-preset-remove"
+                        onClick={() => removeQuestionFilterPreset(preset.id)}
+                        aria-label={"Excluir filtro " + preset.name}
+                        title="Excluir filtro salvo"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
             {question ? (
               <div
                 className="question-card"

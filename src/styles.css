@@ -3761,6 +3761,18 @@ html[data-theme="dark"] .candidate-dashboard-stats .dashboard-stat{background:#1
 .study-question-bank .question-collections button span{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:7px;background:var(--er-bg);font-size:10px;}
 .study-question-bank .question-collections button:hover{border-color:#b7ccef;color:var(--er-primary);}
 .study-question-bank .question-collections button.active{border-color:#93b5ed;background:#edf4ff;color:#2459b5;box-shadow:0 2px 8px rgba(37,99,235,.06);}
+.study-question-bank .question-filter-presets{display:grid;gap:9px;padding:12px;border:1px solid var(--er-border);border-radius:12px;background:var(--er-bg);}
+.study-question-bank .question-filter-preset-form{display:flex;align-items:end;gap:9px;flex-wrap:wrap;}
+.study-question-bank .question-filter-preset-form label{display:grid;gap:6px;flex:1 1 220px;min-width:0;color:var(--er-muted);font-size:10px;font-weight:700;}
+.study-question-bank .question-filter-preset-form input{width:100%;min-height:40px;padding:9px 11px;border:1px solid var(--er-border);border-radius:9px;background:var(--er-surface);color:var(--er-ink);font-size:11px;}
+.study-question-bank .question-filter-preset-form input:focus{border-color:#8fb2ef;outline:3px solid rgba(37,99,235,.12);outline-offset:1px;}
+.study-question-bank .question-filter-preset-form button{min-height:40px;}
+.study-question-bank .question-filter-preset-message{margin:0;color:var(--er-muted);font-size:11px;}
+.study-question-bank .question-filter-preset-list{display:flex;flex-wrap:wrap;gap:8px;}
+.study-question-bank .question-filter-preset{display:flex;align-items:center;overflow:hidden;border:1px solid var(--er-border);border-radius:9px;background:var(--er-surface);}
+.study-question-bank .question-filter-preset button{min-height:34px;padding:7px 10px;border:0;background:transparent;color:var(--er-primary);font-size:11px;font-weight:700;}
+.study-question-bank .question-filter-preset button:hover{background:var(--er-bg);}
+.study-question-bank .question-filter-preset .question-filter-preset-remove{padding-inline:9px;border-left:1px solid var(--er-border);color:var(--er-muted);font-size:16px;}
 .study-question-bank .question-card{border:1px solid var(--er-border);border-radius:15px;background:var(--er-surface);padding:clamp(16px,2.2vw,25px);display:grid;gap:16px;box-shadow:var(--er-shadow);}
 .study-question-bank .question-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
 .study-question-bank .question-meta{display:flex;flex-wrap:wrap;gap:7px;align-items:center;}
