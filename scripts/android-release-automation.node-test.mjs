@@ -118,39 +118,33 @@ test("release smoke autentica a API sem expor token em URLs", () => {
   ]);
 });
 
-test(
-  "smoke localiza a release anterior usando a identidade atual do repositório",
-  () => {
-    assertIncludes(androidSmokeScript, [
-      ': "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY é obrigatório para localizar as releases do repositório atual}"',
-      '"https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=50"',
-      'python3 - "$APP_VERSION" "$RELEASES_FILE" "$GITHUB_REPOSITORY"',
-      "repository = sys.argv[3]",
-      're.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)',
-      'expected_prefix = f"https://github.com/{repository}/releases/download/{tag}/"',
-    ]);
-    assertExcludes(androidSmokeScript, ["dagamavasco170-lang/editalradar"]);
-  },
-);
+test("smoke localiza a release anterior usando a identidade atual do repositório", () => {
+  assertIncludes(androidSmokeScript, [
+    ': "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY é obrigatório para localizar as releases do repositório atual}"',
+    '"https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=50"',
+    'python3 - "$APP_VERSION" "$RELEASES_FILE" "$GITHUB_REPOSITORY"',
+    "repository = sys.argv[3]",
+    're.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)',
+    'expected_prefix = f"https://github.com/{repository}/releases/download/{tag}/"',
+  ]);
+  assertExcludes(androidSmokeScript, ["dagamavasco170-lang/editalradar"]);
+});
 
-test(
-  "atualizador mantém compatibilidade durante a renomeação temporária do mesmo repositório",
-  () => {
-    assertIncludes(androidUpdateManager, [
-      '"https://api.github.com/repos/dagamavasco170-lang/editalradar/releases/latest"',
-      '"https://api.github.com/repositories/1466466825/releases/latest"',
-      '"https://github.com/dagamavasco170-lang/editalradar/releases/download/"',
-      '"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"',
-      "private fun openLatestReleaseApiConnection(): HttpURLConnection",
-      "private fun isOfficialApiRedirect(value: String): Boolean",
-      "parsed.path == \"/repositories/1466466825/releases/latest\"",
-      "instanceFollowRedirects = false",
-      "followedRedirect = true",
-      "RELEASE_ASSET_PREFIXES.any(value::startsWith)",
-    ]);
-    assertExcludes(androidUpdateManager, [
-      "instanceFollowRedirects = true",
-      "https://api.github.com/repos/editalradar/",
-    ]);
-  },
-);
+test("atualizador mantém compatibilidade durante a renomeação temporária do mesmo repositório", () => {
+  assertIncludes(androidUpdateManager, [
+    '"https://api.github.com/repos/dagamavasco170-lang/editalradar/releases/latest"',
+    '"https://api.github.com/repositories/1466466825/releases/latest"',
+    '"https://github.com/dagamavasco170-lang/editalradar/releases/download/"',
+    '"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"',
+    "private fun openLatestReleaseApiConnection(): HttpURLConnection",
+    "private fun isOfficialApiRedirect(value: String): Boolean",
+    'parsed.path == "/repositories/1466466825/releases/latest"',
+    "instanceFollowRedirects = false",
+    "followedRedirect = true",
+    "RELEASE_ASSET_PREFIXES.any(value::startsWith)",
+  ]);
+  assertExcludes(androidUpdateManager, [
+    "instanceFollowRedirects = true",
+    "https://api.github.com/repos/editalradar/",
+  ]);
+});
