@@ -91,7 +91,10 @@ assert.ok(
   "O smoke Android deve validar metadados de releases com um bloco Python testável.",
 );
 
-async function validatePreviousReleaseAssetUrls(repositorySlug, apkUrlOverride) {
+async function validatePreviousReleaseAssetUrls(
+  repositorySlug,
+  apkUrlOverride,
+) {
   const directory = await mkdtemp(join(tmpdir(), "editalradar-release-assets-"));
   const releasesPath = join(directory, "releases.json");
   const tag = "android-v1.3.2258";
@@ -128,27 +131,42 @@ async function validatePreviousReleaseAssetUrls(repositorySlug, apkUrlOverride) 
   }
 }
 
-test("aceita assets de releases nos slugs atual, histórico e definitivo do mesmo repositório", async () => {
-  for (const slug of ["editalradar", "AprovaTrilha", "CerneConcursos"]) {
-    const result = await validatePreviousReleaseAssetUrls(slug);
-    assert.equal(result.status, 0, `Slug ${slug}: ${result.stderr || result.stdout}`);
-    assert.match(result.stdout, /android-v1.3.2258/);
-  }
-});
+test(
+  "aceita assets de releases nos slugs atual, histórico e definitivo do mesmo repositório",
+  async () => {
+    for (const slug of ["editalradar", "AprovaTrilha", "CerneConcursos"]) {
+      const result = await validatePreviousReleaseAssetUrls(slug);
+      assert.equal(
+        result.status,
+        0,
+        `Slug ${slug}: ${result.stderr || result.stdout}`,
+      );
+      assert.match(result.stdout, /android-v1.3.2258/);
+    }
+  },
+);
 
-test("rejeita assets fora do GitHub oficial, de outro proprietário ou com caminho adulterado", async () => {
-  const invalidUrls = [
-    "https://github.com.evil.example/dagamavasco170-lang/editalradar/releases/download/android-v1.3.2258/EditalRadar-Android-v1.3.2258.apk",
-    "https://github.com/attacker/editalradar/releases/download/android-v1.3.2258/EditalRadar-Android-v1.3.2258.apk",
-    "https://github.com/dagamavasco170-lang/editalradar/releases/download/android-v1.3.2258/other.apk?redirect=1",
-  ];
+test(
+  "rejeita assets fora do GitHub oficial, de outro proprietário ou com caminho adulterado",
+  async () => {
+    const invalidAssetPath =
+      "/dagamavasco170-lang/editalradar/releases/download/android-v1.3.2258/";
+    const invalidUrls = [
+      `https://github.com.evil.example${invalidAssetPath}EditalRadar-Android-v1.3.2258.apk`,
+      `https://github.com/attacker${invalidAssetPath}EditalRadar-Android-v1.3.2258.apk`,
+      `https://github.com${invalidAssetPath}other.apk?redirect=1`,
+    ];
 
-  for (const url of invalidUrls) {
-    const result = await validatePreviousReleaseAssetUrls("editalradar", url);
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /URLs de download fora do repositório oficial/);
-  }
-});
+    for (const url of invalidUrls) {
+      const result = await validatePreviousReleaseAssetUrls("editalradar", url);
+      assert.equal(result.status, 1);
+      assert.match(
+        result.stderr,
+        /URLs de download fora do repositório oficial/,
+      );
+    }
+  },
+);
 
 test("ignora FATAL EXCEPTION isolada de UiAutomation fora do PID do app", async () => {
   const result = await runHealthCheck({
