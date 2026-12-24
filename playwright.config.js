@@ -9,20 +9,25 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
+  reporter: [
+    ["list"],
+    ["html", { outputFolder: "playwright-report", open: "never" }],
+  ],
   use: {
     baseURL: productionBaseURL || localBaseURL,
     browserName: "chromium",
     headless: true,
     screenshot: "only-on-failure",
-    trace: "retain-on-failure"
+    trace: "retain-on-failure",
   },
   // Quando PLAYWRIGHT_BASE_URL estiver definido, testa o site remoto publicado.
   // Caso contrário, sobe o preview local do build.
-  webServer: productionBaseURL ? undefined : {
-    command: "npm run preview -- --host 127.0.0.1",
-    url: localBaseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 30_000
-  }
+  webServer: productionBaseURL
+    ? undefined
+    : {
+        command: "npm run preview -- --host 127.0.0.1",
+        url: localBaseURL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 30_000,
+      },
 });
