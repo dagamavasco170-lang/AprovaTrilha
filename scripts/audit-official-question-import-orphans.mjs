@@ -237,8 +237,8 @@ export async function runOrphanAudit() {
   const [questions, imports, answers, approvalEvents, versions] =
     await Promise.all([
       getAll(
-      "study_questions?select=id,origin,published,review_status,board,exam_name,exam_year,source_document_sha256,source_page,source_question_number,source_fingerprint&origin=eq.exam_import",
-    ),
+        "study_questions?select=id,origin,published,review_status,board,exam_name,exam_year,source_document_sha256,source_page,source_question_number,source_fingerprint&origin=eq.exam_import",
+      ),
       getAll(
         "study_exam_question_imports?select=id,board,exam_name,exam_year,source_document_sha256,source_page,source_question_number,fingerprint,status,published_question_id",
       ),
