@@ -35,7 +35,7 @@ internal class AppUpdateManager(context: Context) {
             "https://api.github.com/repositories/1466466825/releases/latest"
         private val RELEASE_ASSET_PREFIXES = setOf(
             "https://github.com/dagamavasco170-lang/editalradar/releases/download/",
-            "https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"
+            "https://github.com/dagamavasco170-lang/CerneConcursos/releases/download/"
         )
         private const val MAX_APK_BYTES = 80L * 1024L * 1024L
         private const val MAX_RELEASE_METADATA_BYTES = 512L * 1024L
