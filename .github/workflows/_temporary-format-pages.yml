@@ -1,0 +1,53 @@
+name: Temporary formatter for GitHub Pages regression
+
+on:
+  push:
+    branches:
+      - fix/github-pages-repository-base-path
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  format-and-remove:
+    if: github.ref == 'refs/heads/fix/github-pages-repository-base-path'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          ref: fix/github-pages-repository-base-path
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Format the regression test
+        run: npx --yes prettier@3.5.3 --write scripts/vercel-production-release.node-test.mjs
+
+      - name: Remove this temporary workflow and commit the formatted file
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rm .github/workflows/_temporary-format-pages.yml
+          git add scripts/vercel-production-release.node-test.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "style: format Vercel Pages regression test and remove temporary workflow"
+          git push origin HEAD:fix/github-pages-repository-base-path
+
+      - name: Run the normal CI without production actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --data '{"ref":"fix/github-pages-repository-base-path","inputs":{"release_production":false,"publish_site":false,"publish_edge_functions":false}}' \
+            https://api.github.com/repos/dagamavasco170-lang/editalradar/actions/workflows/build.yml/dispatches
