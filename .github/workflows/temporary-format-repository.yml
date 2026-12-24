@@ -1,0 +1,105 @@
+name: Temporary full repository formatting
+
+on:
+  push:
+    branches:
+      - fix/android-release-smoke-repository-identity
+    paths:
+      - .github/workflows/temporary-format-repository.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: temporary-format-repository-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  format:
+    name: Format all tracked source and documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Format JavaScript, TypeScript, JSON, CSS, HTML, Markdown and YAML
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(git ls-files -z | grep -zEi '\\.(js|jsx|mjs|cjs|ts|tsx|json|css|html|md|ya?ml)$' || true)
+          if (("${#files[@]}" > 0)); then
+            npx --yes prettier@3.5.3 --write --ignore-path /dev/null "${files[@]}"
+          fi
+
+      - name: Format Python
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(git ls-files -z | grep -zEi '\\.py$' || true)
+          if (("${#files[@]}" > 0)); then
+            python -m pip install --disable-pip-version-check ruff==0.11.8
+            ruff format "${files[@]}"
+          fi
+
+      - name: Format Kotlin
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(git ls-files -z | grep -zEi '\\.(kt|kts)$' || true)
+          if (("${#files[@]}" > 0)); then
+            curl --fail --silent --show-error --location https://github.com/pinterest/ktlint/releases/download/1.5.0/ktlint --output "$RUNNER_TEMP/ktlint"
+            chmod +x "$RUNNER_TEMP/ktlint"
+            "$RUNNER_TEMP/ktlint" --format "${files[@]}"
+          fi
+
+      - name: Format shell scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(git ls-files -z | grep -zEi '\\.sh$' || true)
+          if (("${#files[@]}" > 0)); then
+            go install mvdan.cc/sh/v3/cmd/shfmt@v3.11.0
+            export PATH="$(go env GOPATH)/bin:$PATH"
+            shfmt -w -i 2 "${files[@]}"
+          fi
+
+      - name: Format XML and SVG
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(git ls-files -z | grep -zEi '\\.(xml|svg)$' || true)
+          if (("${#files[@]}" > 0)); then
+            sudo apt-get update
+            sudo apt-get install --yes libxml2-utils
+            for file in "${files[@]}"; do
+              formatted="$(mktemp)"
+              xmllint --format "$file" > "$formatted"
+              cat "$formatted" > "$file"
+              rm -f "$formatted"
+            done
+          fi
+
+      - name: Commit formatted files to the PR branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          if git diff --cached --quiet; then
+            echo "All tracked files already match the configured formatters."
+            exit 0
+          fi
+          git commit -m "style: format repository with CI"
+          git push origin "HEAD:$GITHUB_REF_NAME"
