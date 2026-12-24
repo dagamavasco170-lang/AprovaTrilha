@@ -7,6 +7,7 @@ on:
       - src/data/concursos.js
       - scripts/monitor-sources.mjs
       - scripts/monitor-sources.node-test.mjs
+      - scripts/source-monitor-workflow.node-test.mjs
       - scripts/source-monitor-issue-report.mjs
       - scripts/publish-discoveries.mjs
       - scripts/publish-discoveries.node-test.mjs
@@ -25,6 +26,12 @@ on:
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
+    inputs:
+      enable_database_writes:
+        description: "Autoriza enfileirar descobertas e executar a triagem com acesso de escrita ao Supabase."
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -68,7 +75,7 @@ jobs:
 
       - name: Enviar oportunidades detectadas para a fila administrativa
         id: publish_discoveries
-        if: steps.monitor.outputs.discovered_count != '0'
+        if: github.event_name == 'workflow_dispatch' && inputs.enable_database_writes == true && steps.monitor.outputs.discovered_count != '0'
         run: npm run publish:discoveries
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -82,6 +89,7 @@ jobs:
 
       - name: Triar e cadastrar automaticamente oportunidades confirmadas
         id: resolve
+        if: github.event_name == 'workflow_dispatch' && inputs.enable_database_writes == true
         timeout-minutes: 30
         run: npm run auto:resolve
         env:
@@ -94,6 +102,15 @@ jobs:
           TRIAGE_OFFICIAL_COOLDOWN_HOURS: 6
           TRIAGE_EXTERNAL_COOLDOWN_HOURS: 6
           TRIAGE_MAX_ITEMS: 40
+
+      - name: Informar que as gravações no Supabase foram ignoradas
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.enable_database_writes != true)
+        run: |
+          {
+            echo "### Supabase: execução somente leitura"
+            echo "O envio de descobertas e a triagem automática foram ignorados."
+            echo 'Para habilitar gravações, execute este workflow manualmente e marque enable_database_writes.'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Salvar histórico da verificação
         uses: actions/cache/save@v6
