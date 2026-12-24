@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const workflow = await readFile(
   new URL("../.github/workflows/source-monitor.yml", import.meta.url),
-  "utf8"
+  "utf8",
 );
 
 const writeGate =
@@ -21,14 +21,16 @@ function getStep(name) {
 test("gravações no Supabase exigem acionamento manual com opt-in desmarcado por padrão", () => {
   assert.match(
     workflow,
-    /workflow_dispatch:\n    inputs:\n      enable_database_writes:\n        description: "[^"]+"\n        required: false\n        default: false\n        type: boolean/
+    /workflow_dispatch:\n    inputs:\n      enable_database_writes:\n        description: "[^"]+"\n        required: false\n        default: false\n        type: boolean/,
   );
   assert.match(workflow, /push:\n    branches: \[main\]/);
   assert.match(workflow, /schedule:\n    - cron:/);
 });
 
 test("envio à fila administrativa só executa após opt-in manual explícito", () => {
-  const step = getStep("Enviar oportunidades detectadas para a fila administrativa");
+  const step = getStep(
+    "Enviar oportunidades detectadas para a fila administrativa",
+  );
   assert.match(step, /if: .*github\.event_name == 'workflow_dispatch'/);
   assert.ok(step.includes(writeGate));
   assert.match(step, /run: npm run publish:discoveries/);
@@ -36,19 +38,18 @@ test("envio à fila administrativa só executa após opt-in manual explícito", 
 });
 
 test("triagem automática só executa após opt-in manual explícito", () => {
-  const step = getStep("Triar e cadastrar automaticamente oportunidades confirmadas");
+  const step = getStep(
+    "Triar e cadastrar automaticamente oportunidades confirmadas",
+  );
   assert.ok(step.includes(writeGate));
   assert.match(step, /run: npm run auto:resolve/);
   assert.match(step, /SUPABASE_SERVICE_ROLE_KEY:/);
 });
 
 test("nenhuma outra etapa do workflow recebe a chave service_role", () => {
-  assert.equal(
-    [...workflow.matchAll(/SUPABASE_SERVICE_ROLE_KEY:/g)].length,
-    2
-  );
+  assert.equal([...workflow.matchAll(/SUPABASE_SERVICE_ROLE_KEY:/g)].length, 2);
   assert.match(
     workflow,
-    /Informar que as gravações no Supabase foram ignoradas[\s\S]*?somente leitura/
+    /Informar que as gravações no Supabase foram ignoradas[\s\S]*?somente leitura/,
   );
 });
