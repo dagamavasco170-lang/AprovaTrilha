@@ -44,59 +44,6 @@ export const questionBank = [
   ...extraQuestions
 ];
 
-const QUESTION_FILTER_PRESET_LIMIT = 20;
-const QUESTION_FILTER_FIELDS = [
-  "discipline",
-  "board",
-  "topic",
-  "examYear",
-  "difficulty",
-  "originFilter",
-  "questionSearch",
-  "sortBy",
-];
-
-export const normalizeQuestionFilterPresets = (value) => {
-  if (!Array.isArray(value)) return [];
-  const presets = [];
-  const ids = new Set();
-  const names = new Set();
-
-  for (const candidate of value) {
-    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) continue;
-    const id = typeof candidate.id === "string" ? candidate.id.trim() : "";
-    const name = typeof candidate.name === "string" ? candidate.name.trim().slice(0, 40) : "";
-    if (!id || id.length > 100 || !name) continue;
-    const normalizedName = name.toLocaleLowerCase("pt-BR");
-    if (ids.has(id) || names.has(normalizedName)) continue;
-
-    const sourceFilters = candidate.filters && typeof candidate.filters === "object" && !Array.isArray(candidate.filters)
-      ? candidate.filters
-      : {};
-    const filters = Object.fromEntries(QUESTION_FILTER_FIELDS.map((field) => [
-      field,
-      typeof sourceFilters[field] === "string" ? sourceFilters[field].slice(0, 120) : "",
-    ]));
-
-    ids.add(id);
-    names.add(normalizedName);
-    presets.push({ id, name, filters });
-  }
-
-  return presets.slice(-QUESTION_FILTER_PRESET_LIMIT);
-};
-
-export const mergeQuestionFilterPresets = (remoteValue, localValue) => {
-  const merged = new Map();
-  for (const preset of [
-    ...normalizeQuestionFilterPresets(remoteValue),
-    ...normalizeQuestionFilterPresets(localValue),
-  ]) {
-    merged.set(preset.id, preset);
-  }
-  return normalizeQuestionFilterPresets([...merged.values()]);
-};
-
 export const mergeQuestionProgress = (remoteValue, localValue) => {
   const remote = normalizeQuestionProgress(remoteValue);
   const local = normalizeQuestionProgress(localValue);
@@ -111,7 +58,6 @@ export const mergeQuestionProgress = (remoteValue, localValue) => {
   return {
     attempts: [...attempts.values()].sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))).slice(-500),
     saved: [...new Set([...remote.saved, ...local.saved])],
-    savedFilters: mergeQuestionFilterPresets(remote.savedFilters, local.savedFilters),
     simulations: [...simulations.values()].slice(-100)
   };
 };
@@ -120,7 +66,7 @@ export const questionProgressStorageKey = (userId) => "er-question-progress:" + 
 
 export const normalizeQuestionProgress = (value) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return { attempts: [], saved: [], savedFilters: [], simulations: [] };
+    return { attempts: [], saved: [], simulations: [] };
   }
   const attempts = Array.isArray(value.attempts)
     ? value.attempts.filter((attempt) =>
@@ -144,7 +90,7 @@ export const normalizeQuestionProgress = (value) => {
       && simulation.correct <= simulation.total
     ).slice(-100)
     : [];
-  return { attempts, saved, savedFilters: normalizeQuestionFilterPresets(value.savedFilters), simulations };
+  return { attempts, saved, simulations };
 };
 
 export const loadQuestionProgress = (userId) => {
