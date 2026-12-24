@@ -68,12 +68,6 @@ jobs:
             echo "No changed files for Prettier."
             exit 0
           fi
-          npx --yes prettier@3.5.3 --write scripts/android-release-automation.node-test.mjs
-          base64 -w0 scripts/android-release-automation.node-test.mjs > "$RUNNER_TEMP/android-release-automation.formatted.base64"
-          echo "PRETTIER_FORMATTED_BASE64_BEGIN"
-          cat "$RUNNER_TEMP/android-release-automation.formatted.base64"
-          echo
-          echo "PRETTIER_FORMATTED_BASE64_END"
           npx --yes prettier@3.5.3 --check "${files[@]}"
 
       - name: Validate web manifests and XML formatting
@@ -206,13 +200,6 @@ jobs:
             https://github.com/pinterest/ktlint/releases/download/1.5.0/ktlint \
             --output "$RUNNER_TEMP/ktlint"
           chmod +x "$RUNNER_TEMP/ktlint"
-          target_file="android/app/src/main/java/br/com/editalradar/app/AppUpdateManager.kt"
-          "$RUNNER_TEMP/ktlint" --format "$target_file" || true
-          base64 -w0 "$target_file" > "$RUNNER_TEMP/AppUpdateManager.formatted.base64"
-          echo "KTLINT_FORMATTED_BASE64_BEGIN"
-          cat "$RUNNER_TEMP/AppUpdateManager.formatted.base64"
-          echo
-          echo "KTLINT_FORMATTED_BASE64_END"
           "$RUNNER_TEMP/ktlint" --relative "${files[@]}"
 
       - name: Validate SQL style and lint
