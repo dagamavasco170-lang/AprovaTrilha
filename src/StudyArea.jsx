@@ -211,7 +211,7 @@ export default function StudyArea({
   const [difficulty, setDifficulty] = useState("Todas");
   const [sortBy, setSortBy] = useState("original");
   const [collection, setCollection] = useState("all");
-  const [questionPresetName, setQuestionPresetName] = useState("");
+  const  [questionPresetName, setQuestionPresetName] = useState("");
   const [questionPresetMessage, setQuestionPresetMessage] = useState("");
   const [questionSearch, setQuestionSearch] = useState("");
   const [originFilter, setOriginFilter] = useState("Todas");
