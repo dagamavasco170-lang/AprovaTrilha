@@ -36,7 +36,10 @@ describe("filtros salvos do banco de questões", () => {
       {
         id: "one",
         name: "  Constitucional  ",
-        filters: { discipline: "Direito Constitucional", questionSearch: "x".repeat(150) },
+        filters: {
+          discipline: "Direito Constitucional",
+          questionSearch: "x".repeat(150),
+        },
       },
       { id: "two", name: "constitucional", filters: { board: "FGV" } },
       { id: "one", name: "Duplicado", filters: {} },
@@ -50,13 +53,15 @@ describe("filtros salvos do banco de questões", () => {
 
     expect(normalized).toHaveLength(20);
     expect(normalized[0].id).toBe("preset-4");
-    expect(normalizeQuestionFilterPresets([
-      {
-        id: "valid",
-        name: "Filtro",
-        filters: { discipline: 7, board: "FGV" },
-      },
-    ])[0].filters).toMatchObject({ discipline: "", board: "FGV" });
+    expect(
+      normalizeQuestionFilterPresets([
+        {
+          id: "valid",
+          name: "Filtro",
+          filters: { discipline: 7, board: "FGV" },
+        },
+      ])[0].filters,
+    ).toMatchObject({ discipline: "", board: "FGV" });
   });
 
   it("mescla alterações locais e remotas preservando a versão local do mesmo ID", () => {
@@ -66,7 +71,11 @@ describe("filtros salvos do banco de questões", () => {
         { id: "remote", name: "Somente remoto", filters: {} },
       ],
       [
-        { id: "shared", name: "Local", filters: { discipline: "Direito Constitucional" } },
+        {
+          id: "shared",
+          name: "Local",
+          filters: { discipline: "Direito Constitucional" },
+        },
         { id: "local", name: "Somente local", filters: {} },
       ],
     );

@@ -211,7 +211,7 @@ export default function StudyArea({
   const [difficulty, setDifficulty] = useState("Todas");
   const [sortBy, setSortBy] = useState("original");
   const [collection, setCollection] = useState("all");
-  const  [questionPresetName, setQuestionPresetName] = useState("");
+  const [questionPresetName, setQuestionPresetName] = useState("");
   const [questionPresetMessage, setQuestionPresetMessage] = useState("");
   const [questionSearch, setQuestionSearch] = useState("");
   const [originFilter, setOriginFilter] = useState("Todas");
@@ -267,7 +267,10 @@ export default function StudyArea({
       ? questionProgressState.data
       : loadQuestionProgress(activeUserId);
   const [questionFilterPresetsState, setQuestionFilterPresetsState] = useState(
-    () => ({ userId: activeUserId, data: loadQuestionFilterPresets(activeUserId) }),
+    () => ({
+      userId: activeUserId,
+      data: loadQuestionFilterPresets(activeUserId),
+    }),
   );
   const questionFilterPresets =
     questionFilterPresetsState.userId === activeUserId
@@ -605,7 +608,13 @@ export default function StudyArea({
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [activeUserId, authClient, questionProgressReady, questionProgressState, questionFilterPresets]);
+  }, [
+    activeUserId,
+    authClient,
+    questionProgressReady,
+    questionProgressState,
+    questionFilterPresets,
+  ]);
 
   useEffect(() => {
     if (questionProgressState.userId !== activeUserId) return;

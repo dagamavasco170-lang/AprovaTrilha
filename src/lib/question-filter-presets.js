@@ -20,7 +20,11 @@ export const normalizeQuestionFilterPresets = (value) => {
   const names = new Set();
 
   for (const candidate of value) {
-    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+    if (
+      !candidate ||
+      typeof candidate !== "object" ||
+      Array.isArray(candidate)
+    ) {
       continue;
     }
     const id = typeof candidate.id === "string" ? candidate.id.trim() : "";
@@ -69,7 +73,9 @@ export const mergeQuestionFilterPresets = (remoteValue, localValue) => {
 export const loadQuestionFilterPresets = (userId) => {
   try {
     if (typeof localStorage === "undefined") return [];
-    const stored = localStorage.getItem(questionFilterPresetsStorageKey(userId));
+    const stored = localStorage.getItem(
+      questionFilterPresetsStorageKey(userId),
+    );
     return normalizeQuestionFilterPresets(stored ? JSON.parse(stored) : null);
   } catch {
     return [];
