@@ -51,15 +51,34 @@ describe("Atualização temporal do catálogo", () => {
     expect(contest.remuneracao.natureza).toContain("chegam a R$ 10.000,00");
   });
 
-  it("cadastra o concurso do CRO/PR com inscrição futura e edital oficial", () => {
+  it("mantém o CRO/PR atualizado com o edital consolidado e a primeira retificação oficial da FGV", () => {
     const contest = concursos.find((item) => item.id === 521);
+    const consolidatedPdf =
+      "https://conhecimento.fgv.br/sites/default/files/concursos/edital-retificado-cro-pr-1-retificacao.pdf";
+    const rectificationPdf =
+      "https://conhecimento.fgv.br/sites/default/files/concursos/1-retificacao_cro-pr-2026-12-08.pdf";
+
     expect(contest).toBeDefined();
     expect(contest.orgao).toBe("Conselho Regional de Odontologia do Paraná");
     expect(contest.vagas).toBe(12);
-    expect(contest.status).toMatch(/inscrições começam em 30\/11\/2026/i);
+    expect(contest.vagasTotais).toBe(12);
+    expect(contest.vagasImediatas).toBe(12);
+    expect(contest.atoOficial).toMatch(/1ª retificação.*08\/12\/2026/i);
+    expect(contest.status).toMatch(/inscrições abertas até 29\/12\/2026 às 16h.*retificado/i);
+    expect(contest.periodoInscricao.fim).toBe("2026-12-29");
+    expect(contest.periodoInscricao.fimHoraLocal).toBe("16:00");
+    expect(contest.periodoInscricao.fonteUrl).toBe(consolidatedPdf);
+    expect(contest.periodoInscricao.verificadoEm).toBe("2026-12-24");
     expect(contest.sourceUrl).toBe("https://conhecimento.fgv.br/concursos/cropr");
-    expect(contest.documentos[0].url).toBe("https://conhecimento.fgv.br/sites/default/files/concursos/edital-cro-pr.pdf");
+    expect(contest.documentos).toHaveLength(2);
+    expect(contest.documentos[0].url).toBe(consolidatedPdf);
+    expect(contest.documentos[1].url).toBe(rectificationPdf);
+    expect(contest.documentos[1].description).toMatch(/30\/11\/2026.*08\/12\/2026/);
     expect(contest.remuneracao.natureza).toContain("14.318,45");
+    expect(contest.remuneracao.sourceUrl).toBe(consolidatedPdf);
+    expect(contest.remuneracao.verificadoEm).toBe("2026-12-24");
+    expect(contest.observacao).toMatch(/CLT.*medula óssea/i);
+    expect(JSON.stringify(contest)).not.toContain("/concursos/edital-cro-pr.pdf");
   });
 
   it("cadastra Custódia com vagas imediatas e cadastro reserva separados", () => {
