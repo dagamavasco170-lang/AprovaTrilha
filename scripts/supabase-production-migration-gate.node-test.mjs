@@ -47,7 +47,9 @@ test(
 
     assert.ok(input.includes("release_production:"));
     assert.ok(input.includes("default: false"));
-    assert.ok(migrationJob.includes("github.event_name == 'workflow_dispatch'"));
+    assert.ok(
+      migrationJob.includes("github.event_name == 'workflow_dispatch'"),
+    );
     assert.ok(migrationJob.includes("inputs.release_production"));
     assert.ok(!migrationJob.includes("inputs.publish_site"));
     assert.ok(!migrationJob.includes("github.event_name == 'push'"));
