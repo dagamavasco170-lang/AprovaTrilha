@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [webWorkflow, androidWorkflow, viteConfig, mainActivity] =
+const [webWorkflow, androidWorkflow, viteConfig, mainActivity, playwrightConfig] =
   await Promise.all([
     readFile(
       new URL("../.github/workflows/build.yml", import.meta.url),
@@ -20,6 +20,7 @@ const [webWorkflow, androidWorkflow, viteConfig, mainActivity] =
       ),
       "utf8",
     ),
+    readFile(new URL("../playwright.config.js", import.meta.url), "utf8"),
   ]);
 
 function getJob(source, name) {
@@ -89,6 +90,11 @@ test("Vite, Android e smoke pós-deploy usam o caminho do repositório renomeado
   assert.ok(viteConfig.includes('? "/AprovaTrilha/" : "/")'));
   assert.ok(mainActivity.includes(`HOME_URL = "${pagesUrl}"`));
   assert.ok(mainActivity.includes('HOME_PATH = "/AprovaTrilha/"'));
+  assert.ok(
+    playwrightConfig.includes(
+      'GITHUB_ACTIONS === "true" ? "/AprovaTrilha/" : "/"',
+    ),
+  );
   assert.ok(
     webWorkflow.includes('grep -q "/AprovaTrilha/assets/" dist/index.html'),
   );
