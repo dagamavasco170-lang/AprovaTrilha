@@ -68,8 +68,6 @@ jobs:
             echo "No changed files for Prettier."
             exit 0
           fi
-          npx --yes prettier@3.5.3 scripts/android-release-automation.node-test.mjs > "$RUNNER_TEMP/prettier-android-release-test.mjs"
-          diff -u scripts/android-release-automation.node-test.mjs "$RUNNER_TEMP/prettier-android-release-test.mjs" || true
           npx --yes prettier@3.5.3 --check "${files[@]}"
 
       - name: Validate web manifests and XML formatting
