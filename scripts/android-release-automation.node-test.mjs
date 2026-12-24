@@ -122,20 +122,23 @@ test(
   "smoke localiza a release anterior usando a identidade atual do repositório",
   () => {
     assertIncludes(androidSmokeScript, [
-    ': "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY é obrigatório para localizar as releases do repositório atual}"',
-    '"https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=50"',
-    'python3 - "$APP_VERSION" "$RELEASES_FILE" "$GITHUB_REPOSITORY"',
-    "repository = sys.argv[3]",
-    're.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)',
-    'expected_prefix = f"https://github.com/{repository}/releases/download/{tag}/"',
-  ]);
-  assertExcludes(androidSmokeScript, ["dagamavasco170-lang/editalradar"]);
-});
+      ': "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY é obrigatório para localizar as releases do repositório atual}"',
+      '"https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=50"',
+      'python3 - "$APP_VERSION" "$RELEASES_FILE" "$GITHUB_REPOSITORY"',
+      "repository = sys.argv[3]",
+      're.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)',
+      'expected_prefix = f"https://github.com/{repository}/releases/download/{tag}/"',
+    ]);
+    assertExcludes(androidSmokeScript, ["dagamavasco170-lang/editalradar"]);
+  },
+);
 
-test("atualizador instalado consulta releases e assets no repositório atual", () => {
-  assertIncludes(androidUpdateManager, [
-    '"https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases/latest"',
-    '"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"',
+test(
+  "atualizador instalado consulta releases e assets no repositório atual",
+  () => {
+    assertIncludes(androidUpdateManager, [
+      '"https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases/latest"',
+      '"https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"',
     ]);
     assertExcludes(androidUpdateManager, ["dagamavasco170-lang/editalradar"]);
   },
