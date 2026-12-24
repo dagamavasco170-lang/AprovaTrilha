@@ -28,9 +28,9 @@ internal data class AppUpdateRelease(
 internal class AppUpdateManager(context: Context) {
     companion object {
         private const val API_URL =
-            "https://api.github.com/repos/dagamavasco170-lang/editalradar/releases/latest"
+            "https://api.github.com/repos/dagamavasco170-lang/AprovaTrilha/releases/latest"
         private const val RELEASE_ASSET_PREFIX =
-            "https://github.com/dagamavasco170-lang/editalradar/releases/download/"
+            "https://github.com/dagamavasco170-lang/AprovaTrilha/releases/download/"
         private const val MAX_APK_BYTES = 80L * 1024L * 1024L
         private const val MAX_RELEASE_METADATA_BYTES = 512L * 1024L
         private const val MAX_CHECKSUM_BYTES = 32L * 1024L
