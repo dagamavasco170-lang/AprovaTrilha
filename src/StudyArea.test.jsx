@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import StudyArea from "./StudyArea.jsx";
-import { questionProgressStorageKey } from "./lib/question-bank.js";
+import { questionFilterPresetsStorageKey } from "./lib/question-filter-presets.js";
 
 function renderStudyArea() {
   return render(
@@ -135,7 +135,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     ).not.toBeInTheDocument();
 
     const stored = JSON.parse(
-      localStorage.getItem(questionProgressStorageKey(null)),
+      localStorage.getItem(questionFilterPresetsStorageKey(null)),
     );
     expect(stored.savedFilters).toEqual([]);
   });
