@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { resolveGitHubPagesBasePath } from "./github-pages-path.mjs";
 
 const [
   webWorkflow,
@@ -87,20 +88,54 @@ test("GitHub Pages permite publicação manual isolada quando o preflight está 
   );
 });
 
-test("Vite, Android e smoke pós-deploy usam o caminho do repositório renomeado", () => {
-  const pagesUrl = "https://dagamavasco170-lang.github.io/AprovaTrilha/";
-  assert.ok(viteConfig.includes('? "/AprovaTrilha/" : "/")'));
+test("GitHub Pages, Playwright e Android seguem o slug atual do repositório", () => {
+  const pagesUrl = "https://dagamavasco170-lang.github.io/editalradar/";
+  assert.equal(
+    resolveGitHubPagesBasePath({
+      githubActions: true,
+      repository: "dagamavasco170-lang/editalradar",
+    }),
+    "/editalradar/",
+  );
+  assert.equal(
+    resolveGitHubPagesBasePath({
+      githubActions: true,
+      repository: "dagamavasco170-lang/CerneConcursos",
+    }),
+    "/CerneConcursos/",
+  );
+  assert.equal(resolveGitHubPagesBasePath({ githubActions: false }), "/");
+  assert.equal(
+    resolveGitHubPagesBasePath({
+      githubActions: true,
+      repository: "dagamavasco170-lang/editalradar",
+      override: "/preview/",
+    }),
+    "/preview/",
+  );
+  assert.throws(
+    () =>
+      resolveGitHubPagesBasePath({
+        githubActions: true,
+        repository: "dagamavasco170-lang/../private",
+      }),
+    /GITHUB_REPOSITORY possui formato inválido/,
+  );
+  assert.ok(viteConfig.includes("resolveGitHubPagesBasePath()"));
   assert.ok(mainActivity.includes(`HOME_URL = "${pagesUrl}"`));
-  assert.ok(mainActivity.includes('HOME_PATH = "/AprovaTrilha/"'));
+  assert.ok(mainActivity.includes('HOME_PATH = "/editalradar/"'));
+  assert.ok(playwrightConfig.includes("resolveGitHubPagesBasePath()"));
+  assert.ok(webWorkflow.includes('asset_prefix="/${repository_name}/assets/"'));
   assert.ok(
-    playwrightConfig.includes(
-      'GITHUB_ACTIONS === "true" ? "/AprovaTrilha/" : "/"',
-    ),
+    webWorkflow.includes('grep -Fq -- "$asset_prefix" dist/index.html'),
   );
-  assert.ok(
-    webWorkflow.includes('grep -q "/AprovaTrilha/assets/" dist/index.html'),
+  const deploymentUrlBinding =
+    "PLAYWRIGHT_BASE_URL: ${{ steps.deployment.outputs.page_url }}";
+  assert.equal(webWorkflow.split(deploymentUrlBinding).length - 1, 2);
+  assert.doesNotMatch(
+    webWorkflow,
+    /AprovaTrilha|dagamavasco170-lang\.github\.io\//,
   );
-  assert.ok(webWorkflow.includes(`PLAYWRIGHT_BASE_URL: ${pagesUrl}`));
 });
 
 test("Edge Functions podem ser atualizadas isoladamente sem aplicar migrations", () => {

@@ -1,11 +1,10 @@
 import { defineConfig, configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { resolveGitHubPagesBasePath } from "./scripts/github-pages-path.mjs";
 
 const appCommit =
   process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "local";
-const appBasePath =
-  process.env.VITE_BASE_PATH ||
-  (process.env.GITHUB_ACTIONS === "true" ? "/AprovaTrilha/" : "/");
+const appBasePath = resolveGitHubPagesBasePath();
 
 export default defineConfig({
   define: {
