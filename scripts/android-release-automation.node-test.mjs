@@ -125,7 +125,11 @@ test("smoke localiza a release anterior usando a identidade atual do repositóri
     'python3 - "$APP_VERSION" "$RELEASES_FILE" "$GITHUB_REPOSITORY"',
     "repository = sys.argv[3]",
     're.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)',
-    'expected_prefix = f"https://github.com/{repository}/releases/download/{tag}/"',
+    "allowed_repository_slugs = {",
+    "def is_official_release_asset_url(value, asset_name):",
+    "path_parts[1] in allowed_repository_slugs",
+    "path_parts[4] == tag",
+    "path_parts[5] == asset_name",
   ]);
   assertExcludes(androidSmokeScript, ["dagamavasco170-lang/editalradar"]);
 });
