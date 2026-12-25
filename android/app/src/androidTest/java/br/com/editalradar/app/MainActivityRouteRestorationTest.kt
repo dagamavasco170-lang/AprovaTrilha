@@ -96,15 +96,10 @@ class MainActivityRouteRestorationTest {
         }
     }
 
-
     @Test
     fun nativeStudyRoutesKeepAuthenticatedWebViewAttachedBehindCompose() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val contentRootField =
-                    MainActivity::class.java.getDeclaredField("contentRoot").apply {
-                        isAccessible = true
-                    }
                 val webViewField =
                     MainActivity::class.java.getDeclaredField("webView").apply {
                         isAccessible = true
