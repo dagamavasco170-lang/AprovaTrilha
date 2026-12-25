@@ -1,3 +1,5 @@
+import { mergeQuestionNotes, normalizeQuestionNotes } from "./question-notes.js";
+
 const originalQuestions = [
   { id:"p1", discipline:"Língua Portuguesa", board:"Cebraspe", topic:"Ortografia", difficulty:"Fácil", prompt:"Julgue: a palavra 'exceção' está grafada corretamente.", options:[["Certo","certo"],["Errado","errado"]], answer:"certo", explanation:"A grafia oficial é exceção, com ç." },
   { id:"p2", discipline:"Língua Portuguesa", board:"FGV", topic:"Concordância", difficulty:"Intermediária", prompt:"Assinale a frase com concordância adequada.", options:[["Fazem dois anos que o edital saiu.","a"],["Houveram alterações.","b"],["Faz dois anos que o edital saiu.","c"],["Existe muitas vagas.","d"]], answer:"c", explanation:"O verbo fazer, indicando tempo decorrido, é impessoal e fica no singular." },
@@ -55,10 +57,12 @@ export const mergeQuestionProgress = (remoteValue, localValue) => {
   });
   const simulations = new Map();
   [...remote.simulations, ...local.simulations].forEach(simulation => simulations.set(simulation.id, simulation));
+  const notes = mergeQuestionNotes(remote.notes, local.notes);
   return {
     attempts: [...attempts.values()].sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))).slice(-500),
     saved: [...new Set([...remote.saved, ...local.saved])],
-    simulations: [...simulations.values()].slice(-100)
+    simulations: [...simulations.values()].slice(-100),
+    ...(notes.length ? { notes } : {})
   };
 };
 
@@ -90,7 +94,13 @@ export const normalizeQuestionProgress = (value) => {
       && simulation.correct <= simulation.total
     ).slice(-100)
     : [];
-  return { attempts, saved, simulations };
+  const notes = normalizeQuestionNotes(value.notes);
+  return {
+    attempts,
+    saved,
+    simulations,
+    ...(notes.length ? { notes } : {})
+  };
 };
 
 export const loadQuestionProgress = (userId) => {
