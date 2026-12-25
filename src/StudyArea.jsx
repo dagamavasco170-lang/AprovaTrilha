@@ -724,6 +724,11 @@ export default function StudyArea({
   const filtered = questionBankView.filtered;
   const question = resolveStudyQuestion({ filtered, index, pinnedQuestion });
   const currentQuestionId = question ? String(question.id) : "";
+  const lastAnsweredQuestion = questionProgress.lastQuestion
+    ? allQuestions.find(
+        (item) => String(item.id) === questionProgress.lastQuestion.questionId,
+      ) || null
+    : null;
   const storedQuestionNote =
     questionProgress.notes?.find(
       (note) => note.questionId === currentQuestionId,
@@ -1024,10 +1029,15 @@ export default function StudyArea({
             ? current
             : { userId: activeUserId, data: base };
         }
+        const attemptedAt = new Date().toISOString();
         return {
           userId: activeUserId,
           data: {
             ...base,
+            lastQuestion: {
+              questionId: "licensed-" + detail.questionId,
+              updatedAt: attemptedAt,
+            },
             attempts: [
               ...base.attempts,
               {
@@ -1035,7 +1045,7 @@ export default function StudyArea({
                 questionId: "licensed-" + detail.questionId,
                 answer: detail.selectedOptionId,
                 correct: detail.correct,
-                at: new Date().toISOString(),
+                at: attemptedAt,
                 source:
                   detail.origin === "exam_import" ||
                   detail.origin === "licensed"
@@ -1183,6 +1193,35 @@ export default function StudyArea({
     setter(value);
     resetQuestionSelection();
   };
+  const resumeLastQuestion = () => {
+    if (!lastAnsweredQuestion) return;
+    const targetIndex = allQuestions.findIndex(
+      (item) => String(item.id) === questionProgress.lastQuestion.questionId,
+    );
+    if (targetIndex < 0) return;
+
+    setDiscipline("Todas");
+    setBoard("Todas");
+    setTopic("Todos os assuntos");
+    setExamYear("Todos");
+    setDifficulty("Todas");
+    setOriginFilter("Todas");
+    setQuestionSearch("");
+    setSortBy("original");
+    setCollection("all");
+    setIndex(targetIndex);
+    setPinnedQuestion(null);
+    setAnswer("");
+    setChecked(false);
+    setAnswerFeedback(null);
+    setAdaptiveFeedback(null);
+    setAlternativeTutorOpen(false);
+    setRecoveryTopic(null);
+    setRecoveryConfirmed(false);
+    setRecoveryReflection("");
+    setRecoveryReflectionConfirmed(false);
+    openStudySection("questoes");
+  };
   const chooseTimer = (minutes) => {
     setTimerMinutes(minutes);
     setTimerRemaining(minutes * 60);
@@ -1309,8 +1348,13 @@ export default function StudyArea({
         explanation = question.explanation || "";
       }
       if (question.databaseId) setQuestionSyncStatus("syncing");
+      const attemptedAt = new Date().toISOString();
       updateQuestionProgress((current) => ({
         ...current,
+        lastQuestion: {
+          questionId: String(question.id),
+          updatedAt: attemptedAt,
+        },
         attempts: [
           ...current.attempts,
           {
@@ -1318,7 +1362,7 @@ export default function StudyArea({
             questionId: question.id,
             answer,
             correct,
-            at: new Date().toISOString(),
+            at: attemptedAt,
             source:
               question.origin === "licensed" ||
               question.origin === "exam_import"
@@ -3385,6 +3429,37 @@ export default function StudyArea({
               </div>
               <span className="soft-pill">{progress}% da rotina concluída</span>
             </div>
+            {lastAnsweredQuestion && (
+              <section
+                className="study-resume-card"
+                aria-label="Retomar última questão"
+              >
+                <div className="study-resume-copy">
+                  <span className="study-resume-kicker">
+                    CONTINUE DE ONDE PAROU
+                  </span>
+                  <strong>Retome sua última questão</strong>
+                  <p>
+                    {lastAnsweredQuestion.discipline}
+                    {lastAnsweredQuestion.topic
+                      ? " · " + lastAnsweredQuestion.topic
+                      : lastAnsweredQuestion.examName
+                        ? " · " + lastAnsweredQuestion.examName
+                        : ""}
+                  </p>
+                  <small>
+                    Volte direto à questão que você respondeu por último.
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={resumeLastQuestion}
+                >
+                  Retomar questão <span aria-hidden="true">→</span>
+                </button>
+              </section>
+            )}
             <div className="study-overview-grid">
               <button
                 type="button"
