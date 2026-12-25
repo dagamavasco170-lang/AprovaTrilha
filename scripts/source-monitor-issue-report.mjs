@@ -4,8 +4,20 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const list = value => Array.isArray(value) ? value : [];
+const MAX_VISIBLE_WEB_SEARCH_LEADS = 10;
 
 export function buildSourceMonitorIssueReport({ report = {}, env = {}, runUrl = "" } = {}) {
+  const discoveries = list(report.discoveries);
+  const webSearchLeadCount = discoveries.filter(item => item?.discovery_type === "web_search_lead").length;
+  let visibleWebSearchLeadCount = 0;
+  const visibleDiscoveries = discoveries.filter(item => {
+    if (item?.discovery_type !== "web_search_lead") return true;
+    if (visibleWebSearchLeadCount >= MAX_VISIBLE_WEB_SEARCH_LEADS) return false;
+    visibleWebSearchLeadCount += 1;
+    return true;
+  });
+  const omittedWebSearchLeadCount = webSearchLeadCount - visibleWebSearchLeadCount;
+
   const findings = [
     ...list(report.changed).map(item => ({ ...item, category: "Conteúdo alterado" })),
     ...list(report.unavailable).map(item => ({ ...item, category: "Fonte indisponível" })),
@@ -13,7 +25,7 @@ export function buildSourceMonitorIssueReport({ report = {}, env = {}, runUrl = 
     ...list(report.recovered).map(item => ({ ...item, category: "Fonte recuperada" })),
     ...list(report.added).map(item => ({ ...item, category: "Nova fonte cadastrada" })),
     ...list(report.removed).map(item => ({ ...item, category: "Fonte removida" })),
-    ...list(report.discoveries).map(item => ({
+    ...visibleDiscoveries.map(item => ({
       ...item,
       category: item.discovery_type === "web_search_lead"
         ? "Pista da busca automática na internet (não confirmada)"
@@ -30,10 +42,15 @@ export function buildSourceMonitorIssueReport({ report = {}, env = {}, runUrl = 
     return "- **" + item.category + ":** " + reference + " — " + message;
   }).join("\n");
 
+  const omittedWebSearchLeadSummary = omittedWebSearchLeadCount > 0
+    ? "**Pistas adicionais não listadas neste alerta:** " + omittedWebSearchLeadCount + ". A lista completa permanece no artefato de relatório da execução vinculada (retenção de 30 dias)."
+    : "";
+
   const stableBody = [
     "O monitor automático encontrou mudanças nas páginas vinculadas ao catálogo do EditalRadar.",
     "",
     details || "Nenhum detalhe individual foi fornecido nesta execução.",
+    omittedWebSearchLeadSummary,
     "",
     "**Resultado do monitor:** " + String(env.MONITOR_OUTCOME || "não executado") + ".",
     "**Resultado das fontes oficiais:** " + String(env.SOURCE_STATUS || "não calculado") + ". Consultadas: " + String(env.SOURCE_CHECKED || "0") + "; sucesso: " + String(env.SOURCE_SUCCESSFUL || "0") + "; sem sucesso: " + String(env.SOURCE_FAILED || "0") + "; sem alteração: " + String(env.SOURCE_UNCHANGED || "0") + "; linha de base: " + String(env.SOURCE_BASELINE || "0") + "; indisponíveis: " + String(env.SOURCE_UNAVAILABLE || "0") + "; acesso restrito: " + String(env.SOURCE_RESTRICTED || "0") + ".",
