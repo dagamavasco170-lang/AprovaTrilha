@@ -247,4 +247,29 @@ describe("anotações pessoais por questão", () => {
     });
   });
 
+  it("preserva a última questão mais recente ao mesclar o progresso remoto e local", () => {
+    const remote = {
+      attempts: [],
+      saved: [],
+      simulations: [],
+      lastQuestion: {
+        questionId: "remote-question",
+        updatedAt: "2026-12-25T10:00:00Z",
+      },
+    };
+    const local = {
+      attempts: [],
+      saved: [],
+      simulations: [],
+      lastQuestion: {
+        questionId: "local-question",
+        updatedAt: "2026-12-25T11:00:00Z",
+      },
+    };
+
+    expect(mergeQuestionProgress(remote, local).lastQuestion).toEqual({
+      questionId: "local-question",
+      updatedAt: "2026-12-25T11:00:00.000Z",
+    });
+
 });

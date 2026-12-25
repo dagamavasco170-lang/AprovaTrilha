@@ -209,7 +209,11 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
     const firstPrompt = document.querySelector(".question-card h3")?.textContent;
+    const firstOptions = Array.from(
+      document.querySelectorAll(".question-options .option"),
+    ).map((option) => option.textContent);
     expect(firstPrompt).toBeTruthy();
+    expect(firstOptions.length).toBeGreaterThan(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Certo" }));
     fireEvent.click(
@@ -241,6 +245,11 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     expect(document.querySelector(".question-card h3")?.textContent).toBe(
       firstPrompt,
     );
+    expect(
+      Array.from(document.querySelectorAll(".question-options .option")).map(
+        (option) => option.textContent,
+      ),
+    ).toEqual(firstOptions);
   });
 
 });
