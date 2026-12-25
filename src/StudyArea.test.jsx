@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import StudyArea from "./StudyArea.jsx";
 import { questionFilterPresetsStorageKey } from "./lib/question-filter-presets.js";
+import { questionProgressStorageKey } from "./lib/question-bank.js";
 
 function renderStudyArea() {
   return render(
@@ -139,4 +140,65 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     );
     expect(stored).toEqual([]);
   });
+  it("salva anotações pessoais vinculadas à questão no progresso local", async () => {
+    renderStudyArea();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
+    const noteField = screen.getByRole("textbox", { name: "Anotação pessoal" });
+    fireEvent.change(noteField, {
+      target: { value: "Rever a regra antes do próximo simulado." },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Salvar anotação" }),
+    );
+
+    await waitFor(() => {
+      const progress = JSON.parse(
+        localStorage.getItem(questionProgressStorageKey(null)),
+      );
+      expect(progress.notes).toEqual([
+        expect.objectContaining({
+          questionId: expect.any(String),
+          text: "Rever a regra antes do próximo simulado.",
+          updatedAt: expect.any(String),
+        }),
+      ]);
+    });
+    expect(noteField).toHaveValue("Rever a regra antes do próximo simulado.");
+    expect(
+      screen.getByText("Anotação salva neste dispositivo."),
+    ).toBeInTheDocument();
+  });
+
+  it("remove uma anotação sem permitir que a versão antiga reapareça na mesclagem", async () => {
+    renderStudyArea();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
+    const noteField = screen.getByRole("textbox", { name: "Anotação pessoal" });
+    fireEvent.change(noteField, { target: { value: "Revisar este conceito." } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Salvar anotação" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Limpar anotação" }),
+    );
+
+    await waitFor(() => {
+      const progress = JSON.parse(
+        localStorage.getItem(questionProgressStorageKey(null)),
+      );
+      expect(progress.notes).toEqual([
+        expect.objectContaining({
+          questionId: expect.any(String),
+          text: "",
+          updatedAt: expect.any(String),
+        }),
+      ]);
+    });
+    expect(noteField).toHaveValue("");
+    expect(
+      screen.getByText("Anotação removida deste dispositivo."),
+    ).toBeInTheDocument();
+  });
+
 });
