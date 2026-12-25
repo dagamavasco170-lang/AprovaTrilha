@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { MAX_QUESTION_NOTE_LENGTH, mergeQuestionNotes } from "./lib/question-notes.js";
 import {
   loadQuestionProgress,
   mergeQuestionProgress,
@@ -220,6 +221,16 @@ export default function StudyArea({
     useState("loading");
   const [index, setIndex] = useState(0);
   const [pinnedQuestion, setPinnedQuestion] = useState(null);
+  const [questionNoteDraftState, setQuestionNoteDraftState] = useState({
+    userId: activeUserId,
+    questionId: "",
+    text: "",
+  });
+  const [questionNoteMessageState, setQuestionNoteMessageState] = useState({
+    userId: activeUserId,
+    questionId: "",
+    message: "",
+  });
   const [answer, setAnswer] = useState("");
   const [checked, setChecked] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -707,6 +718,21 @@ export default function StudyArea({
   const collectionCounts = questionBankView.counts;
   const filtered = questionBankView.filtered;
   const question = resolveStudyQuestion({ filtered, index, pinnedQuestion });
+  const currentQuestionId = question ? String(question.id) : "";
+  const storedQuestionNote =
+    questionProgress.notes?.find(
+      (note) => note.questionId === currentQuestionId,
+    )?.text || "";
+  const questionNoteDraft =
+    questionNoteDraftState.userId === activeUserId &&
+    questionNoteDraftState.questionId === currentQuestionId
+      ? questionNoteDraftState.text
+      : storedQuestionNote;
+  const questionNoteMessage =
+    questionNoteMessageState.userId === activeUserId &&
+    questionNoteMessageState.questionId === currentQuestionId
+      ? questionNoteMessageState.message
+      : "";
   const nextQuestionIndex = getNextStudyQuestionIndex({
     filtered,
     currentQuestionId: question?.id,
@@ -1180,6 +1206,53 @@ export default function StudyArea({
       done: removing
         ? plan.done.filter((id) => !id.startsWith(day + "-"))
         : plan.done,
+    });
+  };
+  const saveQuestionNote = () => {
+    if (!question) return;
+    const text = questionNoteDraft.trim() ? questionNoteDraft : "";
+    const note = {
+      questionId: currentQuestionId,
+      text: text.slice(0, MAX_QUESTION_NOTE_LENGTH),
+      updatedAt: new Date().toISOString(),
+    };
+    updateQuestionProgress((current) => ({
+      ...current,
+      notes: mergeQuestionNotes(current.notes, [note]),
+    }));
+    setQuestionNoteDraftState({
+      userId: activeUserId,
+      questionId: currentQuestionId,
+      text: note.text,
+    });
+    setQuestionNoteMessageState({
+      userId: activeUserId,
+      questionId: currentQuestionId,
+      message: note.text
+        ? "Anotação salva neste dispositivo."
+        : "Anotação removida deste dispositivo.",
+    });
+  };
+  const clearQuestionNote = () => {
+    if (!question || !storedQuestionNote) return;
+    const note = {
+      questionId: currentQuestionId,
+      text: "",
+      updatedAt: new Date().toISOString(),
+    };
+    updateQuestionProgress((current) => ({
+      ...current,
+      notes: mergeQuestionNotes(current.notes, [note]),
+    }));
+    setQuestionNoteDraftState({
+      userId: activeUserId,
+      questionId: currentQuestionId,
+      text: "",
+    });
+    setQuestionNoteMessageState({
+      userId: activeUserId,
+      questionId: currentQuestionId,
+      message: "Anotação removida deste dispositivo.",
     });
   };
   const check = async () => {
@@ -2650,6 +2723,62 @@ export default function StudyArea({
                     </button>
                   )}
                 <h3>{question.prompt}</h3>
+                <section
+                  className="question-note-card"
+                  aria-label="Anotação pessoal da questão"
+                >
+                  <label htmlFor="question-note-input">
+                    Anotação pessoal
+                    <textarea
+                      id="question-note-input"
+                      value={questionNoteDraft}
+                      maxLength={MAX_QUESTION_NOTE_LENGTH}
+                      rows={3}
+                      placeholder="Registre uma dúvida, um macete ou um ponto para revisar..."
+                      onChange={(event) => {
+                        setQuestionNoteDraftState({
+                          userId: activeUserId,
+                          questionId: currentQuestionId,
+                          text: event.target.value,
+                        });
+                        setQuestionNoteMessageState({
+                          userId: activeUserId,
+                          questionId: currentQuestionId,
+                          message: "",
+                        });
+                      }}
+                    />
+                  </label>
+                  <div className="question-note-actions">
+                    <button
+                      type="button"
+                      className="primary-btn"
+                      onClick={saveQuestionNote}
+                      disabled={
+                        (questionNoteDraft.trim() ? questionNoteDraft : "") ===
+                        storedQuestionNote
+                      }
+                    >
+                      Salvar anotação
+                    </button>
+                    {storedQuestionNote && (
+                      <button
+                        type="button"
+                        className="detail-btn"
+                        onClick={clearQuestionNote}
+                      >
+                        Limpar anotação
+                      </button>
+                    )}
+                    <small aria-live="polite">
+                      {questionNoteMessage ||
+                        questionNoteDraft.length +
+                          "/" +
+                          MAX_QUESTION_NOTE_LENGTH +
+                          " caracteres · anotação privada vinculada ao seu progresso."}
+                    </small>
+                  </div>
+                </section>
                 <div
                   className="question-options"
                   onKeyDown={(event) => {
