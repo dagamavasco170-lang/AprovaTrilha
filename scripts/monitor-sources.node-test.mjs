@@ -33,6 +33,17 @@ import {
   validateSourcePayload,
 } from "./monitor-sources.mjs";
 
+function hasExactUrl(urls, expectedUrl) {
+  const expected = new URL(expectedUrl).href;
+  return urls.some((value) => {
+    try {
+      return new URL(value).href === expected;
+    } catch {
+      return false;
+    }
+  });
+}
+
 test("COFEN e COREN-SP refletem editais oficiais publicados e inscrições abertas", () => {
   const cofen = concursos.find((item) => item.id === 531);
   const coren = concursos.find((item) => item.id === 532);
@@ -388,37 +399,35 @@ test("catálogo atual possui fontes HTTPS deduplicadas", () => {
   assert.ok(urls.length > 0);
   assert.equal(urls.length, new Set(urls).size);
   assert.ok(urls.every((url) => url.startsWith("https://")));
-  assert.ok(urls.includes("https://conhecimento.fgv.br/concursos"));
-  assert.ok(
-    urls.includes("https://www.concursosfcc.com.br/concursoAndamento.html"),
+  assert.equal(hasExactUrl(urls, "https://conhecimento.fgv.br/concursos"), true);
+  assert.equal(
+    hasExactUrl(urls, "https://www.concursosfcc.com.br/concursoAndamento.html"),
+    true,
+  );
+  assert.equal(
+    hasExactUrl(urls, "https://www.vunesp.com.br/busca/concurso/inscricoesabertas"),
+    true,
+  );
+  assert.equal(
+    hasExactUrl(urls, "https://www.institutoaocp.org.br/concursos/status/inscricoes-abertas"),
+    true,
   );
   assert.ok(
-    urls.includes("https://www.vunesp.com.br/busca/concurso/inscricoesabertas"),
+    hasExactUrl(urls, "https://www.institutoaocp.org.br/concursos/status/em-andamento"),
   );
+  assert.ok(hasExactUrl(urls, "https://concursos.ibfc.org.br/index/abertos/"));
+  assert.ok(hasExactUrl(urls, "https://www.igeduc.org.br/index/abertos/"));
+  assert.ok(hasExactUrl(urls, "https://quadrix.org.br/index/todos/"));
   assert.ok(
-    urls.includes(
-      "https://www.institutoaocp.org.br/concursos/status/inscricoes-abertas",
-    ),
-  );
-  assert.ok(
-    urls.includes(
-      "https://www.institutoaocp.org.br/concursos/status/em-andamento",
-    ),
-  );
-  assert.ok(urls.includes("https://concursos.ibfc.org.br/index/abertos/"));
-  assert.ok(urls.includes("https://www.igeduc.org.br/index/abertos/"));
-  assert.ok(urls.includes("https://quadrix.org.br/index/todos/"));
-  assert.ok(
-    urls.includes(
-      "https://fundacaolasalle.org.br/concursos/?filtro=em-andamento",
-    ),
+    hasExactUrl(urls, "https://fundacaolasalle.org.br/concursos/?filtro=em-andamento"),
   );
   assert.equal(isTrustedOfficialHost("www.igeduc.org.br"), true);
   assert.equal(isTrustedOfficialHost("concursos.ibfc.org.br"), true);
   assert.equal(isTrustedOfficialHost("quadrix.org.br"), true);
   assert.equal(isTrustedOfficialHost("fundacaolasalle.org.br"), true);
-  assert.ok(
-    urls.includes("https://www.cebraspe.org.br/concursos/inscricoes-abertas"),
+  assert.equal(
+    hasExactUrl(urls, "https://www.cebraspe.org.br/concursos/inscricoes-abertas"),
+    true,
   );
 });
 
