@@ -399,34 +399,52 @@ test("catálogo atual possui fontes HTTPS deduplicadas", () => {
   assert.ok(urls.length > 0);
   assert.equal(urls.length, new Set(urls).size);
   assert.ok(urls.every((url) => url.startsWith("https://")));
-  assert.equal(hasExactUrl(urls, "https://conhecimento.fgv.br/concursos"), true);
+  assert.equal(
+    hasExactUrl(urls, "https://conhecimento.fgv.br/concursos"),
+    true,
+  );
   assert.equal(
     hasExactUrl(urls, "https://www.concursosfcc.com.br/concursoAndamento.html"),
     true,
   );
   assert.equal(
-    hasExactUrl(urls, "https://www.vunesp.com.br/busca/concurso/inscricoesabertas"),
+    hasExactUrl(
+      urls,
+      "https://www.vunesp.com.br/busca/concurso/inscricoesabertas",
+    ),
     true,
   );
   assert.equal(
-    hasExactUrl(urls, "https://www.institutoaocp.org.br/concursos/status/inscricoes-abertas"),
+    hasExactUrl(
+      urls,
+      "https://www.institutoaocp.org.br/concursos/status/inscricoes-abertas",
+    ),
     true,
   );
   assert.ok(
-    hasExactUrl(urls, "https://www.institutoaocp.org.br/concursos/status/em-andamento"),
+    hasExactUrl(
+      urls,
+      "https://www.institutoaocp.org.br/concursos/status/em-andamento",
+    ),
   );
   assert.ok(hasExactUrl(urls, "https://concursos.ibfc.org.br/index/abertos/"));
   assert.ok(hasExactUrl(urls, "https://www.igeduc.org.br/index/abertos/"));
   assert.ok(hasExactUrl(urls, "https://quadrix.org.br/index/todos/"));
   assert.ok(
-    hasExactUrl(urls, "https://fundacaolasalle.org.br/concursos/?filtro=em-andamento"),
+    hasExactUrl(
+      urls,
+      "https://fundacaolasalle.org.br/concursos/?filtro=em-andamento",
+    ),
   );
   assert.equal(isTrustedOfficialHost("www.igeduc.org.br"), true);
   assert.equal(isTrustedOfficialHost("concursos.ibfc.org.br"), true);
   assert.equal(isTrustedOfficialHost("quadrix.org.br"), true);
   assert.equal(isTrustedOfficialHost("fundacaolasalle.org.br"), true);
   assert.equal(
-    hasExactUrl(urls, "https://www.cebraspe.org.br/concursos/inscricoes-abertas"),
+    hasExactUrl(
+      urls,
+      "https://www.cebraspe.org.br/concursos/inscricoes-abertas",
+    ),
     true,
   );
 });
