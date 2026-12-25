@@ -53,6 +53,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -323,46 +325,70 @@ class MainActivity : ComponentActivity() {
                 editalRadarTheme(darkTheme = isDarkThemeEnabled) {
                     when {
                         nativeStudyVideoLessonsVisible.value -> {
-                            Column(
+                            Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                                    .background(MaterialTheme.colorScheme.background),
                             ) {
-                                MaterialTheme(
-                                    colorScheme =
-                                        if (nativeDarkThemeEnabled.value) {
-                                            darkColorScheme()
-                                        } else {
-                                            lightColorScheme()
-                                        },
+                                // Keep the WebView attached: native study repositories use
+                                // its authenticated JavaScript bridge while Compose is visible.
+                                LegacyWebViewScreen(
+                                    content = contentRoot,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .windowInsetsPadding(WindowInsets.safeDrawing)
                                 ) {
-                                    NativeStudyVideoLessonsScreen(
-                                        userId = nativeStudyVideoLessonsUserId.value,
-                                        repository = studyVideoLessonsRepository,
-                                        onBack = { closeNativeStudyQuestion() },
-                                    )
+                                    MaterialTheme(
+                                        colorScheme =
+                                            if (nativeDarkThemeEnabled.value) {
+                                                darkColorScheme()
+                                            } else {
+                                                lightColorScheme()
+                                            },
+                                    ) {
+                                        NativeStudyVideoLessonsScreen(
+                                            userId = nativeStudyVideoLessonsUserId.value,
+                                            repository = studyVideoLessonsRepository,
+                                            onBack = { closeNativeStudyQuestion() },
+                                        )
+                                    }
                                 }
                             }
                         }
                         nativeStudyQuestionId.value != null -> {
-                            Column(
+                            Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                                    .background(MaterialTheme.colorScheme.background),
                             ) {
-                                MaterialTheme(
-                                    colorScheme =
-                                        if (nativeDarkThemeEnabled.value) {
-                                            darkColorScheme()
-                                        } else {
-                                            lightColorScheme()
-                                        },
+                                // Keep the WebView attached: native study repositories use
+                                // its authenticated JavaScript bridge while Compose is visible.
+                                LegacyWebViewScreen(
+                                    content = contentRoot,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .windowInsetsPadding(WindowInsets.safeDrawing)
                                 ) {
-                                    NativeStudyQuestionRoute(
-                                        questionId = nativeStudyQuestionId.value!!,
-                                        repository = studyQuestionRepository,
-                                        onBack = { closeNativeStudyQuestion() },
-                                    )
+                                    MaterialTheme(
+                                        colorScheme =
+                                            if (nativeDarkThemeEnabled.value) {
+                                                darkColorScheme()
+                                            } else {
+                                                lightColorScheme()
+                                            },
+                                    ) {
+                                        NativeStudyQuestionRoute(
+                                            questionId = nativeStudyQuestionId.value!!,
+                                            repository = studyQuestionRepository,
+                                            onBack = { closeNativeStudyQuestion() },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1487,7 +1513,8 @@ class MainActivity : ComponentActivity() {
         nativeStudyQuestionId.value = questionId
         nativeDashboardComposeView.visibility = View.GONE
         if (::nativeCatalogComposeView.isInitialized) nativeCatalogComposeView.visibility = View.GONE
-        webView.visibility = View.GONE
+        // Keep the authenticated bridge host attached and running behind Compose.
+        webView.visibility = View.VISIBLE
         updateWebViewBackNavigation(webView.canGoBack())
     }
 
@@ -1498,7 +1525,8 @@ class MainActivity : ComponentActivity() {
         nativeStudyVideoLessonsVisible.value = true
         nativeDashboardComposeView.visibility = View.GONE
         if (::nativeCatalogComposeView.isInitialized) nativeCatalogComposeView.visibility = View.GONE
-        webView.visibility = View.GONE
+        // Keep the authenticated bridge host attached and running behind Compose.
+        webView.visibility = View.VISIBLE
         updateWebViewBackNavigation(webView.canGoBack())
     }
 
