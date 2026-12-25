@@ -137,12 +137,15 @@ class MainActivityRouteRestorationTest {
             }
 
             scenario.onActivity { activity ->
+                @Suppress("UNCHECKED_CAST")
                 val questionId =
                     MainActivity::class.java
                         .getDeclaredField("nativeStudyQuestionId")
                         .apply {
                             isAccessible = true
                         }.get(activity) as MutableState<Long?>
+
+                @Suppress("UNCHECKED_CAST")
                 val videoVisible =
                     MainActivity::class.java
                         .getDeclaredField("nativeStudyVideoLessonsVisible")
