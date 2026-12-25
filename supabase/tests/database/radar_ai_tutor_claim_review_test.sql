@@ -73,8 +73,24 @@ from public.study_questions where exam_name='ER claim review fixture';
 reset role;
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated","app_metadata":{"role":"admin"}}';
-set local request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+select set_config(
+    'request.jwt.claims',
+    $claims$
+    {
+        "sub": "33333333-3333-3333-3333-333333333333",
+        "role": "authenticated",
+        "app_metadata": {
+            "role": "admin"
+        }
+    }
+    $claims$,
+    true
+) as claims_configured;
+select set_config(
+    'request.jwt.claim.sub',
+    '33333333-3333-3333-3333-333333333333',
+    true
+) as subject_configured;
 select throws_ok(
   $$select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',0,'supported','')$$,
   '42501',
@@ -84,8 +100,24 @@ select throws_ok(
 reset role;
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","app_metadata":{"role":"student"}}';
-set local request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select set_config(
+    'request.jwt.claims',
+    $claims$
+    {
+        "sub": "44444444-4444-4444-4444-444444444444",
+        "role": "authenticated",
+        "app_metadata": {
+            "role": "student"
+        }
+    }
+    $claims$,
+    true
+) as claims_configured;
+select set_config(
+    'request.jwt.claim.sub',
+    '44444444-4444-4444-4444-444444444444',
+    true
+) as subject_configured;
 select throws_ok(
   $$select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',0,'supported','')$$,
   '42501',
@@ -95,8 +127,25 @@ select throws_ok(
 reset role;
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","app_metadata":{},"user_metadata":{"role":"admin"}}';
-set local request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select set_config(
+    'request.jwt.claims',
+    $claims$
+    {
+        "sub": "44444444-4444-4444-4444-444444444444",
+        "role": "authenticated",
+        "app_metadata": {},
+        "user_metadata": {
+            "role": "admin"
+        }
+    }
+    $claims$,
+    true
+) as claims_configured;
+select set_config(
+    'request.jwt.claim.sub',
+    '44444444-4444-4444-4444-444444444444',
+    true
+) as subject_configured;
 select throws_ok(
   $$select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',0,'supported','')$$,
   '42501',
@@ -106,8 +155,24 @@ select throws_ok(
 reset role;
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","app_metadata":{"role":"admin"}}';
-set local request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select set_config(
+    'request.jwt.claims',
+    $claims$
+    {
+        "sub": "44444444-4444-4444-4444-444444444444",
+        "role": "authenticated",
+        "app_metadata": {
+            "role": "admin"
+        }
+    }
+    $claims$,
+    true
+) as claims_configured;
+select set_config(
+    'request.jwt.claim.sub',
+    '44444444-4444-4444-4444-444444444444',
+    true
+) as subject_configured;
 
 select throws_ok(
   $$select public.review_radar_ai_tutor_claim('77777777-7777-7777-7777-777777777777',0,'supported','')$$,
@@ -183,7 +248,15 @@ select throws_ok(
   'permission denied for table radar_ai_tutor_candidates',
   'service_role cannot approve a candidate by directly changing lifecycle status'
 );
-set local request.jwt.claims = '{"role":"service_role"}';
+select set_config(
+    'request.jwt.claims',
+    $claims$
+    {
+        "role": "service_role"
+    }
+    $claims$,
+    true
+) as claims_configured;
 select is(
   (select public.invalidate_radar_ai_tutor_candidate('55555555-5555-5555-5555-555555555555')),
   true,
