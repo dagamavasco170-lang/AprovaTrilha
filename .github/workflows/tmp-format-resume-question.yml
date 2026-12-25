@@ -1,0 +1,49 @@
+name: Temporary format question resume changes
+
+on:
+  push:
+    branches:
+      - feat/resume-last-question
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    name: Format resume question changes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Apply Prettier to changed JavaScript files
+        run: |
+          npx --yes prettier@3.5.3 --write \
+            src/StudyArea.test.jsx \
+            src/lib/question-notes.test.js \
+            src/lib/question-progress-notes.js
+
+      - name: Commit formatted files when changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            src/StudyArea.test.jsx \
+            src/lib/question-notes.test.js \
+            src/lib/question-progress-notes.js
+          if git diff --cached --quiet; then
+            echo "No formatting changes were required."
+            exit 0
+          fi
+          git commit -m "style: format question resume changes"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
