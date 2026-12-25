@@ -74,7 +74,7 @@ As alterações são guardadas como sobreposições: fichas preexistentes podem 
 
 ## Aplicativo Android
 
-Versão estável: [consultar a última release Android publicada](https://github.com/dagamavasco170-lang/editalradar/releases/latest). Baixe o APK nos arquivos (*Assets*) da release e confira o SHA-256 em `SHA256SUMS.txt`; o AAB também fica disponível. O CI publica automaticamente uma nova GitHub Release quando há alterações Android nativas inéditas na `main` e todos os gates de assinatura, testes de instalação/atualização e migrations passam. A atualização preserva a assinatura permanente do aplicativo.
+Versão estável: [consultar a última release Android publicada](https://github.com/dagamavasco170-lang/editalradar/releases/latest). Baixe o APK nos arquivos (_Assets_) da release e confira o SHA-256 em `SHA256SUMS.txt`; o AAB também fica disponível. O CI publica automaticamente uma nova GitHub Release quando há alterações Android nativas inéditas na `main` e todos os gates de assinatura, testes de instalação/atualização e migrations passam. A atualização preserva a assinatura permanente do aplicativo.
 
 ## Instalação e uso offline
 
