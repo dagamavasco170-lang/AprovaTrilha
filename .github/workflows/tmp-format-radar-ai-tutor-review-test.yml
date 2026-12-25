@@ -40,7 +40,7 @@ jobs:
           path = Path("supabase/tests/database/radar_ai_tutor_claim_review_test.sql")
           content = path.read_text(encoding="utf-8")
           pattern = re.compile(
-              r"(?m)^set local (request\\.jwt(?:\\.claim(?:\\.sub)?)?) = ('.*');$"
+              r"(?m)^set local (request\.jwt(?:\.claim(?:\.sub)?)?) = ('.*');$"
           )
           content, replacements = pattern.subn(
               lambda match: (
