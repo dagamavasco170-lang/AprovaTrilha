@@ -117,6 +117,7 @@ class MainActivityRouteRestorationTest {
 
                 @Suppress("UNCHECKED_CAST")
                 val questionId = questionIdField.get(activity) as MutableState<Long?>
+
                 @Suppress("UNCHECKED_CAST")
                 val videoVisible = videoVisibleField.get(activity) as MutableState<Boolean>
 
@@ -127,21 +128,27 @@ class MainActivityRouteRestorationTest {
 
             scenario.onActivity { activity ->
                 val contentRoot =
-                    MainActivity::class.java.getDeclaredField("contentRoot").apply {
-                        isAccessible = true
-                    }.get(activity) as View
+                    MainActivity::class.java
+                        .getDeclaredField("contentRoot")
+                        .apply {
+                            isAccessible = true
+                        }.get(activity) as View
                 assertEquals(true, contentRoot.isAttachedToWindow)
             }
 
             scenario.onActivity { activity ->
                 val questionId =
-                    MainActivity::class.java.getDeclaredField("nativeStudyQuestionId").apply {
-                        isAccessible = true
-                    }.get(activity) as MutableState<*>
+                    MainActivity::class.java
+                        .getDeclaredField("nativeStudyQuestionId")
+                        .apply {
+                            isAccessible = true
+                        }.get(activity) as MutableState<*>
                 val videoVisible =
-                    MainActivity::class.java.getDeclaredField("nativeStudyVideoLessonsVisible").apply {
-                        isAccessible = true
-                    }.get(activity) as MutableState<Boolean>
+                    MainActivity::class.java
+                        .getDeclaredField("nativeStudyVideoLessonsVisible")
+                        .apply {
+                            isAccessible = true
+                        }.get(activity) as MutableState<Boolean>
 
                 questionId.value = null
                 videoVisible.value = true
@@ -149,13 +156,17 @@ class MainActivityRouteRestorationTest {
 
             scenario.onActivity { activity ->
                 val contentRoot =
-                    MainActivity::class.java.getDeclaredField("contentRoot").apply {
-                        isAccessible = true
-                    }.get(activity) as View
+                    MainActivity::class.java
+                        .getDeclaredField("contentRoot")
+                        .apply {
+                            isAccessible = true
+                        }.get(activity) as View
                 val webView =
-                    MainActivity::class.java.getDeclaredField("webView").apply {
-                        isAccessible = true
-                    }.get(activity) as View
+                    MainActivity::class.java
+                        .getDeclaredField("webView")
+                        .apply {
+                            isAccessible = true
+                        }.get(activity) as View
                 assertEquals(true, contentRoot.isAttachedToWindow)
                 assertEquals(View.VISIBLE, webView.visibility)
             }
