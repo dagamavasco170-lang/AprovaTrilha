@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   MAX_QUESTION_NOTE_LENGTH,
   MAX_QUESTION_NOTES,
@@ -6,11 +6,14 @@ import {
   normalizeQuestionNotes,
 } from "./question-notes.js";
 import {
+  loadQuestionProgressWithNotes,
   mergeQuestionProgressWithNotes as mergeQuestionProgress,
   normalizeQuestionProgressWithNotes as normalizeQuestionProgress,
 } from "./question-progress-notes.js";
+import { questionProgressStorageKey } from "./question-bank.js";
 
 describe("anotações pessoais por questão", () => {
+  beforeEach(() => localStorage.clear());
   it("valida identificadores e datas e limita o texto a 2.000 caracteres", () => {
     const notes = normalizeQuestionNotes([
       {
@@ -131,4 +134,39 @@ describe("anotações pessoais por questão", () => {
     );
     expect(merged.notes).toEqual(normalized.notes);
   });
+  it("recupera anotações locais sem misturar contas nem perder o histórico", () => {
+    localStorage.setItem(
+      questionProgressStorageKey("user-1"),
+      JSON.stringify({
+        attempts: [
+          { questionId: "q1", answer: "a", correct: false, at: "2026-12-25T10:00:00Z" },
+        ],
+        saved: ["q1"],
+        notes: [
+          {
+            questionId: "q1",
+            text: "Rever o fundamento.",
+            updatedAt: "2026-12-25T11:00:00Z",
+          },
+        ],
+      }),
+    );
+
+    const restored = loadQuestionProgressWithNotes("user-1");
+    expect(restored.attempts).toHaveLength(1);
+    expect(restored.saved).toEqual(["q1"]);
+    expect(restored.notes).toEqual([
+      {
+        questionId: "q1",
+        text: "Rever o fundamento.",
+        updatedAt: "2026-12-25T11:00:00.000Z",
+      },
+    ]);
+    expect(loadQuestionProgressWithNotes("user-2")).toEqual({
+      attempts: [],
+      saved: [],
+      simulations: [],
+    });
+  });
+
 });
