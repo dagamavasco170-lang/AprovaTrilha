@@ -208,7 +208,8 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
-    const firstPrompt = document.querySelector(".question-card h3")?.textContent;
+    const firstPrompt =
+      document.querySelector(".question-card h3")?.textContent;
     const firstOptions = Array.from(
       document.querySelectorAll(".question-options .option"),
     ).map((option) => option.textContent);
@@ -216,9 +217,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     expect(firstOptions.length).toBeGreaterThan(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Certo" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Conferir resposta" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Conferir resposta" }));
 
     await waitFor(() => {
       const progress = JSON.parse(
@@ -239,9 +238,10 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Visão geral" }));
     fireEvent.click(screen.getByRole("button", { name: "Retomar questão" }));
 
-    expect(
-      screen.getByRole("tab", { name: "Questões" }),
-    ).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Questões" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(document.querySelector(".question-card h3")?.textContent).toBe(
       firstPrompt,
     );
@@ -277,5 +277,4 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
       });
     });
   });
-
 });

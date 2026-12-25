@@ -8,10 +8,7 @@ import {
   mergeQuestionNotes,
   normalizeQuestionNotes,
 } from "./question-notes.js";
-import {
-  mergeLastQuestion,
-  normalizeLastQuestion,
-} from "./question-resume.js";
+import { mergeLastQuestion, normalizeLastQuestion } from "./question-resume.js";
 
 export function normalizeQuestionProgressWithNotes(value) {
   const progress = normalizeQuestionProgress(value);

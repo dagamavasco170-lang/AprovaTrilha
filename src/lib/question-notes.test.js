@@ -11,10 +11,7 @@ import {
   normalizeQuestionProgressWithNotes as normalizeQuestionProgress,
 } from "./question-progress-notes.js";
 import { questionProgressStorageKey } from "./question-bank.js";
-import {
-  mergeLastQuestion,
-  normalizeLastQuestion,
-} from "./question-resume.js";
+import { mergeLastQuestion, normalizeLastQuestion } from "./question-resume.js";
 
 describe("anotações pessoais por questão", () => {
   beforeEach(() => localStorage.clear());
@@ -243,7 +240,9 @@ describe("anotações pessoais por questão", () => {
         questionId: "q1",
         updatedAt: "2026-12-25T12:00:00.000Z",
       });
-      expect(loadQuestionProgressWithNotes("user-2").lastQuestion).toBeUndefined();
+      expect(
+        loadQuestionProgressWithNotes("user-2").lastQuestion,
+      ).toBeUndefined();
     });
   });
 
@@ -271,6 +270,5 @@ describe("anotações pessoais por questão", () => {
       questionId: "local-question",
       updatedAt: "2026-12-25T11:00:00.000Z",
     });
-
   });
 });
