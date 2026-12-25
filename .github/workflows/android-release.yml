@@ -4,7 +4,7 @@ name: Build and publish EditalRadar Android release
 
 on:
   # Build and validate Android artifacts for every main update.
-  # Public releases require a manual workflow_dispatch with publish_release=true.
+  # Automatically publish unreleased native Android changes after all safety gates pass.
   push:
     branches: [main]
   pull_request:
@@ -21,13 +21,6 @@ on:
       - ".github/workflows/android-release.yml"
       - "scripts/platform-resilience.node-test.mjs"
       - "scripts/android-release-automation.node-test.mjs"
-  workflow_dispatch:
-    inputs:
-      publish_release:
-        description: "Publicar APK/AAB manualmente após todos os gates"
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -70,9 +63,6 @@ jobs:
             if git merge-base --is-ancestor "$GITHUB_SHA" "$main_sha"; then
               eligible=true
             fi
-          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_SHA" = "$main_sha" ]; then
-            target_sha="$main_sha"
-            eligible=true
           fi
 
           echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
@@ -115,9 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           required=false
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            required=true
-          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
             git fetch --tags --force
             latest_tag="$(git tag --list 'android-v*' --sort=-v:refname | head -n 1)"
             if [ -z "$latest_tag" ]; then
@@ -542,8 +530,7 @@ jobs:
     name: Verify production migrations before Android release
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' ||
-       (github.event_name == 'workflow_dispatch' && inputs.publish_release))
+      github.event_name == 'push'
     needs: [freshness]
     outputs:
       pending: ${{ steps.detect-pending.outputs.pending }}
@@ -601,15 +588,16 @@ jobs:
     name: Publish signed Android release
     needs:
       [freshness, android-build, android-smoke, supabase-migrations-preflight]
-    # Pushes create and validate artifacts; only an explicit manual dispatch can publish.
+    # Publish automatically only for unreleased native Android changes after every safety gate passes.
     if: >-
       needs.freshness.outputs.eligible == 'true' &&
+      needs.android-build.outputs.release_required == 'true' &&
+      needs.supabase-migrations-preflight.result == 'success' &&
       needs.supabase-migrations-preflight.outputs.pending == 'false' &&
+      github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.android-build.outputs.release_ready == 'true' &&
-      needs.android-smoke.result == 'success' &&
-      github.event_name == 'workflow_dispatch' &&
-      inputs.publish_release == true
+      needs.android-smoke.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -746,9 +734,12 @@ jobs:
             core.info("Publicando a versão vinculada ao commit " + targetSha);
             core.info("HEAD atual da main: " + currentMainSha);
             core.info("Esta versão será marcada como latest: " + isLatest);
+            if (!isLatest) {
+              core.notice("Publicação ignorada porque a main avançou; a execução do commit mais recente cuidará da release cumulativa.");
+            }
 
       - name: Publish permanently signed GitHub Release
-        if: steps.tag_check.outputs.exists != 'true'
+        if: steps.tag_check.outputs.exists != 'true' && steps.freshness.outputs.is_latest == 'true'
         uses: softprops/action-gh-release@v3
         with:
           token: ${{ github.token }}
