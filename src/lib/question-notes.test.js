@@ -139,7 +139,12 @@ describe("anotações pessoais por questão", () => {
       questionProgressStorageKey("user-1"),
       JSON.stringify({
         attempts: [
-          { questionId: "q1", answer: "a", correct: false, at: "2026-12-25T10:00:00Z" },
+          {
+            questionId: "q1",
+            answer: "a",
+            correct: false,
+            at: "2026-12-25T10:00:00Z",
+          },
         ],
         saved: ["q1"],
         notes: [
@@ -168,5 +173,4 @@ describe("anotações pessoais por questão", () => {
       simulations: [],
     });
   });
-
 });
