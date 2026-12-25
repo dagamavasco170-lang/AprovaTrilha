@@ -292,9 +292,9 @@ test("mudanças compartilhadas do site e testes web não disparam publicação A
 });
 
 test("workflow Android calcula a versão no CI e docs apontam para a release mais recente", () => {
-  assert.ok(androidWorkflow.includes(String.raw`versionName\\s*=\\s*`));
-  assert.ok(androidWorkflow.includes(String.raw`versionCode\\s*=\\s*`));
-  assert.match(androidWorkflow, /code = version\\[0\\] \\* 1_000_000/);
+  assert.ok(androidWorkflow.includes(String.raw`versionName\s*=\s*`));
+  assert.ok(androidWorkflow.includes(String.raw`versionCode\s*=\s*`));
+  assert.match(androidWorkflow, /code = version\[0\] \* 1_000_000/);
   assert.doesNotMatch(
     androidWorkflow,
     /Validate Android version against latest published release/,
@@ -313,7 +313,7 @@ test("workflow Android calcula a versão no CI e docs apontam para a release mai
     "README principal deve apontar para a release mais recente",
   );
   assert.doesNotMatch(androidReadme, /Versão estável publicada: [0-9]/);
-  assert.doesNotMatch(readme, /android-v[0-9]+\\.[0-9]+\\.[0-9]+/);
+  assert.doesNotMatch(readme, /android-v[0-9]+\.[0-9]+\.[0-9]+/);
   assert.doesNotMatch(androidReadme, /Para cada versão Android, incremente/);
   assert.match(
     androidReadme,
@@ -323,7 +323,7 @@ test("workflow Android calcula a versão no CI e docs apontam para a release mai
     androidReadme,
     /O CI calcula `versionName` e `versionCode` para cada compilação/,
   );
-  assert.doesNotMatch(androidReadme, /versionCode\\s+[0-9]+/);
+  assert.doesNotMatch(androidReadme, /versionCode\s+[0-9]+/);
   assert.ok(androidReadme.includes("O APK é o pacote para instalação direta."));
 });
 
