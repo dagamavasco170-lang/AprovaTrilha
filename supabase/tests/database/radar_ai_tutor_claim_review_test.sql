@@ -126,6 +126,7 @@ select throws_ok(
 );
 reset role;
 
+-- User-editable metadata must never grant privileged claim-review access.
 set local role authenticated;
 select set_config(
     'request.jwt.claims',
