@@ -81,10 +81,10 @@ test("Android publica automaticamente alterações nativas inéditas após todos
   ]);
 
   const publishReleaseJob =
-    androidWorkflow.split("\\n  publish-release:\\n")[1] || "";
-  const conditionStart = publishReleaseJob.indexOf("    if: >-\\n");
+    androidWorkflow.split("\n  publish-release:\n")[1] || "";
+  const conditionStart = publishReleaseJob.indexOf("    if: >-\n");
   const conditionEnd = publishReleaseJob.indexOf(
-    "\\n    runs-on:",
+    "\n    runs-on:",
     conditionStart,
   );
   const publishReleaseCondition =
