@@ -938,6 +938,56 @@ test("preserva novos links, acesso restrito e recuperação no relatório dedupl
   assert.match(result.body, /edital-02-2026\.pdf/);
 });
 
+test("limita pistas secundárias no alerta sem ocultar achados oficiais", () => {
+  const leads = Array.from({ length: 13 }, (_, index) => ({
+    discovery_type: "web_search_lead",
+    candidate_url: "https://news.example/pista-" + (index + 1),
+    title: "Pista secundária " + (index + 1),
+    context: "Resultado não confirmado; exige validação em fonte oficial."
+  }));
+  const officialLinks = [
+    {
+      discovery_type: "new_link",
+      candidate_url: "https://orgao.gov.br/edital-01-2026.pdf",
+      title: "Edital oficial 01/2026"
+    },
+    {
+      discovery_type: "new_link",
+      candidate_url: "https://banca.gov.br/retificacao-01.pdf",
+      title: "Retificação oficial 01"
+    }
+  ];
+  const result = buildSourceMonitorIssueReport({
+    report: { discoveries: [...leads, ...officialLinks] },
+    runUrl: "https://github.com/run/51719411617"
+  });
+
+  assert.match(result.body, /Pista secundária 1/);
+  assert.match(result.body, /Pista secundária 10/);
+  assert.doesNotMatch(result.body, /Pista secundária 11/);
+  assert.doesNotMatch(result.body, /Pista secundária 13/);
+  assert.match(result.body, /Pistas adicionais não listadas neste alerta:\*\* 3/);
+  assert.match(result.body, /artefato de relatório da execução vinculada \(retenção de 30 dias\)/);
+  assert.match(result.body, /Edital oficial 01\/2026/);
+  assert.match(result.body, /Retificação oficial 01/);
+});
+
+test("mudanças apenas nas pistas secundárias omitidas não geram novo alerta", () => {
+  const leads = Array.from({ length: 13 }, (_, index) => ({
+    discovery_type: "web_search_lead",
+    candidate_url: "https://news.example/pista-" + (index + 1),
+    title: "Pista secundária " + (index + 1)
+  }));
+  const first = buildSourceMonitorIssueReport({ report: { discoveries: leads } });
+  const changedOmittedLead = leads.map((lead, index) => (
+    index === 12 ? { ...lead, title: "Pista secundária revisada 13" } : lead
+  ));
+  const repeated = buildSourceMonitorIssueReport({ report: { discoveries: changedOmittedLead } });
+
+  assert.equal(first.fingerprint, repeated.fingerprint);
+  assert.equal(sourceMonitorIssueNeedsUpdate(first.body, repeated.fingerprint), false);
+});
+
 test("inicializa fingerprint em issue legada e suprime repetição depois disso", () => {
   const report = buildSourceMonitorIssueReport({ report: { changed: [{ url: "https://orgao.gov.br", message: "mudou" }] } });
   assert.equal(sourceMonitorIssueNeedsUpdate("Corpo anterior sem fingerprint", report.fingerprint), true);
