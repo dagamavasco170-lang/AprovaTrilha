@@ -68,6 +68,37 @@ class NativeStudyQuestionRouteTest {
     }
 
     @Test
+    fun manualOriginQuestionCanBeAnsweredAndSavedToStudyHistory() {
+        val repository =
+            FakeStudyQuestionRepository(
+                questionResult = { sampleQuestion(origin = "manual") },
+            )
+
+        composeRule.setContent {
+            NativeStudyQuestionRoute(
+                questionId = 42L,
+                repository = repository,
+                onBack = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
+        composeRule.onNodeWithText("a. Alternativa A").performClick()
+        composeRule.onNodeWithText("Responder").performClick()
+
+        composeRule.waitUntil(5_000) {
+            composeRule
+                .onAllNodesWithText("Resposta registrada na área de estudos.")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        assertEquals("licensed", repository.recordedOrigin)
+        assertEquals(42L, repository.recordedQuestionId)
+        assertEquals("a", repository.recordedOptionId)
+    }
+
+    @Test
     fun unavailableOriginalPageImageShowsReadableFallback() {
         val repository =
             FakeStudyQuestionRepository(
@@ -372,33 +403,35 @@ class NativeStudyQuestionRouteTest {
     }
 }
 
-private fun sampleQuestion(originalPageImageUrl: String? = null) =
-    StudyQuestion(
-        id = 42L,
-        statement = "Enunciado oficial  sem normalizar.",
-        options =
-            listOf(
-                StudyQuestionOption(id = "a", text = "Alternativa A"),
-                StudyQuestionOption(id = "b", text = "Alternativa B"),
-            ),
-        subject = "Direito",
-        examName = "Prova objetiva",
-        institution = "Banca",
-        year = 2026,
-        origin = "exam_import",
-        reviewStatus = "approved",
-        source =
-            OfficialQuestionSource(
-                sourceUrl = "https://example.org/prova.pdf",
-                rightsHolder = "Instituição responsável",
-                licenseStatus = "authorized",
-                licenseProofUrl = null,
-                rightsBasis = null,
-                documentSha256 = null,
-                pageNumber = 2,
-                questionNumber = 4,
-                fingerprint = null,
-                originalPageImagePath = null,
-                originalPageImageUrl = originalPageImageUrl,
-            ),
-    )
+private fun sampleQuestion(
+    originalPageImageUrl: String? = null,
+    origin: String = "exam_import",
+) = StudyQuestion(
+    id = 42L,
+    statement = "Enunciado oficial  sem normalizar.",
+    options =
+        listOf(
+            StudyQuestionOption(id = "a", text = "Alternativa A"),
+            StudyQuestionOption(id = "b", text = "Alternativa B"),
+        ),
+    subject = "Direito",
+    examName = "Prova objetiva",
+    institution = "Banca",
+    year = 2026,
+    origin = origin,
+    reviewStatus = "approved",
+    source =
+        OfficialQuestionSource(
+            sourceUrl = "https://example.org/prova.pdf",
+            rightsHolder = "Instituição responsável",
+            licenseStatus = "authorized",
+            licenseProofUrl = null,
+            rightsBasis = null,
+            documentSha256 = null,
+            pageNumber = 2,
+            questionNumber = 4,
+            fingerprint = null,
+            originalPageImagePath = null,
+            originalPageImageUrl = originalPageImageUrl,
+        ),
+)

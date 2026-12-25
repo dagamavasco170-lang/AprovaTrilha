@@ -199,7 +199,7 @@ fun NativeStudyQuestionRoute(
                                             questionId = questionId,
                                             selectedOptionId = selected,
                                             correct = checked.correct,
-                                            origin = question?.origin ?: "licensed",
+                                            origin = studyQuestionProgressOrigin(question?.origin),
                                             attemptId = attempt,
                                         )
                                         progressSaved = true
@@ -234,7 +234,7 @@ fun NativeStudyQuestionRoute(
                                         questionId = questionId,
                                         selectedOptionId = selected,
                                         correct = checked.correct,
-                                        origin = question?.origin ?: "licensed",
+                                        origin = studyQuestionProgressOrigin(question?.origin),
                                         attemptId = attempt,
                                     )
                                     progressSaved = true

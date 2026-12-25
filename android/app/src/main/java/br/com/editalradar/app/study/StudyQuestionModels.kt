@@ -1,6 +1,18 @@
 package br.com.editalradar.app.study
 
 /**
+ * Matches database origins to the categories used by the Web study progress store.
+ * Manually authored database questions are tracked in the existing "licensed" category.
+ */
+internal fun studyQuestionProgressOrigin(origin: String?): String =
+    when (origin) {
+        "exam_import" -> "exam_import"
+        "ai_generated" -> "ai_generated"
+        "manual", "licensed", null -> "licensed"
+        else -> origin
+    }
+
+/**
  * Immutable projection of public.study_questions.
  *
  * Official prompt and option text are opaque source content. Render them verbatim:
