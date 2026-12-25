@@ -221,7 +221,7 @@ select
             "text": "A alternativa A está indicada. O prazo é de 10 dias."
         }
     $source$::jsonb as source_snapshot,
-    repeat('a', 64)
+    repeat('a', 64) as source_snapshot_sha256
 from public.study_questions
 where study_questions.exam_name = 'ER claim review fixture';
 
@@ -273,7 +273,7 @@ select
             "text": "A alternativa A está indicada. O prazo é de 10 dias."
         }
     $source$::jsonb as source_snapshot,
-    repeat('c', 64)
+    repeat('c', 64) as source_snapshot_sha256
 from public.study_questions
 where study_questions.exam_name = 'ER claim review fixture';
 
@@ -311,7 +311,7 @@ select
             "text": "A alternativa A está indicada. O prazo é de 10 dias."
         }
     $source$::jsonb as source_snapshot,
-    repeat('d', 64)
+    repeat('d', 64) as source_snapshot_sha256
 from public.study_questions
 where study_questions.exam_name = 'ER claim review fixture';
 
@@ -349,7 +349,7 @@ select
             "text": "A alternativa A está indicada. O prazo é de 10 dias."
         }
     $source$::jsonb as source_snapshot,
-    repeat('e', 64)
+    repeat('e', 64) as source_snapshot_sha256
 from public.study_questions
 where study_questions.exam_name = 'ER claim review fixture';
 reset role;
@@ -518,7 +518,8 @@ select is(
         '88888888-8888-8888-8888-888888888888',
         0,
         'needs_specialist_review',
-        'A afirmação exige análise normativa especializada antes de qualquer liberação.'
+        'A afirmação exige análise normativa especializada antes de qualquer '
+            || 'liberação.'
     ) ->> 'status'),
     'specialist_review_required',
     'reviewer can escalate a claim with missing evidence to specialist review'
@@ -554,8 +555,8 @@ select is(
         'A citação literal não sustenta esta afirmação no contexto apresentado.'
     ) ->> 'decision_version'),
     '2',
-    'a changed decision appends a higher version instead of overwriting the prior '
-    || 'event'
+    'a changed decision appends a higher version instead of overwriting the prior'
+    || ' event'
 );
 select is(
     (
@@ -662,7 +663,7 @@ select
             "text": "A alternativa A está indicada como correta."
         }
     $source$::jsonb as source_snapshot,
-    repeat('f', 64)
+    repeat('f', 64) as source_snapshot_sha256
 from public.study_questions
 where study_questions.exam_name = 'ER claim review fixture';
 reset role;
@@ -708,7 +709,8 @@ select throws_ok(
 select throws_ok(
     $$delete from public.radar_ai_tutor_claim_review_events$$,
     '55000',
-    'Eventos de revisão são append-only e não podem ser alterados ou excluídos.',
+    'Eventos de revisão são append-only e não podem ser alterados ou '
+        || 'excluídos.',
     'review events cannot be deleted'
 );
 select throws_ok(
