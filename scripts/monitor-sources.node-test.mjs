@@ -1,13 +1,52 @@
 import test from "node:test";
-import { buildSourceMonitorIssueReport, sourceMonitorIssueNeedsUpdate } from "./source-monitor-issue-report.mjs";
+import {
+  buildSourceMonitorIssueReport,
+  sourceMonitorIssueNeedsUpdate,
+} from "./source-monitor-issue-report.mjs";
 import assert from "node:assert/strict";
 import { concursos } from "../src/data/concursos.js";
-import { collectSourceUrls, compareSource, summarizeSourceChecks, wasSourceAccessRestricted, fingerprintContent, normalizeHtml, extractOpportunityLinks, buildDiscoveriesForSource, fetchOfficialSource, fetchNewsFeedWithRetry, isTrustedOfficialHost, pruneSourceState, buildGoogleNewsRssUrl, parseGoogleNewsRss, searchInternetForContestLeads, filterUnseenWebSearchDiscoveries, INTERNET_SEARCH_QUERIES, classifyContestLead, SECONDARY_NEWS_FEEDS, parseSecondaryNewsRss, isActionableSecondaryNewsLead, fetchNewsFeedWithCurl, isSameTrustedSecondaryFeedPublisher, resolveTrustedSecondaryFeedRedirect, validateSourcePayload } from "./monitor-sources.mjs";
+import {
+  collectSourceUrls,
+  compareSource,
+  summarizeSourceChecks,
+  wasSourceAccessRestricted,
+  fingerprintContent,
+  normalizeHtml,
+  extractOpportunityLinks,
+  buildDiscoveriesForSource,
+  fetchOfficialSource,
+  fetchNewsFeedWithRetry,
+  isTrustedOfficialHost,
+  pruneSourceState,
+  buildGoogleNewsRssUrl,
+  parseGoogleNewsRss,
+  searchInternetForContestLeads,
+  filterUnseenWebSearchDiscoveries,
+  INTERNET_SEARCH_QUERIES,
+  classifyContestLead,
+  SECONDARY_NEWS_FEEDS,
+  parseSecondaryNewsRss,
+  isActionableSecondaryNewsLead,
+  fetchNewsFeedWithCurl,
+  isSameTrustedSecondaryFeedPublisher,
+  resolveTrustedSecondaryFeedRedirect,
+  validateSourcePayload,
+} from "./monitor-sources.mjs";
 
+function hasExactUrl(urls, expectedUrl) {
+  const expected = new URL(expectedUrl).href;
+  return urls.some((value) => {
+    try {
+      return new URL(value).href === expected;
+    } catch {
+      return false;
+    }
+  });
+}
 
 test("COFEN e COREN-SP refletem editais oficiais publicados e inscrições abertas", () => {
-  const cofen = concursos.find(item => item.id === 531);
-  const coren = concursos.find(item => item.id === 532);
+  const cofen = concursos.find((item) => item.id === 531);
+  const coren = concursos.find((item) => item.id === 532);
   assert.ok(cofen);
   assert.ok(coren);
 
@@ -18,7 +57,13 @@ test("COFEN e COREN-SP refletem editais oficiais publicados e inscrições abert
   assert.equal(cofen.periodoInscricao.fim, "2027-01-11");
   assert.match(cofen.status, /Inscrições abertas/);
   assert.ok(isTrustedOfficialHost(new URL(cofen.sourceUrl).hostname));
-  assert.ok(cofen.documentos.some(doc => doc.url === "https://cofen.gov.br/wp-content/uploads/2026/11/Edital-01-2026-Concurso-Cofen.pdf"));
+  assert.ok(
+    cofen.documentos.some(
+      (doc) =>
+        doc.url ===
+        "https://cofen.gov.br/wp-content/uploads/2026/11/Edital-01-2026-Concurso-Cofen.pdf",
+    ),
+  );
 
   assert.equal(coren.vagas, 76);
   assert.equal(coren.vagasTotais, 280);
@@ -27,13 +72,18 @@ test("COFEN e COREN-SP refletem editais oficiais publicados e inscrições abert
   assert.equal(coren.periodoInscricao.fim, "2027-01-11");
   assert.match(coren.status, /Inscrições abertas/);
   assert.ok(isTrustedOfficialHost(new URL(coren.sourceUrl).hostname));
-  assert.ok(coren.documentos.some(doc => doc.url === "https://anexos-r2.selecao.net.br/uploads/861/concursos/3075/anexos/a10260c5-f08b-4290-9ee3-b3be6d126724.pdf"));
+  assert.ok(
+    coren.documentos.some(
+      (doc) =>
+        doc.url ===
+        "https://anexos-r2.selecao.net.br/uploads/861/concursos/3075/anexos/a10260c5-f08b-4290-9ee3-b3be6d126724.pdf",
+    ),
+  );
 });
 
-
 test("Nova Guarita 001 e 002 são cadastro reserva e usam fontes oficiais", () => {
-  const acsAce = concursos.find(item => item.id === 535);
-  const pss = concursos.find(item => item.id === 536);
+  const acsAce = concursos.find((item) => item.id === 535);
+  const pss = concursos.find((item) => item.id === 536);
   assert.ok(acsAce);
   assert.ok(pss);
 
@@ -55,23 +105,38 @@ test("Nova Guarita 001 e 002 são cadastro reserva e usam fontes oficiais", () =
 });
 
 test("coleta URLs principais e fontes oficiais de prazos, somente HTTPS e sem duplicatas", () => {
-  const urls = collectSourceUrls([
-    { sourceUrl: "https://example.gov.br/a" },
-    { sourceUrl: "https://example.gov.br/a" },
-    { sourceUrl: "https://example.gov.br/contest", periodoInscricao: { fonteUrl: "https://example.gov.br/calendar" } },
-    { sourceUrl: "https://example.gov.br/other", periodoInscricao: { fonteUrl: "https://example.gov.br/calendar" } },
-    { sourceUrl: "https://example.gov.br/unsafe", periodoInscricao: { fonteUrl: "http://example.gov.br/insecure" } },
-    { sourceUrl: "http://example.gov.br/b" },
-    { sourceUrl: "https://concursor.com.br/editais", periodoInscricao: { fonteUrl: "https://attacker.example/calendar" } },
-    { sourceUrl: "not-a-url" },
-    {}
-  ], []);
+  const urls = collectSourceUrls(
+    [
+      { sourceUrl: "https://example.gov.br/a" },
+      { sourceUrl: "https://example.gov.br/a" },
+      {
+        sourceUrl: "https://example.gov.br/contest",
+        periodoInscricao: { fonteUrl: "https://example.gov.br/calendar" },
+      },
+      {
+        sourceUrl: "https://example.gov.br/other",
+        periodoInscricao: { fonteUrl: "https://example.gov.br/calendar" },
+      },
+      {
+        sourceUrl: "https://example.gov.br/unsafe",
+        periodoInscricao: { fonteUrl: "http://example.gov.br/insecure" },
+      },
+      { sourceUrl: "http://example.gov.br/b" },
+      {
+        sourceUrl: "https://concursor.com.br/editais",
+        periodoInscricao: { fonteUrl: "https://attacker.example/calendar" },
+      },
+      { sourceUrl: "not-a-url" },
+      {},
+    ],
+    [],
+  );
   assert.deepEqual(urls, [
     "https://example.gov.br/a",
     "https://example.gov.br/calendar",
     "https://example.gov.br/contest",
     "https://example.gov.br/other",
-    "https://example.gov.br/unsafe"
+    "https://example.gov.br/unsafe",
   ]);
   assert.equal(isTrustedOfficialHost("cebraspe.org.br"), true);
   assert.equal(isTrustedOfficialHost("conhecimento.fgv.br"), true);
@@ -87,17 +152,19 @@ test("segue somente redirecionamentos para domínios HTTPS oficiais autorizados"
     fetchImpl: async (url, options) => {
       requested.push({ url, redirect: options.redirect });
       if (url.endsWith("/inicio")) {
-        return { status: 302, headers: new Headers({ location: "/concursos" }), url };
+        return {
+          status: 302,
+          headers: new Headers({ location: "/concursos" }),
+          url,
+        };
       }
       return { status: 200, headers: new Headers(), url };
-    }
+    },
   });
   assert.equal(requested.length, 2);
-  assert.ok(requested.every(item => item.redirect === "manual"));
+  assert.ok(requested.every((item) => item.redirect === "manual"));
   assert.equal(result.finalUrl, "https://orgao.gov.br/concursos");
 });
-
-
 
 test("repete consulta após HTTP 503 e respeita Retry-After antes de aceitar 200", async () => {
   const requested = [];
@@ -105,119 +172,194 @@ test("repete consulta após HTTP 503 e respeita Retry-After antes de aceitar 200
   const result = await fetchOfficialSource("https://orgao.gov.br/concursos", {
     attempts: 3,
     retryDelayMs: 10,
-    sleepImpl: async milliseconds => waits.push(milliseconds),
+    sleepImpl: async (milliseconds) => waits.push(milliseconds),
     fetchImpl: async (url, options) => {
-      requested.push({url, redirect:options.redirect});
+      requested.push({ url, redirect: options.redirect });
       if (requested.length === 1) {
-        return {status:503,headers:new Headers({"retry-after":"2"}),url};
+        return {
+          status: 503,
+          headers: new Headers({ "retry-after": "2" }),
+          url,
+        };
       }
-      return {status:200,headers:new Headers(),url};
-    }
+      return { status: 200, headers: new Headers(), url };
+    },
   });
-  assert.equal(result.response.status,200);
-  assert.equal(requested.length,2);
-  assert.deepEqual(waits,[2000]);
-  assert.ok(requested.every(item=>item.redirect==="manual"));
+  assert.equal(result.response.status, 200);
+  assert.equal(requested.length, 2);
+  assert.deepEqual(waits, [2000]);
+  assert.ok(requested.every((item) => item.redirect === "manual"));
 });
 
 test("repete erro transitório de rede, mas não repete resposta 404", async () => {
-  let calls=0;
-  const recovered=await fetchOfficialSource("https://orgao.gov.br/concursos",{
-    attempts:2,retryDelayMs:5,sleepImpl:async()=>{},
-    fetchImpl:async url=>{
-      calls+=1;
-      if(calls===1)throw new Error("ECONNRESET");
-      return {status:200,headers:new Headers(),url};
-    }
-  });
-  assert.equal(recovered.response.status,200);
-  assert.equal(calls,2);
+  let calls = 0;
+  const recovered = await fetchOfficialSource(
+    "https://orgao.gov.br/concursos",
+    {
+      attempts: 2,
+      retryDelayMs: 5,
+      sleepImpl: async () => {},
+      fetchImpl: async (url) => {
+        calls += 1;
+        if (calls === 1) throw new Error("ECONNRESET");
+        return { status: 200, headers: new Headers(), url };
+      },
+    },
+  );
+  assert.equal(recovered.response.status, 200);
+  assert.equal(calls, 2);
 
-  calls=0;
-  const notFound=await fetchOfficialSource("https://orgao.gov.br/nao-existe",{
-    attempts:3,retryDelayMs:5,sleepImpl:async()=>{},
-    fetchImpl:async url=>{calls+=1;return {status:404,headers:new Headers(),url};}
-  });
-  assert.equal(notFound.response.status,404);
-  assert.equal(calls,1);
+  calls = 0;
+  const notFound = await fetchOfficialSource(
+    "https://orgao.gov.br/nao-existe",
+    {
+      attempts: 3,
+      retryDelayMs: 5,
+      sleepImpl: async () => {},
+      fetchImpl: async (url) => {
+        calls += 1;
+        return { status: 404, headers: new Headers(), url };
+      },
+    },
+  );
+  assert.equal(notFound.response.status, 404);
+  assert.equal(calls, 1);
 });
-
 
 test("usa transporte alternativo após 403 e valida cada redirecionamento", async () => {
   const primaryCalls = [];
   const fallbackCalls = [];
   const result = await fetchOfficialSource("https://orgao.gov.br/inicio", {
-    fetchImpl: async url => {
+    fetchImpl: async (url) => {
       primaryCalls.push(url);
-      return {status:403,headers:new Headers(),url};
+      return { status: 403, headers: new Headers(), url };
     },
-    fallbackFetch: async url => {
+    fallbackFetch: async (url) => {
       fallbackCalls.push(url);
-      if (url.endsWith("/inicio")) return {status:302,headers:new Headers({location:"/editais"}),url};
-      return {status:200,headers:new Headers(),url};
-    }
+      if (url.endsWith("/inicio"))
+        return {
+          status: 302,
+          headers: new Headers({ location: "/editais" }),
+          url,
+        };
+      return { status: 200, headers: new Headers(), url };
+    },
   });
-  assert.deepEqual(primaryCalls,["https://orgao.gov.br/inicio","https://orgao.gov.br/editais"]);
-  assert.deepEqual(fallbackCalls,["https://orgao.gov.br/inicio","https://orgao.gov.br/editais"]);
-  assert.equal(result.response.status,200);
-  assert.equal(result.finalUrl,"https://orgao.gov.br/editais");
-  assert.equal(result.usedFallbackTransport,true);
+  assert.deepEqual(primaryCalls, [
+    "https://orgao.gov.br/inicio",
+    "https://orgao.gov.br/editais",
+  ]);
+  assert.deepEqual(fallbackCalls, [
+    "https://orgao.gov.br/inicio",
+    "https://orgao.gov.br/editais",
+  ]);
+  assert.equal(result.response.status, 200);
+  assert.equal(result.finalUrl, "https://orgao.gov.br/editais");
+  assert.equal(result.usedFallbackTransport, true);
 });
 
 test("bloqueia redirecionamento externo vindo do transporte alternativo", async () => {
   const fallbackCalls = [];
-  await assert.rejects(() => fetchOfficialSource("https://orgao.gov.br/inicio", {
-    fetchImpl: async url => ({status:403,headers:new Headers(),url}),
-    fallbackFetch: async url => {
-      fallbackCalls.push(url);
-      return {status:302,headers:new Headers({location:"https://example.com/roubo"}),url};
-    }
-  }), /URL bloqueada/);
-  assert.deepEqual(fallbackCalls,["https://orgao.gov.br/inicio"]);
+  await assert.rejects(
+    () =>
+      fetchOfficialSource("https://orgao.gov.br/inicio", {
+        fetchImpl: async (url) => ({
+          status: 403,
+          headers: new Headers(),
+          url,
+        }),
+        fallbackFetch: async (url) => {
+          fallbackCalls.push(url);
+          return {
+            status: 302,
+            headers: new Headers({ location: "https://example.com/roubo" }),
+            url,
+          };
+        },
+      }),
+    /URL bloqueada/,
+  );
+  assert.deepEqual(fallbackCalls, ["https://orgao.gov.br/inicio"]);
 });
 
 test("bloqueia redirecionamento para domínio externo antes da segunda requisição", async () => {
   const requested = [];
-  await assert.rejects(() => fetchOfficialSource("https://orgao.gov.br/inicio", {
-    fetchImpl: async (url) => {
-      requested.push(url);
-      return { status: 302, headers: new Headers({ location: "https://example.com/metadata" }), url };
-    }
-  }), /URL bloqueada/);
+  await assert.rejects(
+    () =>
+      fetchOfficialSource("https://orgao.gov.br/inicio", {
+        fetchImpl: async (url) => {
+          requested.push(url);
+          return {
+            status: 302,
+            headers: new Headers({ location: "https://example.com/metadata" }),
+            url,
+          };
+        },
+      }),
+    /URL bloqueada/,
+  );
   assert.deepEqual(requested, ["https://orgao.gov.br/inicio"]);
 });
 
 test("bloqueia downgrade para HTTP e remove fontes antigas da linha de base", async () => {
-  await assert.rejects(() => fetchOfficialSource("https://orgao.gov.br/inicio", {
-    fetchImpl: async (url) => ({
-      status: 302,
-      headers: new Headers({ location: "http://orgao.gov.br/concursos" }),
-      url
-    })
-  }), /URL bloqueada/);
-  const result = pruneSourceState({
-    "https://orgao.gov.br/antiga": { sha256: "old" },
-    "https://orgao.gov.br/atual": { sha256: "current" }
-  }, ["https://orgao.gov.br/atual"]);
+  await assert.rejects(
+    () =>
+      fetchOfficialSource("https://orgao.gov.br/inicio", {
+        fetchImpl: async (url) => ({
+          status: 302,
+          headers: new Headers({ location: "http://orgao.gov.br/concursos" }),
+          url,
+        }),
+      }),
+    /URL bloqueada/,
+  );
+  const result = pruneSourceState(
+    {
+      "https://orgao.gov.br/antiga": { sha256: "old" },
+      "https://orgao.gov.br/atual": { sha256: "current" },
+    },
+    ["https://orgao.gov.br/atual"],
+  );
   assert.deepEqual(result.removed, ["https://orgao.gov.br/antiga"]);
   assert.deepEqual(Object.keys(result.sources), ["https://orgao.gov.br/atual"]);
 });
 
 test("busca PCI Concursos entra no monitoramento como fonte externa de descoberta", () => {
-  const queries = INTERNET_SEARCH_QUERIES.filter(item => item.query.includes("site:pciconcursos.com.br"));
+  const queries = INTERNET_SEARCH_QUERIES.filter((item) =>
+    item.query.includes("site:pciconcursos.com.br"),
+  );
   assert.equal(queries.length, 3);
-  assert.ok(queries.some(item => item.label.includes("concursos abertos")));
-  assert.ok(queries.some(item => item.label.includes("últimas atualizações")));
-  assert.ok(queries.some(item => item.label.includes("notícias")));
-  assert.ok(queries.every(item => item.query.includes("pciconcursos.com.br")));
+  assert.ok(queries.some((item) => item.label.includes("concursos abertos")));
+  assert.ok(
+    queries.some((item) => item.label.includes("últimas atualizações")),
+  );
+  assert.ok(queries.some((item) => item.label.includes("notícias")));
+  assert.ok(
+    queries.every((item) => item.query.includes("pciconcursos.com.br")),
+  );
 });
 
 test("classifica pistas por natureza para orientar a revisão sem publicar notícias secundárias", () => {
-  assert.deepEqual(classifyContestLead("Retificação do edital 02/2026"), { kind: "retification", label: "Retificação/errata" });
-  assert.deepEqual(classifyContestLead("Inscrições abertas até sexta-feira"), { kind: "open_registration", label: "Inscrições/prazo" });
-  assert.deepEqual(classifyContestLead("Banca definida para o concurso"), { kind: "pre_notice", label: "Pré-edital/autorização" });
-  assert.deepEqual(classifyContestLead("Resultado final homologado"), { kind: "result_update", label: "Resultado/convocação" });
-  assert.deepEqual(classifyContestLead("Prefeitura lança edital de concurso"), { kind: "notice", label: "Edital/publicação" });
+  assert.deepEqual(classifyContestLead("Retificação do edital 02/2026"), {
+    kind: "retification",
+    label: "Retificação/errata",
+  });
+  assert.deepEqual(classifyContestLead("Inscrições abertas até sexta-feira"), {
+    kind: "open_registration",
+    label: "Inscrições/prazo",
+  });
+  assert.deepEqual(classifyContestLead("Banca definida para o concurso"), {
+    kind: "pre_notice",
+    label: "Pré-edital/autorização",
+  });
+  assert.deepEqual(classifyContestLead("Resultado final homologado"), {
+    kind: "result_update",
+    label: "Resultado/convocação",
+  });
+  assert.deepEqual(classifyContestLead("Prefeitura lança edital de concurso"), {
+    kind: "notice",
+    label: "Edital/publicação",
+  });
 });
 
 test("deduplica a mesma manchete do mesmo veículo quando o agregador troca o permalink", () => {
@@ -226,25 +368,25 @@ test("deduplica a mesma manchete do mesmo veículo quando o agregador troca o pe
     "<title>Prefeitura anuncia edital de concurso público com 40 vagas para 2027</title>",
     "<link>https://news.google.com/rss/articles/story-version-a</link>",
     "<pubDate>Fri, 20 Nov 2026 10:00:00 GMT</pubDate>",
-    "<source url=\"https://portal.example.org\">Portal Regional</source>",
+    '<source url="https://portal.example.org">Portal Regional</source>',
     "</item><item>",
     "<title>Prefeitura anuncia edital de concurso público com 40 vagas para 2027</title>",
     "<link>https://news.google.com/rss/articles/story-version-b</link>",
     "<pubDate>Fri, 20 Nov 2026 10:00:00 GMT</pubDate>",
-    "<source url=\"https://portal.example.org\">Portal Regional</source>",
-    "</item></channel></rss>"
+    '<source url="https://portal.example.org">Portal Regional</source>',
+    "</item></channel></rss>",
   ].join("");
   const leads = parseGoogleNewsRss(xml, {
     now: new Date("2026-11-21T19:00:00-03:00"),
     queryLabel: "Concursos municipais",
-    feedUrl: "https://news.google.com/rss/search?q=concursos"
+    feedUrl: "https://news.google.com/rss/search?q=concursos",
   });
   assert.equal(leads.length, 1);
   assert.match(leads[0].discovery_key, /^web-search-title:[a-f0-9]{64}$/);
 });
 
 test("amplia as buscas automáticas para retificações, seleções, municípios e instituições de ensino", () => {
-  const labels = INTERNET_SEARCH_QUERIES.map(item => item.label);
+  const labels = INTERNET_SEARCH_QUERIES.map((item) => item.label);
   assert.ok(labels.includes("Retificações, erratas e novos cronogramas"));
   assert.ok(labels.includes("Concursos municipais e câmaras"));
   assert.ok(labels.includes("Processos seletivos simplificados"));
@@ -257,33 +399,86 @@ test("catálogo atual possui fontes HTTPS deduplicadas", () => {
   assert.ok(urls.length > 0);
   assert.equal(urls.length, new Set(urls).size);
   assert.ok(urls.every((url) => url.startsWith("https://")));
-  assert.ok(urls.includes("https://conhecimento.fgv.br/concursos"));
-  assert.ok(urls.includes("https://www.concursosfcc.com.br/concursoAndamento.html"));
-  assert.ok(urls.includes("https://www.vunesp.com.br/busca/concurso/inscricoesabertas"));
-  assert.ok(urls.includes("https://www.institutoaocp.org.br/concursos/status/inscricoes-abertas"));
-  assert.ok(urls.includes("https://www.institutoaocp.org.br/concursos/status/em-andamento"));
-  assert.ok(urls.includes("https://concursos.ibfc.org.br/index/abertos/"));
-  assert.ok(urls.includes("https://www.igeduc.org.br/index/abertos/"));
-  assert.ok(urls.includes("https://quadrix.org.br/index/todos/"));
-  assert.ok(urls.includes("https://fundacaolasalle.org.br/concursos/?filtro=em-andamento"));
+  assert.equal(
+    hasExactUrl(urls, "https://conhecimento.fgv.br/concursos"),
+    true,
+  );
+  assert.equal(
+    hasExactUrl(urls, "https://www.concursosfcc.com.br/concursoAndamento.html"),
+    true,
+  );
+  assert.equal(
+    hasExactUrl(
+      urls,
+      "https://www.vunesp.com.br/busca/concurso/inscricoesabertas",
+    ),
+    true,
+  );
+  assert.equal(
+    hasExactUrl(
+      urls,
+      "https://www.institutoaocp.org.br/concursos/status/inscricoes-abertas",
+    ),
+    true,
+  );
+  assert.ok(
+    hasExactUrl(
+      urls,
+      "https://www.institutoaocp.org.br/concursos/status/em-andamento",
+    ),
+  );
+  assert.ok(hasExactUrl(urls, "https://concursos.ibfc.org.br/index/abertos/"));
+  assert.ok(hasExactUrl(urls, "https://www.igeduc.org.br/index/abertos/"));
+  assert.ok(hasExactUrl(urls, "https://quadrix.org.br/index/todos/"));
+  assert.ok(
+    hasExactUrl(
+      urls,
+      "https://fundacaolasalle.org.br/concursos/?filtro=em-andamento",
+    ),
+  );
   assert.equal(isTrustedOfficialHost("www.igeduc.org.br"), true);
   assert.equal(isTrustedOfficialHost("concursos.ibfc.org.br"), true);
   assert.equal(isTrustedOfficialHost("quadrix.org.br"), true);
   assert.equal(isTrustedOfficialHost("fundacaolasalle.org.br"), true);
-  assert.ok(urls.includes("https://www.cebraspe.org.br/concursos/inscricoes-abertas"));
+  assert.equal(
+    hasExactUrl(
+      urls,
+      "https://www.cebraspe.org.br/concursos/inscricoes-abertas",
+    ),
+    true,
+  );
 });
 
 test("normaliza HTML removendo scripts, estilos e espaços variáveis", () => {
-  const first = "<html><style>.a{color:red}</style><body>  Edital  2026 <script>var now=1</script></body></html>";
+  const first =
+    "<html><style>.a{color:red}</style><body>  Edital  2026 <script>var now=1</script></body></html>";
   const second = "<html><body>edital 2026</body></html>";
   assert.equal(normalizeHtml(first), normalizeHtml(second));
   assert.equal(fingerprintContent(first), fingerprintContent(second));
 });
 
 test("identifica alteração, falha real e primeira leitura", () => {
-  assert.equal(compareSource("https://example.gov.br", { sha256: "old" }, { ok: true, sha256: "new" }).type, "changed");
-  assert.equal(compareSource("https://example.gov.br", { sha256: "old" }, { ok: false, status: 503, error: "HTTP 503" }).type, "unavailable");
-  assert.equal(compareSource("https://example.gov.br", null, { ok: true, sha256: "new" }).type, "new_baseline");
+  assert.equal(
+    compareSource(
+      "https://example.gov.br",
+      { sha256: "old" },
+      { ok: true, sha256: "new" },
+    ).type,
+    "changed",
+  );
+  assert.equal(
+    compareSource(
+      "https://example.gov.br",
+      { sha256: "old" },
+      { ok: false, status: 503, error: "HTTP 503" },
+    ).type,
+    "unavailable",
+  );
+  assert.equal(
+    compareSource("https://example.gov.br", null, { ok: true, sha256: "new" })
+      .type,
+    "new_baseline",
+  );
 });
 
 test("classifica fontes oficiais sem confundir NO_CHANGE com falha de coleta", () => {
@@ -291,18 +486,21 @@ test("classifica fontes oficiais sem confundir NO_CHANGE com falha de coleta", (
   const urlB = "https://b.gov.br/concursos";
 
   assert.equal(summarizeSourceChecks().outcome, "FAILED");
-  assert.equal(summarizeSourceChecks({
-    checked: [{ url: urlA, current: { ok: false, status: 503 } }],
-    unavailable: [{ url: urlA, status: 503 }]
-  }).outcome, "FAILED");
+  assert.equal(
+    summarizeSourceChecks({
+      checked: [{ url: urlA, current: { ok: false, status: 503 } }],
+      unavailable: [{ url: urlA, status: 503 }],
+    }).outcome,
+    "FAILED",
+  );
 
   const partial = summarizeSourceChecks({
     checked: [
       { url: urlA, current: { ok: true, sha256: "same" } },
-      { url: urlB, current: { ok: false, status: 403 } }
+      { url: urlB, current: { ok: false, status: 403 } },
     ],
     previousSources: { [urlA]: { sha256: "same" } },
-    restricted: [{ url: urlB, status: 403 }]
+    restricted: [{ url: urlB, status: 403 }],
   });
   assert.equal(partial.outcome, "PARTIAL");
   assert.equal(partial.successful, 1);
@@ -312,16 +510,16 @@ test("classifica fontes oficiais sem confundir NO_CHANGE com falha de coleta", (
   const incomplete = summarizeSourceChecks({
     checked: [
       { url: urlA, current: { ok: true, sha256: "same" } },
-      { url: urlB, current: { ok: false, status: 503 } }
+      { url: urlB, current: { ok: false, status: 503 } },
     ],
-    previousSources: { [urlA]: { sha256: "same" } }
+    previousSources: { [urlA]: { sha256: "same" } },
   });
   assert.equal(incomplete.outcome, "PARTIAL");
   assert.equal(incomplete.failed, 1);
 
   const noChange = summarizeSourceChecks({
     checked: [{ url: urlA, current: { ok: true, sha256: "same" } }],
-    previousSources: { [urlA]: { sha256: "same" } }
+    previousSources: { [urlA]: { sha256: "same" } },
   });
   assert.equal(noChange.outcome, "NO_CHANGE");
   assert.equal(noChange.unchanged, 1);
@@ -329,13 +527,13 @@ test("classifica fontes oficiais sem confundir NO_CHANGE com falha de coleta", (
   const changed = summarizeSourceChecks({
     checked: [{ url: urlA, current: { ok: true, sha256: "new" } }],
     previousSources: { [urlA]: { sha256: "old" } },
-    changed: [{ url: urlA }]
+    changed: [{ url: urlA }],
   });
   assert.equal(changed.outcome, "SUCCESS");
   assert.equal(changed.changed, 1);
 
   const baseline = summarizeSourceChecks({
-    checked: [{ url: urlA, current: { ok: true, sha256: "initial" } }]
+    checked: [{ url: urlA, current: { ok: true, sha256: "initial" } }],
   });
   assert.equal(baseline.outcome, "SUCCESS");
   assert.equal(baseline.baseline, 1);
@@ -343,47 +541,77 @@ test("classifica fontes oficiais sem confundir NO_CHANGE com falha de coleta", (
 
 test("distingue bloqueio do robô de indisponibilidade real e detecta recuperação", () => {
   for (const status of [401, 403, 429]) {
-    const result = compareSource("https://example.gov.br", { sha256: "old" }, { ok: false, status, error: "HTTP " + status });
+    const result = compareSource(
+      "https://example.gov.br",
+      { sha256: "old" },
+      { ok: false, status, error: "HTTP " + status },
+    );
     assert.equal(result.type, "restricted");
     assert.equal(result.status, status);
-    assert.match(result.message, /não confirma que a página oficial esteja fora do ar/);
+    assert.match(
+      result.message,
+      /não confirma que a página oficial esteja fora do ar/,
+    );
   }
 
-  const serverFailure = compareSource("https://example.gov.br", { sha256: "old" }, { ok: false, status: 503, error: "HTTP 503" });
+  const serverFailure = compareSource(
+    "https://example.gov.br",
+    { sha256: "old" },
+    { ok: false, status: 503, error: "HTTP 503" },
+  );
   assert.equal(serverFailure.type, "unavailable");
-  assert.equal(wasSourceAccessRestricted({ lastFailureType: "restricted" }), true);
-  assert.equal(wasSourceAccessRestricted({ lastError: "HTTP 403 Forbidden" }), true);
-  assert.equal(wasSourceAccessRestricted({ lastError: "HTTP 503 Service Unavailable" }), false);
+  assert.equal(
+    wasSourceAccessRestricted({ lastFailureType: "restricted" }),
+    true,
+  );
+  assert.equal(
+    wasSourceAccessRestricted({ lastError: "HTTP 403 Forbidden" }),
+    true,
+  );
+  assert.equal(
+    wasSourceAccessRestricted({ lastError: "HTTP 503 Service Unavailable" }),
+    false,
+  );
   assert.equal(wasSourceAccessRestricted({}), false);
 });
 
 test("mantém texto relevante em português", () => {
-  assert.equal(normalizeHtml("<p>Inscrições abertas até 25/11.</p>"), "inscrições abertas até 25/11.");
+  assert.equal(
+    normalizeHtml("<p>Inscrições abertas até 25/11.</p>"),
+    "inscrições abertas até 25/11.",
+  );
 });
 
 test("extrai links HTTPS relevantes de edital e ignora links comuns ou inseguros", () => {
-  const links = extractOpportunityLinks(`
+  const links = extractOpportunityLinks(
+    `
     <a href="/editais/edital-2026.pdf">Edital 2026 - Analista</a>
     <a href="http://inseguro.example/edital">Edital inseguro</a>
     <a href="/sobre">Sobre o órgão</a>
     <a href="https://orgao.gov.br/concursos">Página concursos</a>
-  `, "https://orgao.gov.br/concursos-publicos");
+  `,
+    "https://orgao.gov.br/concursos-publicos",
+  );
   assert.equal(links.length, 1);
-  assert.equal(links[0].candidate_url, "https://orgao.gov.br/editais/edital-2026.pdf");
+  assert.equal(
+    links[0].candidate_url,
+    "https://orgao.gov.br/editais/edital-2026.pdf",
+  );
   assert.match(links[0].title, /Edital 2026/);
 });
 
-
-
 test("ignora páginas de categoria de concursos e mantém links diretos de editais", () => {
-  const links = extractOpportunityLinks(`
+  const links = extractOpportunityLinks(
+    `
     <a href="/concursos/status/novos">Novos Concursos</a>
     <a href="/concursos/status/inscricoes-abertas">Inscrições Abertas</a>
     <a href="/concursos/status/em-andamento">Concursos em Andamento</a>
     <a href="/concursos/edital-01-2026.pdf">Edital 01/2026 - Analista</a>
-  `, "https://www.institutoaocp.org.br/");
-  assert.equal(links.length,1);
-  assert.match(links[0].candidate_url,/edital-01-2026\.pdf/);
+  `,
+    "https://www.institutoaocp.org.br/",
+  );
+  assert.equal(links.length, 1);
+  assert.match(links[0].candidate_url, /edital-01-2026\.pdf/);
 });
 
 test("detecta links oficiais de retificação, errata e aditivo", () => {
@@ -394,9 +622,11 @@ test("detecta links oficiais de retificação, errata e aditivo", () => {
   const links = extractOpportunityLinks(html, "https://orgao.gov.br/concursos");
 
   assert.equal(links.length, 3);
-  assert.ok(links.some(item => /retificacao-1\.pdf/.test(item.candidate_url)));
-  assert.ok(links.some(item => /errata\.pdf/.test(item.candidate_url)));
-  assert.ok(links.some(item => /aditivo\.pdf/.test(item.candidate_url)));
+  assert.ok(
+    links.some((item) => /retificacao-1\.pdf/.test(item.candidate_url)),
+  );
+  assert.ok(links.some((item) => /errata\.pdf/.test(item.candidate_url)));
+  assert.ok(links.some((item) => /aditivo\.pdf/.test(item.candidate_url)));
 });
 
 test("semeia a fila com links oficiais atuais na primeira execução do detector filtrado", () => {
@@ -404,10 +634,12 @@ test("semeia a fila com links oficiais atuais na primeira execução do detector
   const currentLink = {
     candidate_url: "https://orgao.gov.br/edital-atual.pdf",
     title: "Edital atual",
-    context: "Página oficial"
+    context: "Página oficial",
   };
   const discoveries = buildDiscoveriesForSource(url, null, {
-    ok: true, sha256: "first", opportunityLinks: [currentLink]
+    ok: true,
+    sha256: "first",
+    opportunityLinks: [currentLink],
   });
   assert.equal(discoveries.length, 1);
   assert.equal(discoveries[0].discovery_type, "new_link");
@@ -420,7 +652,7 @@ test("adiciona a página monitorada à fila inicial quando não há links espec�
   const discoveries = buildDiscoveriesForSource(url, null, {
     ok: true,
     sha256: "baseline-page",
-    opportunityLinks: []
+    opportunityLinks: [],
   });
   assert.equal(discoveries.length, 1);
   assert.equal(discoveries[0].discovery_type, "source_baseline");
@@ -434,20 +666,31 @@ test("detecta página alterada e links novos após a linha de base", () => {
   const newLink = {
     candidate_url: "https://orgao.gov.br/edital-novo.pdf",
     title: "Edital novo",
-    context: "Página oficial"
+    context: "Página oficial",
   };
-  const discoveries = buildDiscoveriesForSource(url, {
-    sha256: "old",
-    opportunityLinks: [oldLink],
-    opportunityLinkFilterVersion: 6
-  }, {
-    ok: true, sha256: "new", opportunityLinks: [oldLink, newLink]
-  });
+  const discoveries = buildDiscoveriesForSource(
+    url,
+    {
+      sha256: "old",
+      opportunityLinks: [oldLink],
+      opportunityLinkFilterVersion: 6,
+    },
+    {
+      ok: true,
+      sha256: "new",
+      opportunityLinks: [oldLink, newLink],
+    },
+  );
   assert.equal(discoveries.length, 2);
-  assert.ok(discoveries.some(item => item.discovery_type === "page_change"));
-  assert.ok(discoveries.some(item => item.discovery_type === "new_link" && item.candidate_url === newLink.candidate_url));
+  assert.ok(discoveries.some((item) => item.discovery_type === "page_change"));
+  assert.ok(
+    discoveries.some(
+      (item) =>
+        item.discovery_type === "new_link" &&
+        item.candidate_url === newLink.candidate_url,
+    ),
+  );
 });
-
 
 test("monta consultas RSS brasileiras com recência e idioma português", () => {
   const url = new URL(buildGoogleNewsRssUrl('"concurso público" site:gov.br'));
@@ -476,13 +719,13 @@ test("extrai pistas de concursos do RSS e descarta links inseguros, notícias an
     "<title>Campeonato de futebol local</title>",
     "<link>https://news.google.com/rss/articles/sports</link>",
     "<pubDate>Fri, 20 Nov 2026 10:00:00 GMT</pubDate>",
-    "</item></channel></rss>"
+    "</item></channel></rss>",
   ].join("");
   const leads = parseGoogleNewsRss(xml, {
     now: new Date("2026-11-21T19:00:00-03:00"),
     queryLabel: "Concursos federais",
     feedUrl: "https://news.google.com/rss/search?q=concursos",
-    maxResults: 8
+    maxResults: 8,
   });
   assert.equal(leads.length, 1);
   assert.equal(leads[0].discovery_type, "web_search_lead");
@@ -501,17 +744,17 @@ test("repete falha temporária do feed de notícias e respeita Retry-After", asy
     attempts: 3,
     retryDelayMs: 10,
     nowMs: Date.parse("2026-11-22T12:00:00Z"),
-    sleepImpl: async milliseconds => waits.push(milliseconds),
-    fetchImpl: async url => {
+    sleepImpl: async (milliseconds) => waits.push(milliseconds),
+    fetchImpl: async (url) => {
       calls += 1;
       if (calls === 1) {
         return new Response("temporariamente indisponível", {
           status: 503,
-          headers: { "Retry-After": "2" }
+          headers: { "Retry-After": "2" },
         });
       }
       return new Response("<rss><channel></channel></rss>", { status: 200 });
-    }
+    },
   });
 
   assert.equal(response.status, 200);
@@ -526,16 +769,17 @@ test("repete erro de rede e HTTP 429, mas não repete erros definitivos", async 
   const response = await fetchNewsFeedWithRetry(feedUrl, {
     attempts: 3,
     retryDelayMs: 25,
-    sleepImpl: async milliseconds => waits.push(milliseconds),
+    sleepImpl: async (milliseconds) => waits.push(milliseconds),
     fetchImpl: async () => {
       calls += 1;
       if (calls === 1) throw new Error("ECONNRESET");
-      if (calls === 2) return new Response("rate limited", {
-        status: 429,
-        headers: { "Retry-After": "3" }
-      });
+      if (calls === 2)
+        return new Response("rate limited", {
+          status: 429,
+          headers: { "Retry-After": "3" },
+        });
       return new Response("<rss/>", { status: 200 });
-    }
+    },
   });
 
   assert.equal(response.status, 200);
@@ -550,7 +794,7 @@ test("repete erro de rede e HTTP 429, mas não repete erros definitivos", async 
     fetchImpl: async () => {
       calls += 1;
       return new Response("not found", { status: 404 });
-    }
+    },
   });
   assert.equal(notFound.status, 404);
   assert.equal(calls, 1);
@@ -558,9 +802,16 @@ test("repete erro de rede e HTTP 429, mas não repete erros definitivos", async 
 
 test("bloqueia feeds fora do endpoint HTTPS autorizado", async () => {
   let calls = 0;
-  await assert.rejects(() => fetchNewsFeedWithRetry("https://example.org/rss", {
-    fetchImpl: async () => { calls += 1; return new Response("<rss/>"); }
-  }), /somente feeds HTTPS previamente autorizados/);
+  await assert.rejects(
+    () =>
+      fetchNewsFeedWithRetry("https://example.org/rss", {
+        fetchImpl: async () => {
+          calls += 1;
+          return new Response("<rss/>");
+        },
+      }),
+    /somente feeds HTTPS previamente autorizados/,
+  );
   assert.equal(calls, 0);
 });
 
@@ -569,12 +820,14 @@ test("consulta a busca pública com HTTPS, bloqueio de redirecionamentos e trata
   const result = await searchInternetForContestLeads({
     queries: [
       { label: "Busca nacional", query: "concurso edital site:gov.br" },
-      { label: "Busca estadual", query: "concurso Alagoas edital" }
+      { label: "Busca estadual", query: "concurso Alagoas edital" },
     ],
     secondaryFeeds: [],
     now: new Date("2026-11-21T19:00:00-03:00"),
     attempts: 1,
-    fallbackFetch: async () => { throw new Error("Fallback simulado indisponível"); },
+    fallbackFetch: async () => {
+      throw new Error("Fallback simulado indisponível");
+    },
     fetchImpl: async (url, options) => {
       requested.push({ url, options });
       if (url.includes("Alagoas")) throw new Error("Falha simulada");
@@ -582,19 +835,24 @@ test("consulta a busca pública com HTTPS, bloqueio de redirecionamentos e trata
         ok: true,
         status: 200,
         headers: new Headers({ "content-type": "application/rss+xml" }),
-        text: async () => [
-          "<rss><channel><item><title>Edital de concurso público municipal</title>",
-          "<link>https://news.google.com/rss/articles/municipal-001</link>",
-          "<pubDate>Fri, 20 Nov 2026 10:00:00 GMT</pubDate>",
-          "<description>Prefeitura anuncia vagas.</description>",
-          "</item></channel></rss>"
-        ].join("")
+        text: async () =>
+          [
+            "<rss><channel><item><title>Edital de concurso público municipal</title>",
+            "<link>https://news.google.com/rss/articles/municipal-001</link>",
+            "<pubDate>Fri, 20 Nov 2026 10:00:00 GMT</pubDate>",
+            "<description>Prefeitura anuncia vagas.</description>",
+            "</item></channel></rss>",
+          ].join(""),
       };
-    }
+    },
   });
   assert.equal(requested.length, 2);
-  assert.ok(requested.every(item => item.url.startsWith("https://news.google.com/rss/search?")));
-  assert.ok(requested.every(item => item.options.redirect === "manual"));
+  assert.ok(
+    requested.every((item) =>
+      item.url.startsWith("https://news.google.com/rss/search?"),
+    ),
+  );
+  assert.ok(requested.every((item) => item.options.redirect === "manual"));
   assert.equal(result.feedsChecked, 2);
   assert.equal(result.leadCount, 1);
   assert.equal(result.errors.length, 1);
@@ -606,24 +864,36 @@ test("não reenfileira notícias já vistas em execuções anteriores do monitor
   const items = [
     { discovery_key: "web-search:old-1", title: "Notícia repetida" },
     { discovery_key: "web-search:new-1", title: "Nova notícia" },
-    { discovery_key: "web-search:new-1", title: "Duplicada na mesma consulta" }
+    { discovery_key: "web-search:new-1", title: "Duplicada na mesma consulta" },
   ];
   const result = filterUnseenWebSearchDiscoveries(items, previousKeys);
   assert.equal(result.discoveries.length, 1);
   assert.equal(result.discoveries[0].title, "Nova notícia");
-  assert.deepEqual(result.keys, ["web-search:old-1", "web-search:old-2", "web-search:new-1"]);
+  assert.deepEqual(result.keys, [
+    "web-search:old-1",
+    "web-search:old-2",
+    "web-search:new-1",
+  ]);
   const nextRun = filterUnseenWebSearchDiscoveries(items, result.keys);
   assert.equal(nextRun.discoveries.length, 0);
 });
 
-
 test("mantém feeds editoriais auxiliares explícitos, HTTPS e independentes do Google Notícias", () => {
   assert.equal(SECONDARY_NEWS_FEEDS.length, 3);
-  assert.ok(SECONDARY_NEWS_FEEDS.every(feed => feed.feedUrl.startsWith("https://")));
-  assert.ok(SECONDARY_NEWS_FEEDS.some(feed => feed.id === "concursos-no-brasil"
-    && feed.feedUrl === "https://www.concursosnobrasil.com.br/feed/"));
-  assert.ok(SECONDARY_NEWS_FEEDS.some(feed => feed.id === "estrategia-concursos"));
-  assert.ok(SECONDARY_NEWS_FEEDS.some(feed => feed.id === "g1-concursos"));
+  assert.ok(
+    SECONDARY_NEWS_FEEDS.every((feed) => feed.feedUrl.startsWith("https://")),
+  );
+  assert.ok(
+    SECONDARY_NEWS_FEEDS.some(
+      (feed) =>
+        feed.id === "concursos-no-brasil" &&
+        feed.feedUrl === "https://www.concursosnobrasil.com.br/feed/",
+    ),
+  );
+  assert.ok(
+    SECONDARY_NEWS_FEEDS.some((feed) => feed.id === "estrategia-concursos"),
+  );
+  assert.ok(SECONDARY_NEWS_FEEDS.some((feed) => feed.id === "g1-concursos"));
 });
 
 test("extrai pistas recentes de RSS editorial sem tratar o artigo como prova oficial", () => {
@@ -634,12 +904,12 @@ test("extrai pistas recentes de RSS editorial sem tratar o artigo como prova ofi
     "<link>https://www.concursosnobrasil.com.br/noticias/concurso-igaci-2026/</link>",
     "<pubDate>Sun, 22 Nov 2026 12:00:00 GMT</pubDate>",
     "<description>O edital de seleção pública será disponibilizado pela prefeitura.</description>",
-    "</item></channel></rss>"
+    "</item></channel></rss>",
   ].join("");
   const leads = parseSecondaryNewsRss(xml, {
     now: new Date("2026-11-22T12:30:00Z"),
     feedUrl,
-    feedLabel: "Concursos no Brasil"
+    feedLabel: "Concursos no Brasil",
   });
   assert.equal(leads.length, 1);
   assert.equal(leads[0].discovery_type, "web_search_lead");
@@ -660,14 +930,17 @@ test("busca feed editorial independente e transforma itens em pistas externas", 
     attempts: 1,
     fetchImpl: async (url, options) => {
       requested.push({ url, options });
-      return new Response([
-        "<rss><channel><item>",
-        "<title>Concurso público: prefeitura anuncia edital com vagas</title>",
-        "<link>https://www.concursosnobrasil.com.br/noticias/concurso-municipal/</link>",
-        "<pubDate>Sun, 22 Nov 2026 12:00:00 GMT</pubDate>",
-        "</item></channel></rss>"
-      ].join(""), { status: 200, headers: { "content-type": "application/rss+xml" } });
-    }
+      return new Response(
+        [
+          "<rss><channel><item>",
+          "<title>Concurso público: prefeitura anuncia edital com vagas</title>",
+          "<link>https://www.concursosnobrasil.com.br/noticias/concurso-municipal/</link>",
+          "<pubDate>Sun, 22 Nov 2026 12:00:00 GMT</pubDate>",
+          "</item></channel></rss>",
+        ].join(""),
+        { status: 200, headers: { "content-type": "application/rss+xml" } },
+      );
+    },
   });
   assert.equal(requested.length, 1);
   assert.equal(requested[0].url, feed.feedUrl);
@@ -677,32 +950,49 @@ test("busca feed editorial independente e transforma itens em pistas externas", 
   assert.equal(result.leadCount, 1);
 });
 
-
 test("filtra materiais de estudo e gabaritos antes de criar pistas editoriais", () => {
-  assert.equal(isActionableSecondaryNewsLead(
-    "Gabarito Extraoficial TCDF – Analista Administrativo",
-    "As provas foram aplicadas hoje; confira o gabarito comentado segundo o edital."
-  ), false);
-  assert.equal(isActionableSecondaryNewsLead(
-    "Concurso CGU – Evidência e Conclusão",
-    "Resumo de conteúdo de auditoria previsto no edital de todos os cargos."
-  ), false);
-  assert.equal(isActionableSecondaryNewsLead(
-    "Leis de De Morgan: Resumo para concursos",
-    "Material de estudo de lógica proposicional."
-  ), false);
-  assert.equal(isActionableSecondaryNewsLead(
-    "Concurso BACEN terá a FGV como banca: 170 vagas!",
-    "Novo concurso autorizado com vagas para cargos efetivos."
-  ), true);
-  assert.equal(isActionableSecondaryNewsLead(
-    "Concurso Custódia PE: edital publicado com 1,2 mil vagas!",
-    "A prefeitura publicou o edital do processo seletivo."
-  ), true);
-  assert.equal(isActionableSecondaryNewsLead(
-    "Prefeitura de Igaci abre processo seletivo com 20 vagas",
-    "Seleção pública para cargos temporários."
-  ), true);
+  assert.equal(
+    isActionableSecondaryNewsLead(
+      "Gabarito Extraoficial TCDF – Analista Administrativo",
+      "As provas foram aplicadas hoje; confira o gabarito comentado segundo o edital.",
+    ),
+    false,
+  );
+  assert.equal(
+    isActionableSecondaryNewsLead(
+      "Concurso CGU – Evidência e Conclusão",
+      "Resumo de conteúdo de auditoria previsto no edital de todos os cargos.",
+    ),
+    false,
+  );
+  assert.equal(
+    isActionableSecondaryNewsLead(
+      "Leis de De Morgan: Resumo para concursos",
+      "Material de estudo de lógica proposicional.",
+    ),
+    false,
+  );
+  assert.equal(
+    isActionableSecondaryNewsLead(
+      "Concurso BACEN terá a FGV como banca: 170 vagas!",
+      "Novo concurso autorizado com vagas para cargos efetivos.",
+    ),
+    true,
+  );
+  assert.equal(
+    isActionableSecondaryNewsLead(
+      "Concurso Custódia PE: edital publicado com 1,2 mil vagas!",
+      "A prefeitura publicou o edital do processo seletivo.",
+    ),
+    true,
+  );
+  assert.equal(
+    isActionableSecondaryNewsLead(
+      "Prefeitura de Igaci abre processo seletivo com 20 vagas",
+      "Seleção pública para cargos temporários.",
+    ),
+    true,
+  );
 });
 
 test("usa transporte alternativo restrito quando o feed falha no fetch ou responde 403", async () => {
@@ -718,14 +1008,14 @@ test("usa transporte alternativo restrito quando o feed falha no fetch ou respon
         if (mode === "network") throw new Error("fetch failed");
         return new Response("bloqueado", { status: 403 });
       },
-      fallbackFetch: async url => {
+      fallbackFetch: async (url) => {
         fallbackCalls += 1;
         assert.equal(url, feedUrl);
         return new Response("<rss><channel></channel></rss>", {
           status: 200,
-          headers: { "content-type": "application/rss+xml" }
+          headers: { "content-type": "application/rss+xml" },
         });
-      }
+      },
     });
     assert.equal(primaryCalls, 1);
     assert.equal(fallbackCalls, 1);
@@ -736,25 +1026,24 @@ test("usa transporte alternativo restrito quando o feed falha no fetch ou respon
 test("transporte curl rejeita feed não autorizado antes de qualquer requisição", async () => {
   await assert.rejects(
     () => fetchNewsFeedWithCurl("https://example.org/rss"),
-    /transporte alternativo/
+    /transporte alternativo/,
   );
 });
 
-
 test("aceita manchetes de concursos do G1 como pistas e mantém o destino oficial obrigatório", () => {
-  const feed = SECONDARY_NEWS_FEEDS.find(item => item.id === "g1-concursos");
+  const feed = SECONDARY_NEWS_FEEDS.find((item) => item.id === "g1-concursos");
   const xml = [
     "<rss><channel><item>",
     "<title>Idaf lança edital de concurso público com salários de R$ 8 mil</title>",
     "<link>https://g1.globo.com/espirito-santo/noticia/2026/11/22/idaf-lanca-edital.ghtml</link>",
     "<pubDate>Sun, 22 Nov 2026 18:00:00 GMT</pubDate>",
     "<description>O edital do concurso oferece vagas para cargos de nível superior.</description>",
-    "</item></channel></rss>"
+    "</item></channel></rss>",
   ].join("");
   const leads = parseSecondaryNewsRss(xml, {
     now: new Date("2026-11-22T18:30:00Z"),
     feedUrl: feed.feedUrl,
-    feedLabel: feed.label
+    feedLabel: feed.label,
   });
   assert.equal(leads.length, 1);
   assert.match(leads[0].candidate_url, /^https:\/\/g1\.globo\.com\//);
@@ -764,19 +1053,22 @@ test("aceita manchetes de concursos do G1 como pistas e mantém o destino oficia
 test("pausa novas consultas ao Google Notícias depois de um HTTP 503 e continua com os feeds independentes", async () => {
   const queries = Array.from({ length: 5 }, (_, index) => ({
     label: "Consulta " + index,
-    query: "concurso edital " + index
+    query: "concurso edital " + index,
   }));
   let googleRequests = 0;
   let secondaryRequests = 0;
   const result = await searchInternetForContestLeads({
     queries,
-    secondaryFeeds: [SECONDARY_NEWS_FEEDS.find(item => item.id === "g1-concursos")],
+    secondaryFeeds: [
+      SECONDARY_NEWS_FEEDS.find((item) => item.id === "g1-concursos"),
+    ],
     concurrency: 2,
     googleConcurrency: 1,
     attempts: 1,
     retryDelayMs: 0,
-    fallbackFetch: async () => new Response("temporariamente indisponível", { status: 503 }),
-    fetchImpl: async url => {
+    fallbackFetch: async () =>
+      new Response("temporariamente indisponível", { status: 503 }),
+    fetchImpl: async (url) => {
       if (url.includes("news.google.com")) {
         googleRequests += 1;
         return new Response("temporariamente indisponível", { status: 503 });
@@ -784,9 +1076,9 @@ test("pausa novas consultas ao Google Notícias depois de um HTTP 503 e continua
       secondaryRequests += 1;
       return new Response("<rss><channel></channel></rss>", {
         status: 200,
-        headers: { "content-type": "application/rss+xml" }
+        headers: { "content-type": "application/rss+xml" },
       });
-    }
+    },
   });
 
   assert.equal(googleRequests, 1);
@@ -796,7 +1088,6 @@ test("pausa novas consultas ao Google Notícias depois de um HTTP 503 e continua
   assert.equal(result.secondaryFeedsChecked, 1);
   assert.equal(result.errors.length, 5);
 });
-
 
 test("segue redirecionamento HTTPS entre domínio raiz e www do mesmo veículo editorial", async () => {
   const start = "https://www.concursosnobrasil.com.br/feed/";
@@ -809,127 +1100,177 @@ test("segue redirecionamento HTTPS entre domínio raiz e www do mesmo veículo e
       if (url === start) {
         return new Response(null, {
           status: 301,
-          headers: { location: destination }
+          headers: { location: destination },
         });
       }
       if (url === destination) {
         return new Response("<rss><channel></channel></rss>", {
           status: 200,
-          headers: { "content-type": "application/rss+xml" }
+          headers: { "content-type": "application/rss+xml" },
         });
       }
       throw new Error("URL inesperada: " + url);
-    }
+    },
   });
   assert.deepEqual(calls, [
     { url: start, redirect: "manual" },
-    { url: destination, redirect: "manual" }
+    { url: destination, redirect: "manual" },
   ]);
   assert.equal(response.status, 200);
 });
 
 test("permite redirecionamentos apenas entre hosts da mesma família editorial", () => {
-  assert.equal(isSameTrustedSecondaryFeedPublisher(
-    "concursosnobrasil.com.br",
-    "www.concursosnobrasil.com.br"
-  ), true);
-  assert.equal(isSameTrustedSecondaryFeedPublisher(
-    "concursos.estrategia.com",
-    "www.estrategiaconcursos.com.br"
-  ), true);
-  assert.equal(isSameTrustedSecondaryFeedPublisher(
-    "g1.globo.com",
-    "concursosnobrasil.com.br"
-  ), false);
-  assert.equal(isSameTrustedSecondaryFeedPublisher(
-    "g1.globo.com",
-    "attacker.example"
-  ), false);
+  assert.equal(
+    isSameTrustedSecondaryFeedPublisher(
+      "concursosnobrasil.com.br",
+      "www.concursosnobrasil.com.br",
+    ),
+    true,
+  );
+  assert.equal(
+    isSameTrustedSecondaryFeedPublisher(
+      "concursos.estrategia.com",
+      "www.estrategiaconcursos.com.br",
+    ),
+    true,
+  );
+  assert.equal(
+    isSameTrustedSecondaryFeedPublisher(
+      "g1.globo.com",
+      "concursosnobrasil.com.br",
+    ),
+    false,
+  );
+  assert.equal(
+    isSameTrustedSecondaryFeedPublisher("g1.globo.com", "attacker.example"),
+    false,
+  );
 });
 
 test("bloqueia redirecionamento de feed para outro veículo autorizado ou destino HTTP", async () => {
   const start = "https://www.concursosnobrasil.com.br/feed/";
   for (const target of [
     "https://g1.globo.com/rss/feed.xml",
-    "http://www.concursosnobrasil.com.br/feed/"
+    "http://www.concursosnobrasil.com.br/feed/",
   ]) {
-    await assert.rejects(() => fetchNewsFeedWithRetry(start, {
-      attempts: 1,
-      fetchImpl: async () => new Response(null, {
-        status: 301,
-        headers: { location: target }
-      })
-    }), /Redirecionamento do feed bloqueado/);
+    await assert.rejects(
+      () =>
+        fetchNewsFeedWithRetry(start, {
+          attempts: 1,
+          fetchImpl: async () =>
+            new Response(null, {
+              status: 301,
+              headers: { location: target },
+            }),
+        }),
+      /Redirecionamento do feed bloqueado/,
+    );
   }
 });
 
 test("impede que o feed Google Notícias redirecione para fora do endpoint fixo", async () => {
   const feedUrl = buildGoogleNewsRssUrl("concurso público");
-  await assert.rejects(() => fetchNewsFeedWithRetry(feedUrl, {
-    attempts: 1,
-    fetchImpl: async () => new Response(null, {
-      status: 302,
-      headers: { location: "https://attacker.example/feed.xml" }
-    })
-  }), /Redirecionamento do Google Notícias recusado/);
+  await assert.rejects(
+    () =>
+      fetchNewsFeedWithRetry(feedUrl, {
+        attempts: 1,
+        fetchImpl: async () =>
+          new Response(null, {
+            status: 302,
+            headers: { location: "https://attacker.example/feed.xml" },
+          }),
+      }),
+    /Redirecionamento do Google Notícias recusado/,
+  );
 });
-
 
 test("mantém o mesmo fingerprint quando somente o link da execução muda", () => {
   const input = {
     report: {
-      unavailable: [{ url: "https://orgao.gov.br/concursos", message: "HTTP 503" }],
-      restricted: [{ url: "https://banca.gov.br/concursos", message: "HTTP 403" }]
+      unavailable: [
+        { url: "https://orgao.gov.br/concursos", message: "HTTP 503" },
+      ],
+      restricted: [
+        { url: "https://banca.gov.br/concursos", message: "HTTP 403" },
+      ],
     },
     env: {
       MONITOR_OUTCOME: "success",
       PUBLISH_OUTCOME: "success",
       TRIAGE_OUTCOME: "success",
       TRIAGE_PENDING: "2",
-      TRIAGE_PENDING_TOTAL: "5"
-    }
+      TRIAGE_PENDING_TOTAL: "5",
+    },
   };
-  const first = buildSourceMonitorIssueReport({ ...input, runUrl: "https://github.com/run/1" });
-  const repeated = buildSourceMonitorIssueReport({ ...input, runUrl: "https://github.com/run/2" });
+  const first = buildSourceMonitorIssueReport({
+    ...input,
+    runUrl: "https://github.com/run/1",
+  });
+  const repeated = buildSourceMonitorIssueReport({
+    ...input,
+    runUrl: "https://github.com/run/2",
+  });
 
   assert.equal(first.fingerprint, repeated.fingerprint);
   assert.notEqual(first.body, repeated.body);
-  assert.equal(sourceMonitorIssueNeedsUpdate(first.body, repeated.fingerprint), false);
+  assert.equal(
+    sourceMonitorIssueNeedsUpdate(first.body, repeated.fingerprint),
+    false,
+  );
 });
 
 test("gera novo fingerprint quando muda uma ocorrência ou o resumo da triagem", () => {
   const first = buildSourceMonitorIssueReport({
-    report: { unavailable: [{ url: "https://orgao.gov.br/a", message: "HTTP 503" }] },
-    env: { TRIAGE_PENDING_TOTAL: "2" }
+    report: {
+      unavailable: [{ url: "https://orgao.gov.br/a", message: "HTTP 503" }],
+    },
+    env: { TRIAGE_PENDING_TOTAL: "2" },
   });
   const changedFinding = buildSourceMonitorIssueReport({
-    report: { unavailable: [{ url: "https://orgao.gov.br/a", message: "HTTP 502" }] },
-    env: { TRIAGE_PENDING_TOTAL: "2" }
+    report: {
+      unavailable: [{ url: "https://orgao.gov.br/a", message: "HTTP 502" }],
+    },
+    env: { TRIAGE_PENDING_TOTAL: "2" },
   });
   const changedTriage = buildSourceMonitorIssueReport({
-    report: { unavailable: [{ url: "https://orgao.gov.br/a", message: "HTTP 503" }] },
-    env: { TRIAGE_PENDING_TOTAL: "3" }
+    report: {
+      unavailable: [{ url: "https://orgao.gov.br/a", message: "HTTP 503" }],
+    },
+    env: { TRIAGE_PENDING_TOTAL: "3" },
   });
 
   assert.notEqual(first.fingerprint, changedFinding.fingerprint);
   assert.notEqual(first.fingerprint, changedTriage.fingerprint);
-  assert.equal(sourceMonitorIssueNeedsUpdate(first.body, changedFinding.fingerprint), true);
-  assert.equal(sourceMonitorIssueNeedsUpdate(first.body, changedTriage.fingerprint), true);
+  assert.equal(
+    sourceMonitorIssueNeedsUpdate(first.body, changedFinding.fingerprint),
+    true,
+  );
+  assert.equal(
+    sourceMonitorIssueNeedsUpdate(first.body, changedTriage.fingerprint),
+    true,
+  );
 });
 
 test("preserva novos links, acesso restrito e recuperação no relatório deduplicado", () => {
   const result = buildSourceMonitorIssueReport({
     report: {
       restricted: [{ url: "https://orgao.gov.br", message: "HTTP 403" }],
-      recovered: [{ url: "https://banca.gov.br", message: "HTTP 200 após falha anterior" }],
-      discoveries: [{
-        discovery_type: "new_link",
-        candidate_url: "https://orgao.gov.br/edital-02-2026.pdf",
-        title: "Edital 02/2026",
-        context: "Novo documento na página oficial"
-      }]
+      recovered: [
+        {
+          url: "https://banca.gov.br",
+          message: "HTTP 200 após falha anterior",
+        },
+      ],
+      discoveries: [
+        {
+          discovery_type: "new_link",
+          candidate_url: "https://orgao.gov.br/edital-02-2026.pdf",
+          title: "Edital 02/2026",
+          context: "Novo documento na página oficial",
+        },
+      ],
     },
-    runUrl: "https://github.com/run/3"
+    runUrl: "https://github.com/run/3",
   });
 
   assert.match(result.body, /Acesso automatizado bloqueado\/limitado/);
@@ -938,12 +1279,85 @@ test("preserva novos links, acesso restrito e recuperação no relatório dedupl
   assert.match(result.body, /edital-02-2026\.pdf/);
 });
 
-test("inicializa fingerprint em issue legada e suprime repetição depois disso", () => {
-  const report = buildSourceMonitorIssueReport({ report: { changed: [{ url: "https://orgao.gov.br", message: "mudou" }] } });
-  assert.equal(sourceMonitorIssueNeedsUpdate("Corpo anterior sem fingerprint", report.fingerprint), true);
-  assert.equal(sourceMonitorIssueNeedsUpdate(report.body, report.fingerprint), false);
+test("limita pistas secundárias no alerta sem ocultar achados oficiais", () => {
+  const leads = Array.from({ length: 13 }, (_, index) => ({
+    discovery_type: "web_search_lead",
+    candidate_url: "https://news.example/pista-" + (index + 1),
+    title: "Pista secundária " + (index + 1),
+    context: "Resultado não confirmado; exige validação em fonte oficial.",
+  }));
+  const officialLinks = [
+    {
+      discovery_type: "new_link",
+      candidate_url: "https://orgao.gov.br/edital-01-2026.pdf",
+      title: "Edital oficial 01/2026",
+    },
+    {
+      discovery_type: "new_link",
+      candidate_url: "https://banca.gov.br/retificacao-01.pdf",
+      title: "Retificação oficial 01",
+    },
+  ];
+  const result = buildSourceMonitorIssueReport({
+    report: { discoveries: [...leads, ...officialLinks] },
+    runUrl: "https://github.com/run/51719411617",
+  });
+
+  assert.match(result.body, /Pista secundária 1/);
+  assert.match(result.body, /Pista secundária 10/);
+  assert.doesNotMatch(result.body, /Pista secundária 11/);
+  assert.doesNotMatch(result.body, /Pista secundária 13/);
+  assert.match(
+    result.body,
+    /Pistas adicionais não listadas neste alerta:\*\* 3/,
+  );
+  assert.match(
+    result.body,
+    /artefato de relatório da execução vinculada \(retenção de 30 dias\)/,
+  );
+  assert.match(result.body, /Edital oficial 01\/2026/);
+  assert.match(result.body, /Retificação oficial 01/);
 });
 
+test("mudanças apenas nas pistas secundárias omitidas não geram novo alerta", () => {
+  const leads = Array.from({ length: 13 }, (_, index) => ({
+    discovery_type: "web_search_lead",
+    candidate_url: "https://news.example/pista-" + (index + 1),
+    title: "Pista secundária " + (index + 1),
+  }));
+  const first = buildSourceMonitorIssueReport({
+    report: { discoveries: leads },
+  });
+  const changedOmittedLead = leads.map((lead, index) =>
+    index === 12 ? { ...lead, title: "Pista secundária revisada 13" } : lead,
+  );
+  const repeated = buildSourceMonitorIssueReport({
+    report: { discoveries: changedOmittedLead },
+  });
+
+  assert.equal(first.fingerprint, repeated.fingerprint);
+  assert.equal(
+    sourceMonitorIssueNeedsUpdate(first.body, repeated.fingerprint),
+    false,
+  );
+});
+
+test("inicializa fingerprint em issue legada e suprime repetição depois disso", () => {
+  const report = buildSourceMonitorIssueReport({
+    report: { changed: [{ url: "https://orgao.gov.br", message: "mudou" }] },
+  });
+  assert.equal(
+    sourceMonitorIssueNeedsUpdate(
+      "Corpo anterior sem fingerprint",
+      report.fingerprint,
+    ),
+    true,
+  );
+  assert.equal(
+    sourceMonitorIssueNeedsUpdate(report.body, report.fingerprint),
+    false,
+  );
+});
 
 test("valida assinatura PDF mesmo quando o servidor declara tipo genérico", () => {
   const bytes = new TextEncoder().encode("%PDF-1.7\nconteúdo");
@@ -954,38 +1368,65 @@ test("valida assinatura PDF mesmo quando o servidor declara tipo genérico", () 
 
 test("rejeita PDF falso, resposta vazia e tipo binário desconhecido", () => {
   assert.throws(
-    () => validateSourcePayload(new TextEncoder().encode("<html>erro</html>"), "application/pdf"),
-    /assinatura PDF válida/
+    () =>
+      validateSourcePayload(
+        new TextEncoder().encode("<html>erro</html>"),
+        "application/pdf",
+      ),
+    /assinatura PDF válida/,
   );
-  assert.throws(() => validateSourcePayload(new Uint8Array(), "text/html"), /Resposta vazia/);
   assert.throws(
-    () => validateSourcePayload(new Uint8Array([0, 1, 2, 3]), "application/octet-stream"),
-    /Tipo de conteúdo não reconhecido/
+    () => validateSourcePayload(new Uint8Array(), "text/html"),
+    /Resposta vazia/,
+  );
+  assert.throws(
+    () =>
+      validateSourcePayload(
+        new Uint8Array([0, 1, 2, 3]),
+        "application/octet-stream",
+      ),
+    /Tipo de conteúdo não reconhecido/,
   );
 });
 
 test("rejeita páginas de bloqueio e CAPTCHA retornadas com HTTP 200", () => {
-  const html = "<!doctype html><html><head><title>Just a moment...</title></head><body>Checking your browser before accessing this site. cf-chl- challenge</body></html>";
+  const html =
+    "<!doctype html><html><head><title>Just a moment...</title></head><body>Checking your browser before accessing this site. cf-chl- challenge</body></html>";
   assert.throws(
-    () => validateSourcePayload(new TextEncoder().encode(html), "text/html; charset=utf-8"),
-    /bloqueio, CAPTCHA ou desafio anti-bot/
+    () =>
+      validateSourcePayload(
+        new TextEncoder().encode(html),
+        "text/html; charset=utf-8",
+      ),
+    /bloqueio, CAPTCHA ou desafio anti-bot/,
   );
 });
 
 test("aceita HTML oficial com conteúdo de concurso e não confunde menção a CAPTCHA com bloqueio", () => {
-  const html = "<!doctype html><html><head><title>Edital de concurso público</title></head><body><h1>Concurso público</h1><p>Edital 02/2026 com vagas e inscrições abertas. A inscrição exige confirmação.</p><p>O formulário contém captcha.</p></body></html>";
-  const result = validateSourcePayload(new TextEncoder().encode(html), "text/html");
+  const html =
+    "<!doctype html><html><head><title>Edital de concurso público</title></head><body><h1>Concurso público</h1><p>Edital 02/2026 com vagas e inscrições abertas. A inscrição exige confirmação.</p><p>O formulário contém captcha.</p></body></html>";
+  const result = validateSourcePayload(
+    new TextEncoder().encode(html),
+    "text/html",
+  );
   assert.equal(result.kind, "html");
   assert.match(result.content, /Edital 02\/2026/);
 });
 
 test("rejeita HTML curto ou vazio e preserva a última fingerprint ao comparar falha", () => {
   assert.throws(
-    () => validateSourcePayload(new TextEncoder().encode("<html><body></body></html>"), "text/html"),
-    /sem conteúdo textual suficiente/
+    () =>
+      validateSourcePayload(
+        new TextEncoder().encode("<html><body></body></html>"),
+        "text/html",
+      ),
+    /sem conteúdo textual suficiente/,
   );
   const previous = { sha256: "fingerprint-validada" };
   const failed = { ok: false, error: "Resposta vazia" };
-  assert.equal(compareSource("https://orgao.gov.br/edital", previous, failed).type, "unavailable");
+  assert.equal(
+    compareSource("https://orgao.gov.br/edital", previous, failed).type,
+    "unavailable",
+  );
   assert.equal(previous.sha256, "fingerprint-validada");
 });
