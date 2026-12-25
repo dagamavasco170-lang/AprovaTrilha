@@ -96,6 +96,86 @@ class MainActivityRouteRestorationTest {
         }
     }
 
+    @Test
+    fun nativeStudyRoutesKeepAuthenticatedWebViewAttachedBehindCompose() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val webViewField =
+                    MainActivity::class.java.getDeclaredField("webView").apply {
+                        isAccessible = true
+                    }
+                val questionIdField =
+                    MainActivity::class.java.getDeclaredField("nativeStudyQuestionId").apply {
+                        isAccessible = true
+                    }
+                val videoVisibleField =
+                    MainActivity::class.java.getDeclaredField("nativeStudyVideoLessonsVisible").apply {
+                        isAccessible = true
+                    }
+
+                val webView = webViewField.get(activity) as View
+
+                @Suppress("UNCHECKED_CAST")
+                val questionId = questionIdField.get(activity) as MutableState<Long?>
+
+                @Suppress("UNCHECKED_CAST")
+                val videoVisible = videoVisibleField.get(activity) as MutableState<Boolean>
+
+                questionId.value = 42L
+                videoVisible.value = false
+                assertEquals(View.VISIBLE, webView.visibility)
+            }
+
+            scenario.onActivity { activity ->
+                val contentRoot =
+                    MainActivity::class.java
+                        .getDeclaredField("contentRoot")
+                        .apply {
+                            isAccessible = true
+                        }.get(activity) as View
+                assertEquals(true, contentRoot.isAttachedToWindow)
+            }
+
+            scenario.onActivity { activity ->
+                @Suppress("UNCHECKED_CAST")
+                val questionId =
+                    MainActivity::class.java
+                        .getDeclaredField("nativeStudyQuestionId")
+                        .apply {
+                            isAccessible = true
+                        }.get(activity) as MutableState<Long?>
+
+                @Suppress("UNCHECKED_CAST")
+                val videoVisible =
+                    MainActivity::class.java
+                        .getDeclaredField("nativeStudyVideoLessonsVisible")
+                        .apply {
+                            isAccessible = true
+                        }.get(activity) as MutableState<Boolean>
+
+                questionId.value = null
+                videoVisible.value = true
+            }
+
+            scenario.onActivity { activity ->
+                val contentRoot =
+                    MainActivity::class.java
+                        .getDeclaredField("contentRoot")
+                        .apply {
+                            isAccessible = true
+                        }.get(activity) as View
+                val webView =
+                    MainActivity::class.java
+                        .getDeclaredField("webView")
+                        .apply {
+                            isAccessible = true
+                        }.get(activity) as View
+                assertEquals(true, contentRoot.isAttachedToWindow)
+                assertEquals(View.VISIBLE, webView.visibility)
+            }
+        }
+    }
+
     private fun dispatchNavigationState(
         activity: MainActivity,
         page: String,
