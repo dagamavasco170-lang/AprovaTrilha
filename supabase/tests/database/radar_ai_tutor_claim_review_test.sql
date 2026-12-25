@@ -519,7 +519,7 @@ select is(
         0,
         'needs_specialist_review',
         'A afirmação exige análise normativa especializada antes de qualquer '
-            || 'liberação.'
+        || 'liberação.'
     ) ->> 'status'),
     'specialist_review_required',
     'reviewer can escalate a claim with missing evidence to specialist review'
@@ -710,7 +710,7 @@ select throws_ok(
     $$delete from public.radar_ai_tutor_claim_review_events$$,
     '55000',
     'Eventos de revisão são append-only e não podem ser alterados ou '
-        || 'excluídos.',
+    || 'excluídos.',
     'review events cannot be deleted'
 );
 select throws_ok(
