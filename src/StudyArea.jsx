@@ -1029,10 +1029,15 @@ export default function StudyArea({
             ? current
             : { userId: activeUserId, data: base };
         }
+        const attemptedAt = new Date().toISOString();
         return {
           userId: activeUserId,
           data: {
             ...base,
+            lastQuestion: {
+              questionId: "licensed-" + detail.questionId,
+              updatedAt: attemptedAt,
+            },
             attempts: [
               ...base.attempts,
               {
@@ -1040,7 +1045,7 @@ export default function StudyArea({
                 questionId: "licensed-" + detail.questionId,
                 answer: detail.selectedOptionId,
                 correct: detail.correct,
-                at: new Date().toISOString(),
+                at: attemptedAt,
                 source:
                   detail.origin === "exam_import" ||
                   detail.origin === "licensed"
