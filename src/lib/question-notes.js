@@ -10,10 +10,9 @@ const normalizeQuestionNote = (value) => {
   const questionId = value.questionId.trim();
   if (!questionId || questionId.length > 128) return null;
 
+  if (typeof value.updatedAt !== "string") return null;
   const timestamp = Date.parse(value.updatedAt);
-  if (typeof value.updatedAt !== "string" || !Number.isFinite(timestamp)) {
-    return null;
-  }
+  if (!Number.isFinite(timestamp)) return null;
 
   return {
     questionId,
