@@ -1,4 +1,5 @@
--- Human claim/evidence review authorization, decision semantics, aggregation and immutability.
+-- Human claim/evidence review authorization, decision semantics,
+-- aggregation and immutability.
 -- Local Supabase database test only; fixture rows are rolled back.
 begin;
 select plan(26);
@@ -80,11 +81,43 @@ values
     '33333333-3333-3333-3333-333333333333'
 );
 
-select has_table('public', 'radar_ai_tutor_candidates', 'candidate table exists');
-select has_table('public', 'radar_ai_tutor_claim_review_events', 'append-only review event table exists');
-select has_function('public', 'review_radar_ai_tutor_claim', array['uuid', 'integer', 'text', 'text'], 'guarded claim review RPC exists');
-select ok(not has_table_privilege('authenticated', 'public.radar_ai_tutor_candidates', 'SELECT'), 'authenticated clients cannot read candidate table directly');
-select ok(not has_table_privilege('authenticated', 'public.radar_ai_tutor_claim_review_events', 'INSERT'), 'authenticated clients cannot insert review events directly');
+select
+    has_table(
+        'public',
+        'radar_ai_tutor_candidates',
+        'candidate table exists'
+    );
+select
+    has_table(
+        'public',
+        'radar_ai_tutor_claim_review_events',
+        'append-only review event table exists'
+    );
+select
+    has_function(
+        'public',
+        'review_radar_ai_tutor_claim',
+        array['uuid', 'integer', 'text', 'text'],
+        'guarded claim review RPC exists'
+    );
+select
+    ok(
+        not has_table_privilege(
+            'authenticated',
+            'public.radar_ai_tutor_candidates',
+            'SELECT'
+        ),
+        'authenticated clients cannot read candidate table directly'
+    );
+select
+    ok(
+        not has_table_privilege(
+            'authenticated',
+            'public.radar_ai_tutor_claim_review_events',
+            'INSERT'
+        ),
+        'authenticated clients cannot insert review events directly'
+    );
 select ok(
     not has_table_privilege(
         'service_role', 'public.radar_ai_tutor_candidates', 'UPDATE'
@@ -135,7 +168,8 @@ select ok(
         'public.invalidate_radar_ai_tutor_candidate(uuid)',
         'EXECUTE'
     ),
-    'service_role cannot directly change lifecycle status and can only call the invalidation-only RPC'
+    'service_role cannot directly change lifecycle status and can only '
+        || 'call the invalidation-only RPC'
 );
 
 set local role service_role;
@@ -151,11 +185,42 @@ insert into public.radar_ai_tutor_candidates
 )
 select
     '55555555-5555-5555-5555-555555555555'::uuid,
-    id,
+    study_questions.id AS question_id,
     '33333333-3333-3333-3333-333333333333'::uuid,
-    repeat('b', 64),
-    '{"text":"Duas afirmações de fixture.","claims":[{"text":"A alternativa A está indicada.","evidence":[{"sourceId":"question:fixture","quote":"A alternativa A está indicada."}]},{"text":"O prazo é de 10 dias.","evidence":[{"sourceId":"question:fixture","quote":"O prazo é de 10 dias."}]}]}'::jsonb,
-    '{"id":"question:fixture","title":"Fixture","url":"https://example.com/claim-review","text":"A alternativa A está indicada. O prazo é de 10 dias."}'::jsonb,
+    repeat('b', 64) AS request_sha256,
+    $answer$
+        {
+            "text": "Duas afirmações de fixture.",
+            "claims": [
+                {
+                    "text": "A alternativa A está indicada.",
+                    "evidence": [
+                        {
+                            "sourceId": "question:fixture",
+                            "quote": "A alternativa A está indicada."
+                        }
+                    ]
+                },
+                {
+                    "text": "O prazo é de 10 dias.",
+                    "evidence": [
+                        {
+                            "sourceId": "question:fixture",
+                            "quote": "O prazo é de 10 dias."
+                        }
+                    ]
+                }
+            ]
+        }
+    $answer$::jsonb AS answer,
+    $source$
+        {
+            "id": "question:fixture",
+            "title": "Fixture",
+            "url": "https://example.com/claim-review",
+            "text": "A alternativa A está indicada. O prazo é de 10 dias."
+        }
+    $source$::jsonb AS source_snapshot,
     repeat('a', 64)
 from public.study_questions
 where exam_name = 'ER claim review fixture';
@@ -172,11 +237,42 @@ insert into public.radar_ai_tutor_candidates
 )
 select
     '66666666-6666-6666-6666-666666666666'::uuid,
-    id,
+    study_questions.id AS question_id,
     '33333333-3333-3333-3333-333333333333'::uuid,
-    repeat('c', 64),
-    '{"text":"Candidata para testar revisão substitutiva.","claims":[{"text":"A alternativa A está indicada.","evidence":[{"sourceId":"question:fixture","quote":"A alternativa A está indicada."}]},{"text":"O prazo é de 10 dias.","evidence":[{"sourceId":"question:fixture","quote":"O prazo é de 10 dias."}]}]}'::jsonb,
-    '{"id":"question:fixture","title":"Fixture","url":"https://example.com/claim-review","text":"A alternativa A está indicada. O prazo é de 10 dias."}'::jsonb,
+    repeat('c', 64) AS request_sha256,
+    $answer$
+        {
+            "text": "Candidata para testar revisão substitutiva.",
+            "claims": [
+                {
+                    "text": "A alternativa A está indicada.",
+                    "evidence": [
+                        {
+                            "sourceId": "question:fixture",
+                            "quote": "A alternativa A está indicada."
+                        }
+                    ]
+                },
+                {
+                    "text": "O prazo é de 10 dias.",
+                    "evidence": [
+                        {
+                            "sourceId": "question:fixture",
+                            "quote": "O prazo é de 10 dias."
+                        }
+                    ]
+                }
+            ]
+        }
+    $answer$::jsonb AS answer,
+    $source$
+        {
+            "id": "question:fixture",
+            "title": "Fixture",
+            "url": "https://example.com/claim-review",
+            "text": "A alternativa A está indicada. O prazo é de 10 dias."
+        }
+    $source$::jsonb AS source_snapshot,
     repeat('c', 64)
 from public.study_questions
 where exam_name = 'ER claim review fixture';
@@ -193,11 +289,28 @@ insert into public.radar_ai_tutor_candidates
 )
 select
     '77777777-7777-7777-7777-777777777777'::uuid,
-    id,
+    study_questions.id AS question_id,
     '33333333-3333-3333-3333-333333333333'::uuid,
-    repeat('d', 64),
-    '{"text":"Candidata sem evidência verificável.","claims":[{"text":"Afirmação sem citação.","evidence":[]}]}'::jsonb,
-    '{"id":"question:fixture","title":"Fixture","url":"https://example.com/claim-review","text":"A alternativa A está indicada. O prazo é de 10 dias."}'::jsonb,
+    repeat('d', 64) AS request_sha256,
+    $answer$
+        {
+            "text": "Candidata sem evidência verificável.",
+            "claims": [
+                {
+                    "text": "Afirmação sem citação.",
+                    "evidence": []
+                }
+            ]
+        }
+    $answer$::jsonb AS answer,
+    $source$
+        {
+            "id": "question:fixture",
+            "title": "Fixture",
+            "url": "https://example.com/claim-review",
+            "text": "A alternativa A está indicada. O prazo é de 10 dias."
+        }
+    $source$::jsonb AS source_snapshot,
     repeat('d', 64)
 from public.study_questions
 where exam_name = 'ER claim review fixture';
@@ -214,11 +327,28 @@ insert into public.radar_ai_tutor_candidates
 )
 select
     '88888888-8888-8888-8888-888888888888'::uuid,
-    id,
+    study_questions.id AS question_id,
     '33333333-3333-3333-3333-333333333333'::uuid,
-    repeat('e', 64),
-    '{"text":"Candidata que exige especialista.","claims":[{"text":"Afirmação que exige interpretação especializada.","evidence":[]}]}'::jsonb,
-    '{"id":"question:fixture","title":"Fixture","url":"https://example.com/claim-review","text":"A alternativa A está indicada. O prazo é de 10 dias."}'::jsonb,
+    repeat('e', 64) AS request_sha256,
+    $answer$
+        {
+            "text": "Candidata que exige especialista.",
+            "claims": [
+                {
+                    "text": "Afirmação que exige interpretação especializada.",
+                    "evidence": []
+                }
+            ]
+        }
+    $answer$::jsonb AS answer,
+    $source$
+        {
+            "id": "question:fixture",
+            "title": "Fixture",
+            "url": "https://example.com/claim-review",
+            "text": "A alternativa A está indicada. O prazo é de 10 dias."
+        }
+    $source$::jsonb AS source_snapshot,
     repeat('e', 64)
 from public.study_questions
 where exam_name = 'ER claim review fixture';
@@ -244,7 +374,14 @@ select set_config(
     true
 ) as subject_configured;
 select throws_ok(
-    $$select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',0,'supported','')$$,
+    $statement$
+        select public.review_radar_ai_tutor_claim(
+            '55555555-5555-5555-5555-555555555555',
+            0,
+            'supported',
+            ''
+        )
+    $statement$,
     '42501',
     'O autor da resposta não pode revisar a própria resposta.',
     'candidate author cannot review their own answer'
@@ -271,7 +408,14 @@ select set_config(
     true
 ) as subject_configured;
 select throws_ok(
-    $$select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',0,'supported','')$$,
+    $statement$
+        select public.review_radar_ai_tutor_claim(
+            '55555555-5555-5555-5555-555555555555',
+            0,
+            'supported',
+            ''
+        )
+    $statement$,
     '42501',
     'Apenas administradores podem revisar afirmações do Professor IA.',
     'non-admin cannot review claims'
@@ -300,7 +444,14 @@ select set_config(
     true
 ) as subject_configured;
 select throws_ok(
-    $$select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',0,'supported','')$$,
+    $statement$
+        select public.review_radar_ai_tutor_claim(
+            '55555555-5555-5555-5555-555555555555',
+            0,
+            'supported',
+            ''
+        )
+    $statement$,
     '42501',
     'Apenas administradores podem revisar afirmações do Professor IA.',
     'user-editable metadata cannot authorize claim review'
@@ -328,13 +479,28 @@ select set_config(
 ) as subject_configured;
 
 select throws_ok(
-    $$select public.review_radar_ai_tutor_claim('77777777-7777-7777-7777-777777777777',0,'supported','')$$,
+    $statement$
+        select public.review_radar_ai_tutor_claim(
+            '77777777-7777-7777-7777-777777777777',
+            0,
+            'supported',
+            ''
+        )
+    $statement$,
     '22023',
-    'A evidência da afirmação não corresponde literalmente ao snapshot imutável.',
+    'A evidência da afirmação não corresponde literalmente ao ' ||
+        'snapshot imutável.',
     'a claim without literal evidence cannot be marked supported'
 );
 select throws_ok(
-    $$select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',null,'supported','')$$,
+    $statement$
+        select public.review_radar_ai_tutor_claim(
+            '55555555-5555-5555-5555-555555555555',
+            null,
+            'supported',
+            ''
+        )
+    $statement$,
     '22023',
     'Índice de afirmação inválido.',
     'null claim index is rejected as invalid input'
@@ -349,7 +515,9 @@ select is(
 );
 select is(
     (select public.review_radar_ai_tutor_claim(
-        '88888888-8888-8888-8888-888888888888', 0, 'needs_specialist_review',
+        '88888888-8888-8888-8888-888888888888',
+        0,
+        'needs_specialist_review',
         'A afirmação exige análise normativa especializada antes de qualquer liberação.'
     ) ->> 'status'),
     'specialist_review_required',
@@ -368,7 +536,14 @@ select is(
     'one supported claim does not approve a multi-claim answer'
 );
 select throws_ok(
-    $$select public.review_radar_ai_tutor_claim('66666666-6666-6666-6666-666666666666',0,'contradicted','')$$,
+    $statement$
+        select public.review_radar_ai_tutor_claim(
+            '66666666-6666-6666-6666-666666666666',
+            0,
+            'contradicted',
+            ''
+        )
+    $statement$,
     '22023',
     'Registre uma justificativa de pelo menos 20 caracteres para esta decisão.',
     'negative decision requires a rationale'
@@ -379,7 +554,8 @@ select is(
         'A citação literal não sustenta esta afirmação no contexto apresentado.'
     ) ->> 'decision_version'),
     '2',
-    'a changed decision appends a higher version instead of overwriting the prior event'
+    'a changed decision appends a higher version instead of overwriting the prior '
+        || 'event'
 );
 select is(
     (
@@ -390,7 +566,8 @@ select is(
             ->> 'status'
     ),
     'rejected',
-    'a contradicted claim prevents aggregate approval even when every claim is reviewed'
+    'a contradicted claim prevents aggregate approval even when every claim is '
+        || 'reviewed'
 );
 
 select is(
@@ -423,7 +600,8 @@ select throws_ok(
     where id = ''88888888-8888-8888-8888-888888888888''',
     '42501',
     'permission denied for table radar_ai_tutor_candidates',
-    'service_role cannot approve a candidate by directly changing lifecycle status'
+    'service_role cannot approve a candidate by directly changing lifecycle '
+        || 'status'
 );
 select set_config(
     'request.jwt.claims',
@@ -457,11 +635,33 @@ insert into public.radar_ai_tutor_candidates
 )
 select
     '99999999-9999-9999-9999-999999999999'::uuid,
-    id,
+    study_questions.id AS question_id,
     '33333333-3333-3333-3333-333333333333'::uuid,
-    repeat('b', 64),
-    '{"text":"Nova candidata após atualização da fonte.","claims":[{"text":"A alternativa A está indicada.","evidence":[{"sourceId":"question:fixture","quote":"A alternativa A está indicada como correta."}]}]}'::jsonb,
-    '{"id":"question:fixture","title":"Fixture atualizada","url":"https://example.com/claim-review","text":"A alternativa A está indicada como correta."}'::jsonb,
+    repeat('b', 64) AS request_sha256,
+    $answer$
+        {
+            "text": "Nova candidata após atualização da fonte.",
+            "claims": [
+                {
+                    "text": "A alternativa A está indicada.",
+                    "evidence": [
+                        {
+                            "sourceId": "question:fixture",
+                            "quote": "A alternativa A está indicada como correta."
+                        }
+                    ]
+                }
+            ]
+        }
+    $answer$::jsonb AS answer,
+    $source$
+        {
+            "id": "question:fixture",
+            "title": "Fixture atualizada",
+            "url": "https://example.com/claim-review",
+            "text": "A alternativa A está indicada como correta."
+        }
+    $source$::jsonb AS source_snapshot,
     repeat('f', 64)
 from public.study_questions
 where exam_name = 'ER claim review fixture';
@@ -473,7 +673,8 @@ select is(
         where id = '55555555-5555-5555-5555-555555555555'
     ),
     'invalidated',
-    'stale candidate is retained as an immutable audit record with invalidated state'
+    'stale candidate is retained as an immutable audit record with invalidated '
+        || 'state'
 );
 select is(
     (
@@ -482,19 +683,26 @@ select is(
             created_by = '33333333-3333-3333-3333-333333333333'
             and question_id
             = (
-                select id from public.study_questions
-                where exam_name = 'ER claim review fixture'
+                select question_fixture.id
+                from public.study_questions as question_fixture
+                where question_fixture.exam_name = 'ER claim review fixture'
             )
-            and request_sha256 = repeat('b', 64) and status = 'pending'
+            and request_sha256 = repeat('b', 64)
+            and status = 'pending'
     ),
     1::bigint,
-    'same request can create a fresh pending candidate after prior snapshot is invalidated'
+    'same request can create a fresh pending candidate after prior snapshot is '
+        || 'invalidated'
 );
 
 select throws_ok(
-    $$update public.radar_ai_tutor_claim_review_events set rationale='tampered'$$,
+    $statement$
+        update public.radar_ai_tutor_claim_review_events
+        set rationale = 'tampered'
+    $statement$,
     '55000',
-    'Eventos de revisão são append-only e não podem ser alterados ou excluídos.',
+    'Eventos de revisão são append-only e não podem ser alterados ou '
+        || 'excluídos.',
     'review events cannot be updated'
 );
 select throws_ok(
@@ -510,5 +718,5 @@ select throws_ok(
     'candidate source snapshot cannot be mutated'
 );
 
-select * from finish();
+select finish() as result;
 rollback;
