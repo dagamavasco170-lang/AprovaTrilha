@@ -142,7 +142,7 @@ class MainActivityRouteRestorationTest {
                         .getDeclaredField("nativeStudyQuestionId")
                         .apply {
                             isAccessible = true
-                        }.get(activity) as MutableState<*>
+                        }.get(activity) as MutableState<Long?>
                 val videoVisible =
                     MainActivity::class.java
                         .getDeclaredField("nativeStudyVideoLessonsVisible")
