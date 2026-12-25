@@ -87,7 +87,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","app_metadata":{"role":"student"}}';
 set local request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
 select throws_ok(
-  $select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',0,'supported','')$,
+  $$select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',0,'supported','')$$,
   '42501',
   'Apenas administradores podem revisar afirmações do Professor IA.',
   'non-admin cannot review claims'
@@ -98,7 +98,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","app_metadata":{},"user_metadata":{"role":"admin"}}';
 set local request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
 select throws_ok(
-  $select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',0,'supported','')$,
+  $$select public.review_radar_ai_tutor_claim('55555555-5555-5555-5555-555555555555',0,'supported','')$$,
   '42501',
   'Apenas administradores podem revisar afirmações do Professor IA.',
   'user-editable metadata cannot authorize claim review'
