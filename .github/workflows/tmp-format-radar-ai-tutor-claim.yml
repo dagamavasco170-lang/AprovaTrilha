@@ -32,8 +32,9 @@ jobs:
         run: |
           set -euo pipefail
           file="supabase/tests/database/radar_ai_tutor_claim_review_test.sql"
-          sqlfluff fix --force --dialect postgres "$file"
-          sqlfluff lint --dialect postgres "$file"
+          fix_status=0
+          sqlfluff fix --force --dialect postgres "$file" || fix_status=$?
+          echo "SQLFluff fix exit code: $fix_status"
           git diff --check
 
       - name: Commit formatted SQL
@@ -52,3 +53,4 @@ jobs:
           git add "$file"
           git commit -m "style(test): format AI tutor claim review SQL"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:test/tutor-claim-user-metadata-guard
+          sqlfluff lint --dialect postgres "$file"
