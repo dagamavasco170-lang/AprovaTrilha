@@ -4,7 +4,7 @@ import StudyArea from "./StudyArea.jsx";
 import { questionFilterPresetsStorageKey } from "./lib/question-filter-presets.js";
 import { questionProgressStorageKey } from "./lib/question-bank.js";
 
-function renderStudyArea() {
+function renderStudyArea({ userId = null, authClient = null } = {}) {
   return render(
     <StudyArea
       selected={null}
@@ -13,8 +13,8 @@ function renderStudyArea() {
       onToggleTask={vi.fn()}
       onBackDetails={vi.fn()}
       onClearFocus={vi.fn()}
-      userId={null}
-      authClient={null}
+      userId={userId}
+      authClient={authClient}
     />,
   );
 }
@@ -203,5 +203,78 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     expect(
       screen.getByText("Anotação removida deste dispositivo."),
     ).toBeInTheDocument();
+  });
+  it("retoma a última questão respondida diretamente do resumo dos estudos", async () => {
+    renderStudyArea();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
+    const firstPrompt =
+      document.querySelector(".question-card h3")?.textContent;
+    const firstOptions = Array.from(
+      document.querySelectorAll(".question-options .option"),
+    ).map((option) => option.textContent);
+    expect(firstPrompt).toBeTruthy();
+    expect(firstOptions.length).toBeGreaterThan(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Certo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Conferir resposta" }));
+
+    await waitFor(() => {
+      const progress = JSON.parse(
+        localStorage.getItem(questionProgressStorageKey(null)),
+      );
+      expect(progress.lastQuestion).toEqual({
+        questionId: expect.any(String),
+        updatedAt: expect.any(String),
+      });
+      expect(progress.attempts).toHaveLength(1);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Próxima questão" }));
+    expect(document.querySelector(".question-card h3")?.textContent).not.toBe(
+      firstPrompt,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "Visão geral" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retomar questão" }));
+
+    expect(screen.getByRole("tab", { name: "Questões" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(document.querySelector(".question-card h3")?.textContent).toBe(
+      firstPrompt,
+    );
+    expect(
+      Array.from(document.querySelectorAll(".question-options .option")).map(
+        (option) => option.textContent,
+      ),
+    ).toEqual(firstOptions);
+  });
+
+  it("registra a questão respondida pela tela nativa do Android para retomada", async () => {
+    renderStudyArea({ userId: "user-1" });
+
+    const event = new CustomEvent("editalradar:native-study-progress", {
+      detail: {
+        questionId: 42,
+        selectedOptionId: "a",
+        correct: true,
+        attemptId: "00000000-0000-4000-8000-000000000001",
+        origin: "licensed",
+      },
+    });
+    window.dispatchEvent(event);
+
+    expect(event.detail.acknowledged).toBe(true);
+    await waitFor(() => {
+      const progress = JSON.parse(
+        localStorage.getItem(questionProgressStorageKey("user-1")),
+      );
+      expect(progress.lastQuestion).toEqual({
+        questionId: "licensed-42",
+        updatedAt: expect.any(String),
+      });
+    });
   });
 });
