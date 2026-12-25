@@ -1,0 +1,54 @@
+name: Temporary SQL formatter for radar AI tutor claim test
+
+on:
+  push:
+    branches:
+      - test/tutor-claim-user-metadata-guard
+    paths:
+      - supabase/tests/database/radar_ai_tutor_claim_review_test.sql
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: test/tutor-claim-user-metadata-guard
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install repository SQL linter version
+        run: python -m pip install --disable-pip-version-check sqlfluff==3.4.2
+
+      - name: Format and validate PostgreSQL test
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="supabase/tests/database/radar_ai_tutor_claim_review_test.sql"
+          sqlfluff fix --force --dialect postgres "$file"
+          sqlfluff lint --dialect postgres "$file"
+          git diff --check
+
+      - name: Commit formatted SQL
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file="supabase/tests/database/radar_ai_tutor_claim_review_test.sql"
+          if git diff --quiet -- "$file"; then
+            echo "SQL already matches the formatter."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$file"
+          git commit -m "style(test): format AI tutor claim review SQL"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:test/tutor-claim-user-metadata-guard
