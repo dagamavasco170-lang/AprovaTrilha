@@ -11,6 +11,10 @@ import {
   normalizeQuestionProgressWithNotes as normalizeQuestionProgress,
 } from "./question-progress-notes.js";
 import { questionProgressStorageKey } from "./question-bank.js";
+import {
+  mergeLastQuestion,
+  normalizeLastQuestion,
+} from "./question-resume.js";
 
 describe("anotações pessoais por questão", () => {
   beforeEach(() => localStorage.clear());
@@ -173,4 +177,74 @@ describe("anotações pessoais por questão", () => {
       simulations: [],
     });
   });
+  describe("retomada da última questão", () => {
+    it("valida o identificador e a data armazenados", () => {
+      expect(
+        normalizeLastQuestion({
+          questionId: " q1 ",
+          updatedAt: "2026-12-25T12:00:00Z",
+        }),
+      ).toEqual({
+        questionId: "q1",
+        updatedAt: "2026-12-25T12:00:00.000Z",
+      });
+      expect(
+        normalizeLastQuestion({
+          questionId: "x".repeat(129),
+          updatedAt: "2026-12-25T12:00:00Z",
+        }),
+      ).toBeNull();
+      expect(
+        normalizeLastQuestion({
+          questionId: "q1",
+          updatedAt: "data inválida",
+        }),
+      ).toBeNull();
+    });
+
+    it("mantém a questão mais recente e resolve empates deterministicamente", () => {
+      const remote = {
+        questionId: "q1",
+        updatedAt: "2026-12-25T10:00:00Z",
+      };
+      const local = {
+        questionId: "q2",
+        updatedAt: "2026-12-25T11:00:00Z",
+      };
+      expect(mergeLastQuestion(remote, local)).toEqual({
+        questionId: "q2",
+        updatedAt: "2026-12-25T11:00:00.000Z",
+      });
+
+      const tiedRemote = {
+        questionId: "q1",
+        updatedAt: "2026-12-25T12:00:00Z",
+      };
+      const tiedLocal = {
+        questionId: "q2",
+        updatedAt: "2026-12-25T12:00:00Z",
+      };
+      expect(mergeLastQuestion(tiedRemote, tiedLocal)).toEqual(
+        mergeLastQuestion(tiedLocal, tiedRemote),
+      );
+    });
+
+    it("preserva a última questão no armazenamento local sem misturar contas", () => {
+      const lastQuestion = {
+        questionId: "q1",
+        updatedAt: "2026-12-25T12:00:00Z",
+      };
+      localStorage.setItem(
+        questionProgressStorageKey("user-1"),
+        JSON.stringify({ lastQuestion }),
+      );
+
+      expect(loadQuestionProgressWithNotes("user-1").lastQuestion).toEqual({
+        questionId: "q1",
+        updatedAt: "2026-12-25T12:00:00.000Z",
+      });
+      expect(loadQuestionProgressWithNotes("user-2").lastQuestion).toBeUndefined();
+    });
+  });
+
 });

@@ -204,4 +204,43 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
       screen.getByText("Anotação removida deste dispositivo."),
     ).toBeInTheDocument();
   });
+  it("retoma a última questão respondida diretamente do resumo dos estudos", async () => {
+    renderStudyArea();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
+    const firstPrompt = document.querySelector(".question-card h3")?.textContent;
+    expect(firstPrompt).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Certo" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Conferir resposta" }),
+    );
+
+    await waitFor(() => {
+      const progress = JSON.parse(
+        localStorage.getItem(questionProgressStorageKey(null)),
+      );
+      expect(progress.lastQuestion).toEqual({
+        questionId: expect.any(String),
+        updatedAt: expect.any(String),
+      });
+      expect(progress.attempts).toHaveLength(1);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Próxima questão" }));
+    expect(document.querySelector(".question-card h3")?.textContent).not.toBe(
+      firstPrompt,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "Visão geral" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retomar questão" }));
+
+    expect(
+      screen.getByRole("tab", { name: "Questões" }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(document.querySelector(".question-card h3")?.textContent).toBe(
+      firstPrompt,
+    );
+  });
+
 });
