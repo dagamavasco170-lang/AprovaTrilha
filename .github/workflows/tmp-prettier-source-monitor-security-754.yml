@@ -1,0 +1,31 @@
+name: Temporary source monitor security test formatter
+
+on:
+  push:
+    branches:
+      - fix/compact-source-monitor-issue-report
+    paths:
+      - .github/workflows/tmp-prettier-source-monitor-security-754.yml
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Apply repository Prettier
+        run: npx --yes prettier@3.5.3 --write scripts/monitor-sources.node-test.mjs
+      - name: Emit exact formatted content
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'PRETTIER_BEGIN:scripts/monitor-sources.node-test.mjs\\n'
+          base64 -w0 scripts/monitor-sources.node-test.mjs
+          printf '\\nPRETTIER_END:scripts/monitor-sources.node-test.mjs\\n'
