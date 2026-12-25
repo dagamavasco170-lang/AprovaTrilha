@@ -6,9 +6,9 @@ import {
   normalizeQuestionNotes,
 } from "./question-notes.js";
 import {
-  mergeQuestionProgress,
-  normalizeQuestionProgress,
-} from "./question-bank.js";
+  mergeQuestionProgressWithNotes as mergeQuestionProgress,
+  normalizeQuestionProgressWithNotes as normalizeQuestionProgress,
+} from "./question-progress-notes.js";
 
 describe("anotações pessoais por questão", () => {
   it("valida identificadores e datas e limita o texto a 2.000 caracteres", () => {
