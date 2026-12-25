@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_QUESTION_NOTE_LENGTH, mergeQuestionNotes } from "./lib/question-notes.js";
 import {
-  loadQuestionProgress,
-  mergeQuestionProgress,
   questionBank,
   questionProgressStorageKey,
 } from "./lib/question-bank.js";
+import {
+  loadQuestionProgressWithNotes as loadQuestionProgress,
+  mergeQuestionProgressWithNotes as mergeQuestionProgress,
+} from "./lib/question-progress-notes.js";
 import { buildQuestionBankView } from "./lib/question-bank-view.js";
 import {
   loadQuestionFilterPresets,
