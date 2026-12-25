@@ -4,6 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const readProjectFile = (path) =>
   readFile(new URL(path, import.meta.url), "utf8");
+const markdownContainsExactLink = (markdown, expectedUrl) =>
+  [...markdown.matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)].some(
+    ([, linkedUrl]) => linkedUrl === expectedUrl,
+  );
 const nativeHeader = await readProjectFile(
   "../android/app/src/main/java/br/com/editalradar/app/NativeHeader.kt",
 );
@@ -58,6 +62,7 @@ const [
   clientDiagnosticsSummary,
   questionAutomationScript,
   questionFactory,
+  readme,
 ] = await Promise.all([
   readProjectFile("../android/build.gradle.kts"),
   readProjectFile("../android/gradle/libs.versions.toml"),
@@ -77,6 +82,7 @@ const [
   readProjectFile("../.github/workflows/client-diagnostics-summary.yml"),
   readProjectFile("../.github/scripts/question-automation.mjs"),
   readProjectFile("../supabase/functions/question-factory/index.ts"),
+  readProjectFile("../README.md"),
 ]);
 
 test("monitor de saúde considera somente execuções schedule/manual e fecha alertas recuperados", () => {
@@ -255,7 +261,7 @@ test("Android calcula versão patch e versionCode monotônicos automaticamente",
   assert.ok(androidWorkflow.includes("github.event_name == 'push'"));
   assert.ok(androidWorkflow.includes("cancel-in-progress: false"));
   assert.ok(androidWorkflow.includes("release_required"));
-  assert.doesNotMatch(
+  assert.match(
     androidWorkflow,
     /needs\.android-build\.outputs\.release_required == 'true'/,
   );
@@ -289,7 +295,7 @@ test("mudanças compartilhadas do site e testes web não disparam publicação A
   assert.match(androidSmokeWorkflow, /src\/\*\*/);
 });
 
-test("workflow Android calcula a versão no CI e docs apontam para versão estável", () => {
+test("workflow Android calcula a versão no CI e docs apontam para a release mais recente", () => {
   assert.ok(androidWorkflow.includes(String.raw`versionName\s*=\s*`));
   assert.ok(androidWorkflow.includes(String.raw`versionCode\s*=\s*`));
   assert.match(androidWorkflow, /code = version\[0\] \* 1_000_000/);
@@ -299,27 +305,30 @@ test("workflow Android calcula a versão no CI e docs apontam para versão está
   );
   const baseVersion = androidGradle.match(/versionName = ["']([^"']+)["']/);
   const baseCode = androidGradle.match(/versionCode = ([0-9]+)/);
-  const stableRelease = androidReadme.match(
-    /Versão estável publicada: ([0-9]+[.][0-9]+[.][0-9]+), release `android-v([0-9]+[.][0-9]+[.][0-9]+)`/,
-  );
+  const latestReleaseUrl =
+    "https://github.com/dagamavasco170-lang/editalradar/releases/latest";
   assert.ok(baseVersion && baseCode);
   assert.ok(
-    stableRelease,
-    "README Android deve identificar a release estável sem fixar versionCode dinâmico",
+    markdownContainsExactLink(androidReadme, latestReleaseUrl),
+    "README Android deve apontar para a release mais recente, sem fixar uma versão antiga",
   );
-  const [, releaseVersion, releaseTagVersion] = stableRelease;
-  assert.equal(releaseTagVersion, releaseVersion);
-  assert.equal(
-    releaseVersion.split(".").slice(0, 2).join("."),
-    baseVersion[1].split(".").slice(0, 2).join("."),
+  assert.ok(
+    markdownContainsExactLink(readme, latestReleaseUrl),
+    "README principal deve apontar para a release mais recente",
   );
-  assert.doesNotMatch(androidReadme, /versionCode\s+[0-9]+/);
+  assert.doesNotMatch(androidReadme, /Versão estável publicada: [0-9]/);
+  assert.doesNotMatch(readme, /android-v[0-9]+\.[0-9]+\.[0-9]+/);
+  assert.doesNotMatch(androidReadme, /Para cada versão Android, incremente/);
   assert.match(
     androidReadme,
-    /workflow de release acrescenta um identificador crescente por execução/,
+    /O workflow publica automaticamente uma nova GitHub Release/,
   );
+  assert.match(
+    androidReadme,
+    /O CI calcula `versionName` e `versionCode` para cada compilação/,
+  );
+  assert.doesNotMatch(androidReadme, /versionCode\s+[0-9]+/);
   assert.ok(androidReadme.includes("O APK é o pacote para instalação direta."));
-  assert.ok(androidReadme.includes("android-v" + releaseVersion));
 });
 
 test("WebView mantém navegação interna restrita à origem e ao caminho do app", () => {

@@ -58,7 +58,7 @@ Os avisos locais existentes continuam funcionando quando o aplicativo está aber
 
 ## Pacotes publicados
 
-- **Versão estável publicada: 1.3.2258, release `android-v1.3.2258` (22/12/2026).** A versão foi publicada com APK e AAB assinados pela chave permanente do Cerne Concursos. O Gradle mantém `versionName` e `versionCode`-base; o workflow de release acrescenta um identificador crescente por execução para gerar a versão distribuída. A tela inicial nativa Compose está incluída; catálogo, estudos e demais rotas ainda usam a WebView de compatibilidade. A substituição será gradual e não deve ser anunciada como concluída até haver paridade funcional.
+- **Última versão estável:** consulte a [release Android mais recente](https://github.com/dagamavasco170-lang/editalradar/releases/latest). O workflow publica automaticamente uma nova GitHub Release quando encontra alterações Android nativas ainda não publicadas na `main` e todos os gates de assinatura, smoke de instalação/atualização no Android 10 e preflight de migrations sem pendências são aprovados. Os APK e AAB são assinados pela chave permanente do Cerne Concursos. A tela inicial nativa Compose está incluída; catálogo, estudos e demais rotas ainda usam a WebView de compatibilidade. A substituição será gradual e não deve ser anunciada como concluída até haver paridade funcional.
 - O APK é o pacote para instalação direta. O AAB fica disponível para uma eventual distribuição pela Play Store; a publicação na loja não é automática.
 - Builds debug são usados somente para verificação de CI quando a assinatura de produção não está disponível e não substituem a versão estável.
 
@@ -91,4 +91,4 @@ Saídas:
 - `app/build/outputs/apk/debug/app-debug.apk`
 - `app/build/outputs/bundle/debug/app-debug.aab`
 
-Para cada versão Android, incremente `versionCode` e `versionName` em `app/build.gradle`. O workflow publica automaticamente uma GitHub Release com o tag `android-v<versionName>`.
+O CI calcula `versionName` e `versionCode` para cada compilação. Não incremente manualmente os valores-base do Gradle para publicar uma versão. Em pushs à `main` com alterações nativas Android ainda não lançadas, o workflow cria automaticamente uma GitHub Release com a tag `android-v<versionName>` somente depois de validar assinatura permanente, APK/AAB, checksum, instalação/atualização no Android 10 e ausência de migrations pendentes.
