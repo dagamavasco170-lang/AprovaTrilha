@@ -68,6 +68,37 @@ class NativeStudyQuestionRouteTest {
     }
 
     @Test
+    fun manualOriginQuestionCanBeAnsweredAndSavedToStudyHistory() {
+        val repository =
+            FakeStudyQuestionRepository(
+                questionResult = { sampleQuestion(origin = "manual") },
+            )
+
+        composeRule.setContent {
+            NativeStudyQuestionRoute(
+                questionId = 42L,
+                repository = repository,
+                onBack = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
+        composeRule.onNodeWithText("a. Alternativa A").performClick()
+        composeRule.onNodeWithText("Responder").performClick()
+
+        composeRule.waitUntil(5_000) {
+            composeRule
+                .onAllNodesWithText("Resposta registrada na área de estudos.")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        assertEquals("licensed", repository.recordedOrigin)
+        assertEquals(42L, repository.recordedQuestionId)
+        assertEquals("a", repository.recordedOptionId)
+    }
+
+    @Test
     fun unavailableOriginalPageImageShowsReadableFallback() {
         val repository =
             FakeStudyQuestionRepository(
@@ -372,7 +403,10 @@ class NativeStudyQuestionRouteTest {
     }
 }
 
-private fun sampleQuestion(originalPageImageUrl: String? = null) =
+private fun sampleQuestion(
+    originalPageImageUrl: String? = null,
+    origin: String = "exam_import",
+) =
     StudyQuestion(
         id = 42L,
         statement = "Enunciado oficial  sem normalizar.",
@@ -385,7 +419,7 @@ private fun sampleQuestion(originalPageImageUrl: String? = null) =
         examName = "Prova objetiva",
         institution = "Banca",
         year = 2026,
-        origin = "exam_import",
+        origin = origin,
         reviewStatus = "approved",
         source =
             OfficialQuestionSource(
