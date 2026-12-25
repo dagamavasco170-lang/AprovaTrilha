@@ -4,6 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const readProjectFile = (path) =>
   readFile(new URL(path, import.meta.url), "utf8");
+const markdownContainsExactLink = (markdown, expectedUrl) =>
+  [...markdown.matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)].some(
+    ([, linkedUrl]) => linkedUrl === expectedUrl,
+  );
 const nativeHeader = await readProjectFile(
   "../android/app/src/main/java/br/com/editalradar/app/NativeHeader.kt",
 );
@@ -305,11 +309,11 @@ test("workflow Android calcula a versão no CI e docs apontam para a release mai
     "https://github.com/dagamavasco170-lang/editalradar/releases/latest";
   assert.ok(baseVersion && baseCode);
   assert.ok(
-    androidReadme.includes(latestReleaseUrl),
+    markdownContainsExactLink(androidReadme, latestReleaseUrl),
     "README Android deve apontar para a release mais recente, sem fixar uma versão antiga",
   );
   assert.ok(
-    readme.includes(latestReleaseUrl),
+    markdownContainsExactLink(readme, latestReleaseUrl),
     "README principal deve apontar para a release mais recente",
   );
   assert.doesNotMatch(androidReadme, /Versão estável publicada: [0-9]/);
