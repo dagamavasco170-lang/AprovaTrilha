@@ -555,7 +555,8 @@ select is(
         'A citação literal não sustenta esta afirmação no contexto apresentado.'
     ) ->> 'decision_version'),
     '2',
-    'a changed decision appends a higher version instead of overwriting the prior'
+    'a changed decision appends a higher version instead of '
+    || 'overwriting the prior'
     || ' event'
 );
 select is(
