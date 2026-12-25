@@ -118,7 +118,6 @@ class MainActivityRouteRestorationTest {
                         isAccessible = true
                     }
 
-                val contentRoot = contentRootField.get(activity) as View
                 val webView = webViewField.get(activity) as View
 
                 @Suppress("UNCHECKED_CAST")
