@@ -148,9 +148,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     fireEvent.change(noteField, {
       target: { value: "Rever a regra antes do próximo simulado." },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Salvar anotação" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Salvar anotação" }));
 
     await waitFor(() => {
       const progress = JSON.parse(
@@ -175,10 +173,10 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
     const noteField = screen.getByRole("textbox", { name: "Anotação pessoal" });
-    fireEvent.change(noteField, { target: { value: "Revisar este conceito." } });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Salvar anotação" }),
-    );
+    fireEvent.change(noteField, {
+      target: { value: "Revisar este conceito." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar anotação" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Limpar anotação" }),
     );
@@ -200,5 +198,4 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
       screen.getByText("Anotação removida deste dispositivo."),
     ).toBeInTheDocument();
   });
-
 });

@@ -13,11 +13,19 @@ import {
 describe("anotações pessoais por questão", () => {
   it("valida identificadores e datas e limita o texto a 2.000 caracteres", () => {
     const notes = normalizeQuestionNotes([
-      { questionId: "q1", text: "x".repeat(MAX_QUESTION_NOTE_LENGTH + 20), updatedAt: "2026-12-25T12:00:00Z" },
+      {
+        questionId: "q1",
+        text: "x".repeat(MAX_QUESTION_NOTE_LENGTH + 20),
+        updatedAt: "2026-12-25T12:00:00Z",
+      },
       { questionId: " ", text: "inválida", updatedAt: "2026-12-25T12:00:00Z" },
       { questionId: "q2", text: "inválida", updatedAt: "data inválida" },
       { questionId: "q3", text: 42, updatedAt: "2026-12-25T12:00:00Z" },
-      { questionId: "x".repeat(129), text: "inválida", updatedAt: "2026-12-25T12:00:00Z" },
+      {
+        questionId: "x".repeat(129),
+        text: "inválida",
+        updatedAt: "2026-12-25T12:00:00Z",
+      },
       null,
     ]);
 
@@ -29,7 +37,13 @@ describe("anotações pessoais por questão", () => {
 
   it("mantém exclusões como tombstones para não restaurar anotações antigas", () => {
     const merged = mergeQuestionNotes(
-      [{ questionId: "q1", text: "anotação antiga", updatedAt: "2026-12-24T10:00:00Z" }],
+      [
+        {
+          questionId: "q1",
+          text: "anotação antiga",
+          updatedAt: "2026-12-24T10:00:00Z",
+        },
+      ],
       [{ questionId: "q1", text: "", updatedAt: "2026-12-25T10:00:00Z" }],
     );
 
@@ -41,18 +55,38 @@ describe("anotações pessoais por questão", () => {
   it("prefere a versão mais recente e desempata em favor dos dados locais", () => {
     const merged = mergeQuestionNotes(
       [
-        { questionId: "q1", text: "remota recente", updatedAt: "2026-12-25T12:00:00Z" },
+        {
+          questionId: "q1",
+          text: "remota recente",
+          updatedAt: "2026-12-25T12:00:00Z",
+        },
         { questionId: "q2", text: "remota", updatedAt: "2026-12-24T12:00:00Z" },
       ],
       [
-        { questionId: "q1", text: "local antiga", updatedAt: "2026-12-25T11:00:00Z" },
-        { questionId: "q2", text: "local no mesmo instante", updatedAt: "2026-12-24T12:00:00Z" },
+        {
+          questionId: "q1",
+          text: "local antiga",
+          updatedAt: "2026-12-25T11:00:00Z",
+        },
+        {
+          questionId: "q2",
+          text: "local no mesmo instante",
+          updatedAt: "2026-12-24T12:00:00Z",
+        },
       ],
     );
 
     expect(merged).toEqual([
-      { questionId: "q2", text: "local no mesmo instante", updatedAt: "2026-12-24T12:00:00.000Z" },
-      { questionId: "q1", text: "remota recente", updatedAt: "2026-12-25T12:00:00.000Z" },
+      {
+        questionId: "q2",
+        text: "local no mesmo instante",
+        updatedAt: "2026-12-24T12:00:00.000Z",
+      },
+      {
+        questionId: "q1",
+        text: "remota recente",
+        updatedAt: "2026-12-25T12:00:00.000Z",
+      },
     ]);
   });
 
@@ -88,7 +122,11 @@ describe("anotações pessoais por questão", () => {
     ]);
 
     const merged = mergeQuestionProgress(
-      { notes: [{ ...note, text: "versão remota", updatedAt: "2026-12-25T11:00:00Z" }] },
+      {
+        notes: [
+          { ...note, text: "versão remota", updatedAt: "2026-12-25T11:00:00Z" },
+        ],
+      },
       { notes: [note] },
     );
     expect(merged.notes).toEqual(normalized.notes);

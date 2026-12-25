@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { MAX_QUESTION_NOTE_LENGTH, mergeQuestionNotes } from "./lib/question-notes.js";
+import {
+  MAX_QUESTION_NOTE_LENGTH,
+  mergeQuestionNotes,
+} from "./lib/question-notes.js";
 import {
   questionBank,
   questionProgressStorageKey,
