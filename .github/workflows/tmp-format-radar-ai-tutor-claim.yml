@@ -46,11 +46,11 @@ jobs:
           file="supabase/tests/database/radar_ai_tutor_claim_review_test.sql"
           if git diff --quiet -- "$file"; then
             echo "SQL already matches the formatter."
-            exit 0
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$file"
+            git commit -m "style(test): format AI tutor claim review SQL"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:test/tutor-claim-user-metadata-guard
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$file"
-          git commit -m "style(test): format AI tutor claim review SQL"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:test/tutor-claim-user-metadata-guard
           sqlfluff lint --dialect postgres "$file"
