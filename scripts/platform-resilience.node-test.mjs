@@ -257,7 +257,7 @@ test("Android calcula versão patch e versionCode monotônicos automaticamente",
   assert.ok(androidWorkflow.includes("github.event_name == 'push'"));
   assert.ok(androidWorkflow.includes("cancel-in-progress: false"));
   assert.ok(androidWorkflow.includes("release_required"));
-  assert.doesNotMatch(
+  assert.match(
     androidWorkflow,
     /needs\.android-build\.outputs\.release_required == 'true'/,
   );
