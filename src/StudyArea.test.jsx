@@ -144,6 +144,9 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
+    const originalQuestionText =
+      document.querySelector(".question-card h3")?.textContent;
+    expect(originalQuestionText).toBeTruthy();
     const noteField = screen.getByRole("textbox", { name: "Anotação pessoal" });
     fireEvent.change(noteField, {
       target: { value: "Rever a regra antes do próximo simulado." },
@@ -163,6 +166,9 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
       ]);
     });
     expect(noteField).toHaveValue("Rever a regra antes do próximo simulado.");
+    expect(document.querySelector(".question-card h3")?.textContent).toBe(
+      originalQuestionText,
+    );
     expect(
       screen.getByText("Anotação salva neste dispositivo."),
     ).toBeInTheDocument();
