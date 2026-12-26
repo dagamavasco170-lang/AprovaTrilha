@@ -1011,6 +1011,45 @@ describe("Cerne Concursos", () => {
     );
   });
 
+  it("oferece compartilhamento da ficha e informa quando o link é copiado", async () => {
+    const originalClipboard = Object.getOwnPropertyDescriptor(
+      window.navigator,
+      "clipboard",
+    );
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+
+    try {
+      render(<App />);
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Ver detalhes/ })[0],
+      );
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Compartilhar ficha do concurso",
+        }),
+      );
+
+      expect(
+        await screen.findByRole("status"),
+      ).toHaveTextContent("Ficha e link copiados.");
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "https://dagamavasco170-lang.github.io/editalradar/#concurso/",
+        ),
+      );
+    } finally {
+      if (originalClipboard) {
+        Object.defineProperty(window.navigator, "clipboard", originalClipboard);
+      } else {
+        delete window.navigator.clipboard;
+      }
+    }
+  });
+
   it("exibe o atalho de inscrição oficial do PSS temporário do IBGE em Alagoas", () => {
     render(<App />);
     fireEvent.change(screen.getByPlaceholderText("Buscar cargo ou órgão..."), {
