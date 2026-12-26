@@ -10,9 +10,11 @@ const webChangeDetection =
   workflow.match(
     /      - name: Detect web app changes[\s\S]*?(?=\n      - name: )/,
   )?.[0] || "";
-const deployJob = workflow.slice(workflow.indexOf("\n  deploy:\n"));
+const deployJobStart = workflow.indexOf("\n  deploy:\n");
+const deployJob =
+  deployJobStart < 0 ? "" : workflow.slice(deployJobStart);
 
-test("alterações no app e no mecanismo do Pages exigem novo artefato web", () => {
+test("detecta mudanças no app e no workflow do Pages", () => {
   assert.notEqual(webChangeDetection, "");
   assert.match(webChangeDetection, /src\//);
   assert.match(webChangeDetection, /public\//);
@@ -20,8 +22,8 @@ test("alterações no app e no mecanismo do Pages exigem novo artefato web", () 
   assert.match(webChangeDetection, /\.github\/workflows\/build\.yml/);
 });
 
-test("push na main publica o site após build e preflight de migrations limpo", () => {
-  assert.notEqual(deployJob, workflow);
+test("publica push da main após build e preflight limpo", () => {
+  assert.notEqual(deployJob, "");
   assert.match(deployJob, /github\.ref == 'refs\/heads\/main'/);
   assert.match(deployJob, /needs\.build\.result == 'success'/);
   assert.match(
@@ -38,11 +40,14 @@ test("push na main publica o site após build e preflight de migrations limpo", 
   );
 });
 
-test("publicações manuais mantêm os gates explícitos e separados", () => {
+test("preserva os gates manuais de publicação e migrations", () => {
   assert.match(deployJob, /github\.event_name == 'workflow_dispatch'/);
   assert.match(deployJob, /inputs\.publish_site/);
   assert.match(deployJob, /inputs\.release_production/);
-  assert.match(deployJob, /needs\.supabase-migrations\.result == 'success'/);
+  assert.match(
+    deployJob,
+    /needs\.supabase-migrations\.result == 'success'/,
+  );
   assert.match(
     deployJob,
     /needs\.supabase-migrations-preflight\.outputs\.pending == 'false'/,
