@@ -41,6 +41,10 @@ Toda automação, workflow, script, função, serviço, agente de IA, importador
 
 Esta regra se aplica a questões apresentadas como oficiais ou derivadas de provas/documentos oficiais. Questões autorais do EditalRadar continuam sendo conteúdo original e não devem ser rotuladas como transcrição oficial. Não converter uma questão autoral em questão oficial nem misturar fontes. Regras de licença e direitos autorais continuam obrigatórias e independentes desta política.
 
+## Apresentação ao estudante
+
+A imagem renderizada da página inteira é evidência de origem para conferência administrativa e auditoria; ela não faz parte da apresentação da questão ao estudante. As questões devem exibir enunciado e alternativas em texto, sem fotografias ou scans da página da prova. Não inserir a página inteira junto ao enunciado, às alternativas ou à explicação. Elementos gráficos que sejam indispensáveis para resolver a questão (por exemplo, um mapa, gráfico, tabela ou diagrama) só podem ser apresentados como elemento próprio da questão quando sua necessidade e fidelidade à fonte oficial estiverem verificadas; isso não autoriza exibir a fotografia da página completa.
+
 ## Gates reforçados
 
 - A autopublicação continua ativa e não deve ser desligada globalmente por causa das exceções.
