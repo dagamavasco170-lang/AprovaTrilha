@@ -26,8 +26,7 @@ describe("compartilhamento de fichas de concursos", () => {
 
     expect(payload).toMatchObject({
       title: "Delegado — Polícia Civil",
-      url:
-        "https://dagamavasco170-lang.github.io/editalradar/#concurso/pc%2Fal%202026?origem=concursos",
+      url: "https://dagamavasco170-lang.github.io/editalradar/#concurso/pc%2Fal%202026?origem=concursos",
     });
     expect(payload.url).not.toContain("session=");
   });
@@ -38,7 +37,9 @@ describe("compartilhamento de fichas de concursos", () => {
       pageLocation,
     );
 
-    expect(payload.url).toContain("#concurso/pc%2Fal%20%202026?origem=concursos");
+    expect(payload.url).toContain(
+      "#concurso/pc%2Fal%20%202026?origem=concursos",
+    );
   });
 
   it("inclui aviso preliminar e somente fontes oficiais HTTPS", () => {
@@ -77,9 +78,9 @@ describe("compartilhamento de fichas de concursos", () => {
     const payload = buildContestSharePayload(contest, pageLocation);
     const writeText = vi.fn().mockResolvedValue(undefined);
 
-    await expect(
-      shareContestPayload(payload, { writeText }),
-    ).resolves.toBe("copied");
+    await expect(shareContestPayload(payload, { writeText })).resolves.toBe(
+      "copied",
+    );
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining(payload.url),
     );
@@ -90,9 +91,11 @@ describe("compartilhamento de fichas de concursos", () => {
 
   it("não copia quando o estudante cancela o compartilhamento", async () => {
     const payload = buildContestSharePayload(contest, pageLocation);
-    const share = vi.fn().mockRejectedValue(
-      Object.assign(new Error("cancelled"), { name: "AbortError" }),
-    );
+    const share = vi
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error("cancelled"), { name: "AbortError" }),
+      );
     const writeText = vi.fn();
 
     await expect(
