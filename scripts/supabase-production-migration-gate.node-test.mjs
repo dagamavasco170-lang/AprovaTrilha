@@ -167,6 +167,34 @@ test("Edge Functions podem ser atualizadas isoladamente sem aplicar migrations",
   assert.ok(!functions.includes("supabase db push --yes"));
 });
 
+test("preflight Android só consulta migrations quando há release nativa inédita", () => {
+  const preflight = getJob(androidWorkflow, "supabase-migrations-preflight");
+
+  assert.ok(preflight.includes("needs: [freshness, android-build]"));
+  assert.ok(
+    preflight.includes(
+      "needs.android-build.outputs.release_required == 'true'",
+    ),
+  );
+  assert.ok(
+    preflight.includes(
+      "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/database/pooler",
+    ),
+  );
+  assert.ok(preflight.includes("scripts/supabase-session-pooler.mjs"));
+  assert.ok(
+    preflight.includes(
+      'supabase migration list --remote="$SUPABASE_SESSION_POOLER_URL"',
+    ),
+  );
+  assert.ok(
+    preflight.includes(
+      'supabase db push --dry-run --remote="$SUPABASE_SESSION_POOLER_URL"',
+    ),
+  );
+  assert.ok(!preflight.includes('--remote="$SUPABASE_PROJECT_REF"'));
+});
+
 test("release Android é bloqueada até o histórico remoto de migrations estar sincronizado", () => {
   const preflight = getJob(androidWorkflow, "supabase-migrations-preflight");
   const release = getJob(androidWorkflow, "publish-release");
