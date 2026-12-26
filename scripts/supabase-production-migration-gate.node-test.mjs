@@ -182,7 +182,11 @@ test("preflight Android só consulta migrations quando há release nativa inédi
     ),
   );
   assert.ok(preflight.includes("scripts/supabase-session-pooler.mjs"));
-  assert.ok(preflight.includes("supabase migration list --remote=\"$SUPABASE_SESSION_POOLER_URL\""));
+  assert.ok(
+    preflight.includes(
+      'supabase migration list --remote="$SUPABASE_SESSION_POOLER_URL"',
+    ),
+  );
   assert.ok(
     preflight.includes(
       'supabase db push --dry-run --remote="$SUPABASE_SESSION_POOLER_URL"',
