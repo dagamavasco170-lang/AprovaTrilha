@@ -17,10 +17,23 @@ function makeResponse(body, contentType = "application/json") {
 }
 
 function multipartResponse(files) {
-  const form = new FormData();
-  for (const file of files)
-    form.append("file", new Blob([file.content]), file.path);
-  return new Response(form, { status: 200 });
+  const boundary = "edge-drift-test-boundary";
+  const body = [
+    ...files.map(
+      (file) =>
+        `--${boundary}\r\n` +
+        `Content-Disposition: form-data; name="file"; filename="${file.path}"\r\n` +
+        `Supabase-Path: ${file.path}\r\n` +
+        "Content-Type: text/plain; charset=utf-8\r\n\r\n" +
+        file.content +
+        "\r\n",
+    ),
+    `--${boundary}--\r\n`,
+  ].join("");
+  return new Response(body, {
+    status: 200,
+    headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+  });
 }
 
 test("normaliza caminhos do Management API para os arquivos versionados", () => {
@@ -64,7 +77,7 @@ test("aprova funções cujo inventário e conteúdo implantado correspondem à m
       "export const value = 1;\n",
     );
 
-    const fetchImpl = async (url) => {
+    const fetchImpl = async (url, options) => {
       if (url.endsWith("/functions")) {
         return makeResponse(JSON.stringify([{ slug: "demo", version: 4 }]));
       }
