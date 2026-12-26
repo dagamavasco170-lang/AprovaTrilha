@@ -1,9 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createDiagnosticEntry,
   sanitizeResourceTarget,
   sanitizePagePath,
+  initializeDiagnostics,
+  diagnosticsQueueSize,
 } from "./telemetry.js";
+import { supabase } from "./supabaseClient.js";
+
+vi.mock("./supabaseClient.js", () => ({
+  supabase: {
+    functions: {
+      invoke: vi.fn().mockResolvedValue({ error: null }),
+    },
+  },
+}));
 
 describe("client diagnostics payload", () => {
   it("bounds and normalizes fields and includes runtime platform", () => {
@@ -104,5 +115,26 @@ describe("sanitizePagePath", () => {
   it("rejects invalid paths and bounds static segments", () => {
     expect(sanitizePagePath("https://example.com/user/123")).toBe("");
     expect(sanitizePagePath("/" + "x.".repeat(41))).toHaveLength(81);
+  });
+});
+
+describe("diagnostics batching", () => {
+  it("uploads a full batch without throwing when the queue reaches its limit", () => {
+    vi.mocked(supabase.functions.invoke).mockClear();
+    initializeDiagnostics();
+
+    for (let index = 0; index < 5; index += 1) {
+      window.dispatchEvent(
+        new ErrorEvent("error", {
+          message: `Synthetic diagnostic ${index}`,
+          error: new Error(`Synthetic diagnostic ${index}`),
+        }),
+      );
+    }
+
+    expect(supabase.functions.invoke).toHaveBeenCalledTimes(1);
+    const [, options] = vi.mocked(supabase.functions.invoke).mock.calls[0];
+    expect(options.body.logs).toHaveLength(5);
+    expect(diagnosticsQueueSize()).toBe(0);
   });
 });
