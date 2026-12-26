@@ -134,7 +134,9 @@ class NativeContestCatalogScreenTest {
         }
 
         composeRule.onNodeWithText("Auditor Fiscal").assertIsDisplayed()
-        composeRule.onNodeWithText("Compartilhar concurso").assertIsDisplayed().performClick()
+        composeRule.onNodeWithContentDescription("Compartilhar concurso Auditor Fiscal")
+            .assertIsDisplayed()
+            .performClick()
         assertEquals("42", sharedContestId)
         composeRule.onNodeWithText("Banco Central · Concurso público 2026").assertIsDisplayed()
         composeRule.onNodeWithText("Portaria MGI nº 5.508").assertIsDisplayed()
