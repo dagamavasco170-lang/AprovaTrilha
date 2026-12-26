@@ -59,6 +59,7 @@ internal fun NativeContestCatalogScreen(
     onOpenContest: (String) -> Unit,
     onBackFromDetail: () -> Unit,
     onOpenOfficialSource: (String) -> Unit,
+    onShareContest: (NativeContestDetail) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var nivel by rememberSaveable { mutableStateOf("Todos os níveis") }
@@ -102,6 +103,7 @@ internal fun NativeContestCatalogScreen(
                         darkTheme = darkTheme,
                         onBack = onBackFromDetail,
                         onOpenOfficialSource = onOpenOfficialSource,
+                        onShareContest = onShareContest,
                     )
                 }
                 detailLoading -> {
@@ -531,6 +533,7 @@ private fun NativeContestDetailContent(
     darkTheme: Boolean,
     onBack: () -> Unit,
     onOpenOfficialSource: (String) -> Unit,
+    onShareContest: (NativeContestDetail) -> Unit,
 ) {
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -539,8 +542,23 @@ private fun NativeContestDetailContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {
-                        Text("← Voltar para concursos")
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(onClick = onBack) {
+                            Text("← Voltar para concursos")
+                        }
+                        TextButton(
+                            onClick = { onShareContest(detail) },
+                            modifier =
+                                Modifier.semantics {
+                                    contentDescription = "Compartilhar concurso ${detail.cargo}"
+                                },
+                        ) {
+                            Text("Compartilhar concurso")
+                        }
                     }
                     if (detail.sigla.isNotBlank()) {
                         Text(

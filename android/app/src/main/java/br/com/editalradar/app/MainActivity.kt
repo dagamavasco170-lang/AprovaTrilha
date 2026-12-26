@@ -287,7 +287,8 @@ class MainActivity : ComponentActivity() {
                     onRequestPage = ::requestNativeCatalogPage,
                     onOpenContest = ::requestNativeContestDetail,
                     onBackFromDetail = ::closeNativeContestDetail,
-                    onOpenOfficialSource = ::openNativeOfficialSource
+                    onOpenOfficialSource = ::openNativeOfficialSource,
+                    onShareContest = ::shareNativeContest
                 )
             }
         }
@@ -1419,6 +1420,19 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent.createChooser(intent, "Abrir fonte oficial"))
         } catch (_: Exception) {
             Toast.makeText(this, "Não foi possível abrir a fonte oficial neste dispositivo.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun shareNativeContest(detail: NativeContestDetail) {
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "${detail.cargo} — Cerne Concursos")
+            putExtra(Intent.EXTRA_TEXT, buildNativeContestShareText(detail, HOME_URL))
+        }
+        try {
+            startActivity(Intent.createChooser(shareIntent, "Compartilhar concurso"))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Não foi possível compartilhar este concurso.", Toast.LENGTH_LONG).show()
         }
     }
 
