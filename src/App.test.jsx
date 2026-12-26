@@ -1011,7 +1011,7 @@ describe("Cerne Concursos", () => {
     );
   });
 
-  it("oferece compartilhamento da ficha e informa quando o link é copiado", async () => {
+  it("compartilha a ficha e confirma a cópia do link", async () => {
     const originalClipboard = Object.getOwnPropertyDescriptor(
       window.navigator,
       "clipboard",
