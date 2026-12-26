@@ -5,6 +5,7 @@
 Para toda questão proveniente de prova, edital, caderno ou gabarito oficial, a fonte primária é o PDF oficial publicado pelo órgão ou pela banca. O conteúdo armazenado e exibido deve reproduzir fielmente o documento, sem reescrita, paráfrase, correção editorial ou normalização silenciosa.
 
 Preservar exatamente:
+
 - enunciado, comandos, textos de apoio e notas;
 - alternativas, identificadores e sua ordem;
 - numeração, pontuação, acentuação, maiúsculas/minúsculas, terminologia e grafia;
@@ -51,7 +52,6 @@ A imagem renderizada da página inteira é evidência de origem para conferênci
 - A publicação automática exige parser identificado (`editalradar-exam-parser-v1`), páginas de evidência arquivadas e gates determinísticos aprovados.
 - A aprovação humana exige páginas da prova e gabarito arquivadas, origem validada, hash do gabarito e registro descritivo de conferência (mínimo 80 caracteres, além do marcador de hash).
 - O hash é um controle de integridade e vínculo, não uma prova autônoma de que a transcrição inicial corresponde literalmente ao PDF.
-
 
 ## Critério de aceite
 
