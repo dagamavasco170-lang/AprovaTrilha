@@ -30,6 +30,27 @@ describe("VideoLessonsPanel", () => {
     );
   });
 
+  it("lets visitors play the published Focus lesson from the local fallback", () => {
+    render(<VideoLessonsPanel userId={null} />);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Assistir Direito Administrativo para Concursos | Princípios da Administração Pública - Teoria Completa",
+      }),
+    );
+
+    expect(
+      screen.getByTitle(
+        "Videoaula: Direito Administrativo para Concursos | Princípios da Administração Pública - Teoria Completa",
+      ),
+    ).toHaveAttribute(
+      "src",
+      expect.stringContaining(
+        "https://www.youtube-nocookie.com/embed/9-W-v3V0Iz8",
+      ),
+    );
+  });
+
   it("filters lessons by subject and search term", () => {
     render(<VideoLessonsPanel userId="student-2" />);
 
@@ -90,7 +111,7 @@ describe("VideoLessonsPanel", () => {
     );
 
     expect(
-      screen.getByText(/1 de 6 aulas no catálogo concluídas/),
+      screen.getByText(/1 de 7 aulas no catálogo concluídas/),
     ).toBeTruthy();
     expect(
       window.localStorage.getItem("er-video-lessons:student-3:v1"),
