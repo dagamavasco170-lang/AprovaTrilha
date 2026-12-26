@@ -22,7 +22,7 @@ function multipartResponse(files) {
     ...files.map(
       (file) =>
         `--${boundary}\r\n` +
-        `Content-Disposition: form-data; name="file"; filename="${file.path}"\r\n` +
+        `Content-Disposition: form-data; name="file"; filename="${file.filename ?? file.path}"\r\n` +
         `Supabase-Path: ${file.path}\r\n` +
         "Content-Type: text/plain; charset=utf-8\r\n\r\n" +
         file.content +
@@ -82,10 +82,13 @@ test("aprova funções cujo inventário e conteúdo implantado correspondem à m
         return makeResponse(JSON.stringify([{ slug: "demo", version: 4 }]));
       }
       if (url.endsWith("/functions/demo/body")) {
-        return multipartResponse([
+        assert.equal(options.headers.Accept, "multipart/form-data");
           { path: "demo/index.ts", content: "export const value = 1;\n" },
-        ]);
-      }
+          {
+            path: "demo/index.ts",
+            filename: "ignored-by-supabase-path.ts",
+            content: "export const value = 1;\\n",
+          },
       throw new Error(`URL inesperada: ${url}`);
     };
 
