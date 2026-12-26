@@ -1034,8 +1034,10 @@ describe("Cerne Concursos", () => {
       );
 
       expect(
-        await screen.findByRole("status"),
-      ).toHaveTextContent("Ficha e link copiados.");
+        await screen.findByText(
+          "Ficha e link copiados. Cole no aplicativo de sua preferência.",
+        ),
+      ).toHaveAttribute("role", "status");
       expect(writeText).toHaveBeenCalledWith(
         expect.stringContaining(
           "https://dagamavasco170-lang.github.io/editalradar/#concurso/",
