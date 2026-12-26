@@ -10,18 +10,25 @@ import {
 } from "./supabase-edge-function-drift.mjs";
 
 function makeResponse(body, contentType = "application/json") {
-  return new Response(body, { status: 200, headers: { "content-type": contentType } });
+  return new Response(body, {
+    status: 200,
+    headers: { "content-type": contentType },
+  });
 }
 
 function multipartResponse(files) {
   const form = new FormData();
-  for (const file of files) form.append("file", new Blob([file.content]), file.path);
+  for (const file of files)
+    form.append("file", new Blob([file.content]), file.path);
   return new Response(form, { status: 200 });
 }
 
 test("normaliza caminhos do Management API para os arquivos versionados", () => {
   assert.equal(
-    normalizeRemoteFilePath("functions/radar-ai-tutor/index.ts", "radar-ai-tutor"),
+    normalizeRemoteFilePath(
+      "functions/radar-ai-tutor/index.ts",
+      "radar-ai-tutor",
+    ),
     "supabase/functions/radar-ai-tutor/index.ts",
   );
   assert.equal(
@@ -29,28 +36,42 @@ test("normaliza caminhos do Management API para os arquivos versionados", () => 
     "supabase/functions/radar-ai-tutor/validation.js",
   );
   assert.equal(
-    normalizeRemoteFilePath("supabase/functions/_shared/request-body.ts", "question-factory"),
+    normalizeRemoteFilePath(
+      "supabase/functions/_shared/request-body.ts",
+      "question-factory",
+    ),
     "supabase/functions/_shared/request-body.ts",
   );
   assert.equal(
-    normalizeRemoteFilePath("src/radar-ai/official-question-context.js", "radar-ai-tutor"),
+    normalizeRemoteFilePath(
+      "src/radar-ai/official-question-context.js",
+      "radar-ai-tutor",
+    ),
     "src/radar-ai/official-question-context.js",
   );
-  assert.equal(normalizeRemoteFilePath("../../outside.ts", "radar-ai-tutor"), null);
+  assert.equal(
+    normalizeRemoteFilePath("../../outside.ts", "radar-ai-tutor"),
+    null,
+  );
 });
 
 test("aprova funções cujo inventário e conteúdo implantado correspondem à main", async () => {
   const root = await mkdtemp(join(tmpdir(), "edge-drift-pass-"));
   try {
     await mkdir(join(root, "supabase/functions/demo"), { recursive: true });
-    await writeFile(join(root, "supabase/functions/demo/index.ts"), "export const value = 1;\n");
+    await writeFile(
+      join(root, "supabase/functions/demo/index.ts"),
+      "export const value = 1;\n",
+    );
 
     const fetchImpl = async (url) => {
       if (url.endsWith("/functions")) {
         return makeResponse(JSON.stringify([{ slug: "demo", version: 4 }]));
       }
       if (url.endsWith("/functions/demo/body")) {
-        return multipartResponse([{ path: "demo/index.ts", content: "export const value = 1;\n" }]);
+        return multipartResponse([
+          { path: "demo/index.ts", content: "export const value = 1;\n" },
+        ]);
       }
       throw new Error(`URL inesperada: ${url}`);
     };
@@ -73,14 +94,19 @@ test("detecta divergência de conteúdo mesmo quando os nomes das funções coin
   const root = await mkdtemp(join(tmpdir(), "edge-drift-mismatch-"));
   try {
     await mkdir(join(root, "supabase/functions/demo"), { recursive: true });
-    await writeFile(join(root, "supabase/functions/demo/index.ts"), "export const value = 2;\n");
+    await writeFile(
+      join(root, "supabase/functions/demo/index.ts"),
+      "export const value = 2;\n",
+    );
 
     const fetchImpl = async (url) => {
       if (url.endsWith("/functions")) {
         return makeResponse(JSON.stringify([{ slug: "demo", version: 5 }]));
       }
       if (url.endsWith("/functions/demo/body")) {
-        return multipartResponse([{ path: "demo/index.ts", content: "export const value = 1;\n" }]);
+        return multipartResponse([
+          { path: "demo/index.ts", content: "export const value = 1;\n" },
+        ]);
       }
       throw new Error(`URL inesperada: ${url}`);
     };
@@ -92,12 +118,14 @@ test("detecta divergência de conteúdo mesmo quando os nomes das funções coin
       fetchImpl,
     });
     assert.equal(result.synchronized, false);
-    assert.deepEqual(result.issues, [{
-      slug: "demo",
-      version: 5,
-      reason: "código implantado diferente do repositório",
-      files: ["supabase/functions/demo/index.ts"],
-    }]);
+    assert.deepEqual(result.issues, [
+      {
+        slug: "demo",
+        version: 5,
+        reason: "código implantado diferente do repositório",
+        files: ["supabase/functions/demo/index.ts"],
+      },
+    ]);
     assert.match(formatAuditReport(result), /Divergências detectadas/);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -107,20 +135,34 @@ test("detecta divergência de conteúdo mesmo quando os nomes das funções coin
 test("detecta funções extras ou ausentes no Supabase e caminhos remotos desconhecidos", async () => {
   const root = await mkdtemp(join(tmpdir(), "edge-drift-inventory-"));
   try {
-    await mkdir(join(root, "supabase/functions/local-only"), { recursive: true });
-    await writeFile(join(root, "supabase/functions/local-only/index.ts"), "export {};\n");
-    await mkdir(join(root, "supabase/functions/remote-only"), { recursive: true });
-    await writeFile(join(root, "supabase/functions/remote-only/index.ts"), "export {};\n");
+    await mkdir(join(root, "supabase/functions/local-only"), {
+      recursive: true,
+    });
+    await writeFile(
+      join(root, "supabase/functions/local-only/index.ts"),
+      "export {};\n",
+    );
+    await mkdir(join(root, "supabase/functions/remote-only"), {
+      recursive: true,
+    });
+    await writeFile(
+      join(root, "supabase/functions/remote-only/index.ts"),
+      "export {};\n",
+    );
 
     const fetchImpl = async (url) => {
       if (url.endsWith("/functions")) {
-        return makeResponse(JSON.stringify([
-          { slug: "remote-only", version: 2 },
-          { slug: "untracked-remote", version: 3 },
-        ]));
+        return makeResponse(
+          JSON.stringify([
+            { slug: "remote-only", version: 2 },
+            { slug: "untracked-remote", version: 3 },
+          ]),
+        );
       }
       if (url.endsWith("/functions/remote-only/body")) {
-        return multipartResponse([{ path: "unknown-layout/file.ts", content: "export {};\n" }]);
+        return multipartResponse([
+          { path: "unknown-layout/file.ts", content: "export {};\n" },
+        ]);
       }
       throw new Error(`URL inesperada: ${url}`);
     };
@@ -134,9 +176,13 @@ test("detecta funções extras ou ausentes no Supabase e caminhos remotos descon
     assert.equal(result.synchronized, false);
     assert.ok(result.issues.some((issue) => issue.slug === "local-only"));
     assert.ok(result.issues.some((issue) => issue.slug === "untracked-remote"));
-    assert.ok(result.issues.some((issue) =>
-      issue.slug === "remote-only" && issue.files?.some((file) => file.includes("caminho não reconhecido")),
-    ));
+    assert.ok(
+      result.issues.some(
+        (issue) =>
+          issue.slug === "remote-only" &&
+          issue.files?.some((file) => file.includes("caminho não reconhecido")),
+      ),
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
