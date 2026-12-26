@@ -50,7 +50,10 @@ test("normaliza caminhos do Management API para os arquivos versionados", () => 
   );
 
   assert.equal(
-    normalizeRemoteFilePath("source/radar-ai-tutor/validation.js", "radar-ai-tutor"),
+    normalizeRemoteFilePath(
+      "source/radar-ai-tutor/validation.js",
+      "radar-ai-tutor",
+    ),
     "supabase/functions/radar-ai-tutor/validation.js",
   );
   assert.equal(
