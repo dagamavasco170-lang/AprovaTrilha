@@ -79,11 +79,11 @@ export const concursos = [
     documentos: [
       {
         description: "Edital de abertura nº 1/2026 (DOU de 18/12/2026).",
-        url:
-          "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/edital.pdf/@@download/file",
+        url: "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/edital.pdf/@@download/file",
       },
     ],
-    observacao: "Edital publicado em 18/12/2026: são 116 vagas para Analista-Tributário. Inscrições de 21/12/2026 a 04/02/2027, até 16h (horário de Brasília), no portal da FGV. Há também 30 vagas para Auditor-Fiscal. A seleção inclui provas objetiva e discursiva, pesquisa de vida pregressa e curso de formação.",
+    observacao:
+      "Edital publicado em 18/12/2026: são 116 vagas para Analista-Tributário. Inscrições de 21/12/2026 a 04/02/2027, até 16h (horário de Brasília), no portal da FGV. Há também 30 vagas para Auditor-Fiscal. A seleção inclui provas objetiva e discursiva, pesquisa de vida pregressa e curso de formação.",
   },
   {
     id: 202,
@@ -113,11 +113,11 @@ export const concursos = [
     documentos: [
       {
         description: "Edital de abertura nº 1/2026 (DOU de 18/12/2026).",
-        url:
-          "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/edital.pdf/@@download/file",
+        url: "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/edital.pdf/@@download/file",
       },
     ],
-    observacao: "Edital publicado em 18/12/2026: são 30 vagas para Auditor-Fiscal. Inscrições de 21/12/2026 a 04/02/2027, até 16h (horário de Brasília), no portal da FGV. Há também 116 vagas para Analista-Tributário. A seleção inclui provas objetiva e discursiva, pesquisa de vida pregressa e curso de formação.",
+    observacao:
+      "Edital publicado em 18/12/2026: são 30 vagas para Auditor-Fiscal. Inscrições de 21/12/2026 a 04/02/2027, até 16h (horário de Brasília), no portal da FGV. Há também 116 vagas para Analista-Tributário. A seleção inclui provas objetiva e discursiva, pesquisa de vida pregressa e curso de formação.",
   },
   {
     id: 301,
