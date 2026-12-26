@@ -65,7 +65,7 @@ test("codifica caracteres reservados da senha sem expô-los na URL", () => {
     }),
   );
 
-  assert.equal(connection.password, password);
+  assert.equal(decodeURIComponent(connection.password), password);
   assert.match(connection.href, /%40/);
   assert.match(connection.href, /%2F/);
   assert.match(connection.href, /%3F/);
