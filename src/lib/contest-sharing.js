@@ -8,7 +8,7 @@ const cleanText = (value) =>
     .trim();
 
 export function buildContestSharePayload(contest, location) {
-  const contestId = cleanText(contest?.id);
+  const contestId = String(contest?.id ?? "").trim();
   const origin = cleanText(location?.origin);
   const pathname =
     typeof location?.pathname === "string" && location.pathname.startsWith("/")
@@ -24,6 +24,7 @@ export function buildContestSharePayload(contest, location) {
       base.protocol === "http:" &&
       ["localhost", "127.0.0.1"].includes(base.hostname);
     if (base.protocol !== "https:" && !isLocalDevelopment) return null;
+
     base.pathname = pathname;
     base.search = "";
     base.hash = buildAppRoute({
@@ -39,23 +40,23 @@ export function buildContestSharePayload(contest, location) {
   const cargo = cleanText(contest?.cargo) || "Concurso público";
   const orgao = cleanText(contest?.orgao);
   const title = orgao ? `${cargo} — ${orgao}` : cargo;
-  const text = [
+  const officialLinks = [
+    ...new Set([contest?.sourceUrl, contest?.inscricaoUrl].filter(isTrustedOfficialUrl)),
+  ];
+  const textLines = [
     `Situação: ${cleanText(contest?.status) || "Não informada"}`,
-    ...(isPreliminaryContest(contest)
-      ? ["Registro preliminar: confirme as informações na fonte oficial."]
-      : []),
-    ...(() => {
-      const officialLinks = [
-        contest?.sourceUrl,
-        contest?.inscricaoUrl,
-      ].filter(isTrustedOfficialUrl);
-      return officialLinks.length
-        ? ["", "Fonte(s) oficial(is):", ...new Set(officialLinks)]
-        : [];
-    })(),
-  ].join("\n");
+  ];
 
-  return { title, text, url: shareUrl };
+  if (isPreliminaryContest(contest)) {
+    textLines.push(
+      "Registro preliminar: confirme as informações na fonte oficial.",
+    );
+  }
+  if (officialLinks.length) {
+    textLines.push("", "Fonte(s) oficial(is):", ...officialLinks);
+  }
+
+  return { title, text: textLines.join("\n"), url: shareUrl };
 }
 
 export async function shareContestPayload(
@@ -84,17 +85,15 @@ export async function shareContestPayload(
     }
   }
 
-  if (typeof writeText === "function") {
-    const clipboardText = [payload.title, payload.text, payload.url]
-      .filter(Boolean)
-      .join("\n\n");
-    try {
-      await writeText(clipboardText);
-      return "copied";
-    } catch {
-      return "unavailable";
-    }
-  }
+  if (typeof writeText !== "function") return "unavailable";
 
-  return "unavailable";
+  const clipboardText = [payload.title, payload.text, payload.url]
+    .filter(Boolean)
+    .join("\n\n");
+  try {
+    await writeText(clipboardText);
+    return "copied";
+  } catch {
+    return "unavailable";
+  }
 }
