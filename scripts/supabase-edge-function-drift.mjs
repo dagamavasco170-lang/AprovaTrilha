@@ -30,37 +30,125 @@ async function getJson(fetchImpl, url, token) {
   return response.json();
 }
 
-async function getFunctionFiles(fetchImpl, url, token) {
-  const response = await fetchImpl(url, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!response.ok)
-    throw new Error(
-      `Não foi possível ler o código implantado (HTTP ${response.status}).`,
-    );
-  if (
-    (response.headers.get("content-type") || "").includes("multipart/form-data")
-  ) {
-    const form = await response.formData();
-    const files = [];
-    for (const [name, value] of form.entries()) {
-      if (typeof value !== "string" && typeof value?.text === "function") {
-        files.push({ path: value.name || name, content: await value.text() });
+function findBytes(payload, needle, fromIndex = 0) {
+  outer: for (let index = fromIndex; index <= payload.length - needle.length; index += 1) {
+    for (let offset = 0; offset < needle.length; offset += 1) {
+      if (payload[index + offset] !== needle[offset]) continue outer;
+    }
+    return index;
+  }
+  return -1;
+}
+
+function findNextMultipartBoundary(payload, boundaryPrefix, fromIndex = 0) {
+  let offset = fromIndex;
+  while (offset < payload.length) {
+    const index = findBytes(payload, boundaryPrefix, offset);
+    if (index < 0) return -1;
+    const suffixIndex = index + boundaryPrefix.length;
+    const closing = payload[suffixIndex] === 45 && payload[suffixIndex + 1] === 45;
+    const nextPart = payload[suffixIndex] === 13 && payload[suffixIndex + 1] === 10;
+    if (closing || nextPart) return index;
+    offset = index + 1;
+  }
+  return -1;
+}
+
+function parsePartHeaders(rawHeaders) {
+  const headers = {};
+  for (const line of rawHeaders.split("\r\n")) {
+    const separator = line.indexOf(":");
+    if (separator < 0) continue;
+    headers[line.slice(0, separator).trim().toLowerCase()] =
+      line.slice(separator + 1).trim();
+  }
+  return headers;
+}
+
+function readDispositionValue(value, parameter) {
+  const escaped = parameter.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
+  const quoted = value.match(new RegExp("(?:^|;)\\s*" + escaped + '="((?:[^"\\\\]|\\\\.)*)"', "i"));
+  if (quoted) return quoted[1].replaceAll('\\"', '"');
+  const token = value.match(new RegExp("(?:^|;)\\s*" + escaped + "=([^;]*)", "i"));
+  const result = token?.[1]?.trim() ?? "";
+  return result && !result.startsWith('"') && !/\s/.test(result) ? result : "";
+}
+
+function readPartPath(headers) {
+  if (headers["supabase-path"]) return headers["supabase-path"];
+  const disposition = headers["content-disposition"] ?? "";
+  const encoded = readDispositionValue(disposition, "filename*");
+  if (encoded) {
+    const separator = encoded.indexOf("''");
+    if (separator >= 0) {
+      try {
+        return decodeURIComponent(encoded.slice(separator + 2));
+      } catch {
+        return "";
       }
     }
-    return files;
   }
-  const body = await response.json();
-  if (Array.isArray(body?.files)) {
-    return body.files.map((file) => ({
-      path: file.name ?? file.path,
-      content: file.content,
-    }));
+  return readDispositionValue(disposition, "filename");
+}
+
+function decodeMultipartFiles(payload, boundary) {
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const delimiter = encoder.encode("--" + boundary);
+  const headerSeparator = encoder.encode("\r\n\r\n");
+  const nextPartPrefix = encoder.encode("\r\n--" + boundary);
+  const files = [];
+  let index = findBytes(payload, delimiter);
+
+  if (index < 0) throw new Error("multipart sem boundary inicial.");
+
+  while (index >= 0) {
+    let partStart = index + delimiter.length;
+    if (payload[partStart] === 45 && payload[partStart + 1] === 45) break;
+    if (payload[partStart] === 13 && payload[partStart + 1] === 10) partStart += 2;
+
+    const headerEnd = findBytes(payload, headerSeparator, partStart);
+    if (headerEnd < 0) throw new Error("parte multipart sem separador de cabeçalhos.");
+    const bodyStart = headerEnd + headerSeparator.length;
+    const next = findNextMultipartBoundary(payload, nextPartPrefix, bodyStart);
+    if (next < 0) throw new Error("multipart sem boundary de encerramento.");
+
+    const headers = parsePartHeaders(decoder.decode(payload.slice(partStart, headerEnd)));
+    const filePath = readPartPath(headers);
+    if (filePath) {
+      files.push({ path: filePath, content: decoder.decode(payload.slice(bodyStart, next)) });
+    }
+
+    index = next + 2;
   }
-  throw new Error(
-    "A resposta do Supabase não contém arquivos de origem reconhecíveis.",
-  );
+  return files;
+}
+
+async function getFunctionFiles(fetchImpl, url, token) {
+  const response = await fetchImpl(url, {
+    headers: {
+      Authorization: "Bearer " + token,
+      Accept: "multipart/form-data",
+    },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    throw new Error(
+      "Não foi possível ler o código implantado (HTTP " + response.status + ").",
+    );
+  }
+
+  const contentType = response.headers.get("content-type") || "";
+  const mediaType = contentType.split(";", 1)[0].trim().toLowerCase();
+  const boundary = contentType.match(/boundary="?([^";]+)"?/i)?.[1];
+  if (!mediaType.startsWith("multipart/") || !boundary) {
+    throw new Error(
+      "Resposta de código inesperada: a API não retornou multipart com boundary.",
+    );
+  }
+
+  const payload = new Uint8Array(await response.arrayBuffer());
+  return decodeMultipartFiles(payload, boundary);
 }
 
 async function listLocalFunctions(root) {
