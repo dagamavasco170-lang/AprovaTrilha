@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import StudyArea from "./StudyArea.jsx";
-import { questionFilterPresetsStorageKey } from "./lib/question-filter-presets.js";
+import {
+  questionFilterPresetsStorageKey,
+} from "./lib/question-filter-presets.js";
 import { questionProgressStorageKey } from "./lib/question-bank.js";
 
 function renderStudyArea({ userId = null, authClient = null } = {}) {
@@ -89,7 +91,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     expect(document.activeElement).toBe(overview);
   });
 
-  it("salva, reaplica e remove combinações de filtros do banco de questões", async () => {
+  it("salva, reaplica e remove filtros do banco de questões", async () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
@@ -185,9 +187,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     },
   );
 
-  it(
-    "salva anotações pessoais vinculadas à questão no progresso local",
-    async () => {
+  it("salva anotação no progresso local", async () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
@@ -221,7 +221,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     ).toBeInTheDocument();
   });
 
-  it("remove uma anotação sem permitir que a versão antiga reapareça na mesclagem", async () => {
+  it("remove anotação sem ressuscitar versão antiga na mesclagem", async () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
@@ -251,7 +251,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
       screen.getByText("Anotação removida deste dispositivo."),
     ).toBeInTheDocument();
   });
-  it("retoma a última questão respondida diretamente do resumo dos estudos", async () => {
+  it("retoma a última questão respondida pelo resumo dos estudos", async () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
@@ -299,7 +299,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     ).toEqual(firstOptions);
   });
 
-  it("registra a questão respondida pela tela nativa do Android para retomada", async () => {
+  it("registra questão respondida no Android para retomada", async () => {
     renderStudyArea({ userId: "user-1" });
 
     const event = new CustomEvent("editalradar:native-study-progress", {
