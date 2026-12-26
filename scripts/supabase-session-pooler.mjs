@@ -3,12 +3,14 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PROJECT_REF_PATTERN = /^[a-z0-9]{20}$/;
-const POOLER_HOST_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*\.pooler\.supabase\.com$/i;
+const POOLER_HOST_PATTERN =
+  /^[a-z0-9]+(?:-[a-z0-9]+)*\.pooler\.supabase\.com$/i;
 const DATABASE_NAME_PATTERN = /^[a-zA-Z0-9_]+$/;
 
 function encodeRfc3986(value) {
-  return encodeURIComponent(value).replace(/[!'()*]/g, (character) =>
-    `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  return encodeURIComponent(value).replace(
+    /[!'()*]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 }
 
@@ -23,7 +25,9 @@ export function buildSupabaseSessionPoolerUrl(
     throw new Error("SUPABASE_DB_PASSWORD está ausente.");
   }
   if (!Array.isArray(poolerConfig)) {
-    throw new Error("A Management API não retornou uma lista de poolers válida.");
+    throw new Error(
+      "A Management API não retornou uma lista de poolers válida.",
+    );
   }
 
   const primaryEntries = poolerConfig.filter(
@@ -56,10 +60,7 @@ export function buildSupabaseSessionPoolerUrl(
   }
 
   const database = primary.db_name;
-  if (
-    typeof database !== "string" ||
-    !DATABASE_NAME_PATTERN.test(database)
-  ) {
+  if (typeof database !== "string" || !DATABASE_NAME_PATTERN.test(database)) {
     throw new Error("A Management API retornou um nome de banco inválido.");
   }
 
