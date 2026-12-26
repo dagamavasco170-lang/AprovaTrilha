@@ -140,41 +140,50 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     );
     expect(stored).toEqual([]);
   });
-  it("limpa filtros personalizados mesmo quando a seleção ainda tem questões", () => {
-    renderStudyArea();
+  it(
+    "limpa filtros personalizados mesmo quando a seleção ainda tem questões",
+    () => {
+      renderStudyArea();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
-    fireEvent.change(screen.getByLabelText("Filtrar questões por disciplina"), {
-      target: { value: "Língua Portuguesa" },
-    });
-    fireEvent.change(screen.getByLabelText("Filtrar questões por estilo de banca"), {
-      target: { value: "FGV" },
-    });
-    fireEvent.change(screen.getByLabelText("Ordenar questões"), {
-      target: { value: "recent" },
-    });
+      fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
+      fireEvent.change(
+        screen.getByLabelText("Filtrar questões por disciplina"),
+        {
+          target: { value: "Língua Portuguesa" },
+        },
+      );
+      fireEvent.change(
+        screen.getByLabelText("Filtrar questões por estilo de banca"),
+        {
+          target: { value: "FGV" },
+        },
+      );
+      fireEvent.change(screen.getByLabelText("Ordenar questões"), {
+        target: { value: "recent" },
+      });
 
-    expect(document.querySelector(".question-card h3")).toHaveTextContent(
-      "Assinale a frase com concordância adequada.",
-    );
-    expect(
-      screen.getByRole("button", { name: "Limpar filtros" }),
-    ).toBeInTheDocument();
+      expect(document.querySelector(".question-card h3")).toHaveTextContent(
+        "Assinale a frase com concordância adequada.",
+      );
+      expect(
+        screen.getByRole("button", { name: "Limpar filtros" }),
+      ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+      fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
 
-    expect(screen.getByLabelText("Filtrar questões por disciplina")).toHaveValue(
-      "Todas",
-    );
-    expect(screen.getByLabelText("Filtrar questões por estilo de banca")).toHaveValue(
-      "Todas",
-    );
-    expect(screen.getByLabelText("Ordenar questões")).toHaveValue("original");
-    expect(
-      screen.queryByRole("button", { name: "Limpar filtros" }),
-    ).not.toBeInTheDocument();
-    expect(document.querySelector(".question-card h3")).toBeInTheDocument();
-  });
+      expect(
+        screen.getByLabelText("Filtrar questões por disciplina"),
+      ).toHaveValue("Todas");
+      expect(
+        screen.getByLabelText("Filtrar questões por estilo de banca"),
+      ).toHaveValue("Todas");
+      expect(screen.getByLabelText("Ordenar questões")).toHaveValue("original");
+      expect(
+        screen.queryByRole("button", { name: "Limpar filtros" }),
+      ).not.toBeInTheDocument();
+      expect(document.querySelector(".question-card h3")).toBeInTheDocument();
+    },
+  );
 
   it("salva anotações pessoais vinculadas à questão no progresso local", async () => {
     renderStudyArea();
