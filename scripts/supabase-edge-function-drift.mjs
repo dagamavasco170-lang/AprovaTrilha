@@ -7,7 +7,10 @@ const TIMEOUT_MS = 30_000;
 
 export function normalizeRemoteFilePath(value, slug) {
   if (typeof value !== "string" || !value.trim()) return null;
-  const path = value.replaceAll("\\", "/").replace(/^\/+/, "");
+  let path = value.replaceAll("\\", "/").replace(/^\/+/, "");
+  // A Management API pode prefixar os caminhos do bundle com "source/".
+  // Esse prefixo representa a raiz do pacote, não uma pasta do repositório.
+  if (path.startsWith("source/")) path = path.slice("source/".length);
   let mapped = null;
   if (path.startsWith("supabase/functions/")) mapped = path;
   else if (path.startsWith("functions/")) mapped = `supabase/${path}`;

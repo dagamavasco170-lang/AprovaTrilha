@@ -48,6 +48,35 @@ test("normaliza caminhos do Management API para os arquivos versionados", () => 
     normalizeRemoteFilePath("radar-ai-tutor/validation.js", "radar-ai-tutor"),
     "supabase/functions/radar-ai-tutor/validation.js",
   );
+
+  assert.equal(
+    normalizeRemoteFilePath(
+      "source/radar-ai-tutor/validation.js",
+      "radar-ai-tutor",
+    ),
+    "supabase/functions/radar-ai-tutor/validation.js",
+  );
+  assert.equal(
+    normalizeRemoteFilePath(
+      "source/supabase/functions/radar-ai-tutor/index.ts",
+      "radar-ai-tutor",
+    ),
+    "supabase/functions/radar-ai-tutor/index.ts",
+  );
+  assert.equal(
+    normalizeRemoteFilePath(
+      "source/src/radar-ai/official-question-context.js",
+      "radar-ai-tutor",
+    ),
+    "src/radar-ai/official-question-context.js",
+  );
+  assert.equal(
+    normalizeRemoteFilePath(
+      "source/supabase/functions/_shared/private-question-explanation.ts",
+      "study-question-explanation",
+    ),
+    "supabase/functions/_shared/private-question-explanation.ts",
+  );
   assert.equal(
     normalizeRemoteFilePath(
       "supabase/functions/_shared/request-body.ts",
