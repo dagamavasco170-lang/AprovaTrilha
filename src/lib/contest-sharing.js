@@ -41,7 +41,9 @@ export function buildContestSharePayload(contest, location) {
   const orgao = cleanText(contest?.orgao);
   const title = orgao ? `${cargo} — ${orgao}` : cargo;
   const officialLinks = [
-    ...new Set([contest?.sourceUrl, contest?.inscricaoUrl].filter(isTrustedOfficialUrl)),
+    ...new Set(
+      [contest?.sourceUrl, contest?.inscricaoUrl].filter(isTrustedOfficialUrl),
+    ),
   ];
   const textLines = [
     `Situação: ${cleanText(contest?.status) || "Não informada"}`,
@@ -59,10 +61,7 @@ export function buildContestSharePayload(contest, location) {
   return { title, text: textLines.join("\n"), url: shareUrl };
 }
 
-export async function shareContestPayload(
-  payload,
-  { share, writeText } = {},
-) {
+export async function shareContestPayload(payload, { share, writeText } = {}) {
   if (
     !payload ||
     typeof payload.title !== "string" ||
