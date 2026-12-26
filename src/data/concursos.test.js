@@ -207,7 +207,7 @@ describe("Atualização temporal do catálogo", () => {
     const analyst = concursos.find((item) => item.id === 201);
     const auditor = concursos.find((item) => item.id === 202);
     const editalUrl =
-      "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf";
+      "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/edital.pdf/@@download/file";
 
     expect(analyst).toBeDefined();
     expect(auditor).toBeDefined();
