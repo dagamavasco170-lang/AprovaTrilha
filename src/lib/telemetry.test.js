@@ -1,4 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+import {
+  createDiagnosticEntry,
+  sanitizeResourceTarget,
+  sanitizePagePath,
+  initializeDiagnostics,
+  diagnosticsQueueSize,
+} from "./telemetry.js";
+import { supabase } from "./supabaseClient.js";
 
 vi.mock("./supabaseClient.js", () => ({
   supabase: {
@@ -7,15 +15,6 @@ vi.mock("./supabaseClient.js", () => ({
     },
   },
 }));
-
-import { supabase } from "./supabaseClient.js";
-import {
-  createDiagnosticEntry,
-  sanitizeResourceTarget,
-  sanitizePagePath,
-  initializeDiagnostics,
-  diagnosticsQueueSize,
-} from "./telemetry.js";
 
 describe("client diagnostics payload", () => {
   it("bounds and normalizes fields and includes runtime platform", () => {
@@ -118,7 +117,6 @@ describe("sanitizePagePath", () => {
     expect(sanitizePagePath("/" + "x.".repeat(41))).toHaveLength(81);
   });
 });
-
 
 describe("diagnostics batching", () => {
   it("uploads a full batch without throwing when the queue reaches its limit", () => {
