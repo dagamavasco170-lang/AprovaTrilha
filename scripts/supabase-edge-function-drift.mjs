@@ -31,7 +31,11 @@ async function getJson(fetchImpl, url, token) {
 }
 
 function findBytes(payload, needle, fromIndex = 0) {
-  outer: for (let index = fromIndex; index <= payload.length - needle.length; index += 1) {
+  outer: for (
+    let index = fromIndex;
+    index <= payload.length - needle.length;
+    index += 1
+  ) {
     for (let offset = 0; offset < needle.length; offset += 1) {
       if (payload[index + offset] !== needle[offset]) continue outer;
     }
@@ -46,8 +50,10 @@ function findNextMultipartBoundary(payload, boundaryPrefix, fromIndex = 0) {
     const index = findBytes(payload, boundaryPrefix, offset);
     if (index < 0) return -1;
     const suffixIndex = index + boundaryPrefix.length;
-    const closing = payload[suffixIndex] === 45 && payload[suffixIndex + 1] === 45;
-    const nextPart = payload[suffixIndex] === 13 && payload[suffixIndex + 1] === 10;
+    const closing =
+      payload[suffixIndex] === 45 && payload[suffixIndex + 1] === 45;
+    const nextPart =
+      payload[suffixIndex] === 13 && payload[suffixIndex + 1] === 10;
     if (closing || nextPart) return index;
     offset = index + 1;
   }
@@ -59,17 +65,22 @@ function parsePartHeaders(rawHeaders) {
   for (const line of rawHeaders.split("\r\n")) {
     const separator = line.indexOf(":");
     if (separator < 0) continue;
-    headers[line.slice(0, separator).trim().toLowerCase()] =
-      line.slice(separator + 1).trim();
+    headers[line.slice(0, separator).trim().toLowerCase()] = line
+      .slice(separator + 1)
+      .trim();
   }
   return headers;
 }
 
 function readDispositionValue(value, parameter) {
   const escaped = parameter.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
-  const quoted = value.match(new RegExp("(?:^|;)\\s*" + escaped + '="((?:[^"\\\\]|\\\\.)*)"', "i"));
+  const quoted = value.match(
+    new RegExp("(?:^|;)\\s*" + escaped + '="((?:[^"\\\\]|\\\\.)*)"', "i"),
+  );
   if (quoted) return quoted[1].replaceAll('\\"', '"');
-  const token = value.match(new RegExp("(?:^|;)\\s*" + escaped + "=([^;]*)", "i"));
+  const token = value.match(
+    new RegExp("(?:^|;)\\s*" + escaped + "=([^;]*)", "i"),
+  );
   const result = token?.[1]?.trim() ?? "";
   return result && !result.startsWith('"') && !/\s/.test(result) ? result : "";
 }
@@ -105,18 +116,25 @@ function decodeMultipartFiles(payload, boundary) {
   while (index >= 0) {
     let partStart = index + delimiter.length;
     if (payload[partStart] === 45 && payload[partStart + 1] === 45) break;
-    if (payload[partStart] === 13 && payload[partStart + 1] === 10) partStart += 2;
+    if (payload[partStart] === 13 && payload[partStart + 1] === 10)
+      partStart += 2;
 
     const headerEnd = findBytes(payload, headerSeparator, partStart);
-    if (headerEnd < 0) throw new Error("parte multipart sem separador de cabeçalhos.");
+    if (headerEnd < 0)
+      throw new Error("parte multipart sem separador de cabeçalhos.");
     const bodyStart = headerEnd + headerSeparator.length;
     const next = findNextMultipartBoundary(payload, nextPartPrefix, bodyStart);
     if (next < 0) throw new Error("multipart sem boundary de encerramento.");
 
-    const headers = parsePartHeaders(decoder.decode(payload.slice(partStart, headerEnd)));
+    const headers = parsePartHeaders(
+      decoder.decode(payload.slice(partStart, headerEnd)),
+    );
     const filePath = readPartPath(headers);
     if (filePath) {
-      files.push({ path: filePath, content: decoder.decode(payload.slice(bodyStart, next)) });
+      files.push({
+        path: filePath,
+        content: decoder.decode(payload.slice(bodyStart, next)),
+      });
     }
 
     index = next + 2;
@@ -134,7 +152,9 @@ async function getFunctionFiles(fetchImpl, url, token) {
   });
   if (!response.ok) {
     throw new Error(
-      "Não foi possível ler o código implantado (HTTP " + response.status + ").",
+      "Não foi possível ler o código implantado (HTTP " +
+        response.status +
+        ").",
     );
   }
 
