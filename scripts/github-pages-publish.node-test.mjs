@@ -19,10 +19,10 @@ test("detecta mudanças no app e no workflow do Pages", () => {
   assert.ok(webChangeDetection.includes("src/"));
   assert.ok(webChangeDetection.includes("public/"));
   assert.ok(
-    webChangeDetection.includes("|scripts/github-pages-path\.mjs$"),
+    webChangeDetection.includes("|scripts/github-pages-path\\.mjs$"),
   );
   assert.ok(
-    webChangeDetection.includes("|\.github/workflows/build\.yml$"),
+    webChangeDetection.includes("|\\.github/workflows/build\\.yml$"),
   );
 });
 
