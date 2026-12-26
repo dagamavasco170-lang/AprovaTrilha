@@ -45,10 +45,7 @@ test("preserva os gates manuais de publicação e migrations", () => {
   assert.match(deployJob, /github\.event_name == 'workflow_dispatch'/);
   assert.match(deployJob, /inputs\.publish_site/);
   assert.match(deployJob, /inputs\.release_production/);
-  assert.match(
-    deployJob,
-    /needs\.supabase-migrations\.result == 'success'/,
-  );
+  assert.match(deployJob, /needs\.supabase-migrations\.result == 'success'/);
   assert.match(
     deployJob,
     /needs\.supabase-migrations-preflight\.outputs\.pending == 'false'/,
