@@ -44,7 +44,10 @@ describe("compartilhamento de fichas de concursos", () => {
 
   it("inclui aviso preliminar e somente fontes oficiais HTTPS", () => {
     const payload = buildContestSharePayload(
-      { ...contest, preliminar: true },
+      {
+        ...contest,
+        status: "Concurso listado · verificar edital e cronograma",
+      },
       pageLocation,
     );
 
