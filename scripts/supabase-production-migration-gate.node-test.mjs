@@ -77,9 +77,7 @@ test("GitHub Pages publica mudanças web na main somente após build e preflight
     deploy.includes("needs.build.outputs.web_deploy_required == 'true'"),
   );
   assert.ok(
-    deploy.includes(
-      "needs.supabase-migrations-preflight.result == 'success'",
-    ),
+    deploy.includes("needs.supabase-migrations-preflight.result == 'success'"),
   );
   assert.ok(deploy.includes("github.event_name == 'push'"));
   assert.ok(
