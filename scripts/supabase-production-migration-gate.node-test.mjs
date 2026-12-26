@@ -61,7 +61,7 @@ test("preflight detecta migrations pendentes em leitura e falha de forma fechada
   assert.ok(!preflight.includes("supabase db push --yes"));
 });
 
-test("GitHub Pages permite publicação manual isolada quando o preflight está limpo", () => {
+test("GitHub Pages publica mudanças web na main somente após build e preflight limpo", () => {
   const input = webWorkflow.slice(
     webWorkflow.indexOf("  workflow_dispatch:"),
     webWorkflow.indexOf("\n\npermissions:"),
@@ -71,16 +71,24 @@ test("GitHub Pages permite publicação manual isolada quando o preflight está 
   assert.ok(input.includes("release_production:"));
   assert.ok(input.includes("publish_site:"));
   assert.ok(input.includes("default: false"));
-  assert.ok(deploy.includes("github.event_name == 'workflow_dispatch'"));
-  assert.ok(deploy.includes("inputs.release_production"));
-  assert.ok(deploy.includes("inputs.publish_site"));
-  assert.ok(deploy.includes("needs.supabase-migrations.result == 'success'"));
+  assert.ok(deploy.includes("github.ref == 'refs/heads/main'"));
+  assert.ok(deploy.includes("needs.build.result == 'success'"));
+  assert.ok(
+    deploy.includes("needs.build.outputs.web_deploy_required == 'true'"),
+  );
+  assert.ok(
+    deploy.includes("needs.supabase-migrations-preflight.result == 'success'"),
+  );
+  assert.ok(deploy.includes("github.event_name == 'push'"));
   assert.ok(
     deploy.includes(
       "needs.supabase-migrations-preflight.outputs.pending == 'false'",
     ),
   );
-  assert.ok(!deploy.includes("github.event_name == 'push'"));
+  assert.ok(deploy.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(deploy.includes("inputs.release_production"));
+  assert.ok(deploy.includes("inputs.publish_site"));
+  assert.ok(deploy.includes("needs.supabase-migrations.result == 'success'"));
   assert.ok(
     deploy.includes(
       "needs: [build, supabase-migrations-preflight, supabase-migrations]",
