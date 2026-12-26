@@ -141,7 +141,7 @@ function enqueue(entry) {
   if (!supabase || !entry.message) return;
   if (queue.length >= MAX_QUEUE) queue.shift();
   queue.push(entry);
-  if (queue.length >= BATCH_SIZE) void flush();
+  if (queue.length >= BATCH_SIZE) void flushDiagnostics();
 }
 
 export async function flushDiagnostics() {
