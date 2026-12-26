@@ -4925,3 +4925,18 @@ html[data-theme="dark"] .video-lessons-filters select,html[data-theme="dark"] .v
 :root[data-theme="dark"] .question-note-card{border-color:#344b53;background:#1c2e32}
 :root[data-theme="dark"] .question-note-card label{color:#d6e7e2}
 :root[data-theme="dark"] .question-note-card textarea{border-color:#49616a;background:#142329;color:#e5edf8}
+
+/* Reset rápido para combinações de filtros no banco de questões. */
+.study-question-bank .question-filter-actions{
+  display:flex;
+  justify-content:flex-end;
+  margin-top:8px;
+}
+.study-question-bank .question-filter-actions .detail-btn{
+  min-height:40px;
+}
+@media(max-width:480px){
+  .study-question-bank .question-filter-actions .detail-btn{
+    width:100%;
+  }
+}
