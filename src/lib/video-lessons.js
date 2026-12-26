@@ -66,13 +66,14 @@ export const videoLessons = [
   {
     id: "administrativo-principios-2026",
     title:
-      "Direito Administrativo para Concursos | Princípios da Administração Pública - Teoria Completa",
+      "Direito Administrativo para Concursos | Princípios da Administração " +
+      "Pública - Teoria Completa",
     subject: "Direito Administrativo",
     topic: "Princípios da Administração Pública",
     channel: "Focus Concursos",
     videoId: "9-W-v3V0Iz8",
     description:
-      "Aula sobre princípios expressos e implícitos da Administração Pública, com exemplos e questões comentadas.",
+      "Aula sobre princípios expressos e implícitos, com exemplos e questões comentadas.",
     sourceUrl: "https://www.youtube.com/watch?v=9-W-v3V0Iz8",
   },
 ];
