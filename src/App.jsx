@@ -2091,7 +2091,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
               </div>
               <div className="detail-hero-actions">
                 <button
-                  className="detail-share-btn"
+                  className="detail-favorite-btn"
                   type="button"
                   onClick={shareSelectedContest}
                   disabled={shareBusy}
