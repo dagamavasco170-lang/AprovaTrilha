@@ -1,0 +1,103 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  buildContestSharePayload,
+  shareContestPayload,
+} from "./contest-sharing.js";
+
+const pageLocation = {
+  origin: "https://dagamavasco170-lang.github.io",
+  pathname: "/editalradar/",
+  search: "?session=must-not-be-shared",
+};
+
+const contest = {
+  id: "pc/al 2026",
+  cargo: "Delegado",
+  orgao: "Polícia Civil",
+  status: "Inscrições abertas",
+  sourceUrl: "https://www.gov.br/pcal/edital",
+  inscricaoUrl: "https://conhecimento.fgv.br/concursos/pcal26",
+  salarySourceUrl: "https://attacker.example/fonte-falsa",
+};
+
+describe("compartilhamento de fichas de concursos", () => {
+  it("gera link profundo codificado e não repassa parâmetros da sessão", () => {
+    const payload = buildContestSharePayload(contest, pageLocation);
+
+    expect(payload).toMatchObject({
+      title: "Delegado — Polícia Civil",
+      url:
+        "https://dagamavasco170-lang.github.io/editalradar/#concurso/pc%2Fal%202026?origem=concursos",
+    });
+    expect(payload.url).not.toContain("session=");
+  });
+
+  it("inclui alerta de dados preliminares e somente fontes oficiais HTTPS", () => {
+    const payload = buildContestSharePayload(
+      { ...contest, preliminar: true },
+      pageLocation,
+    );
+
+    expect(payload.text).toContain("Registro preliminar: confirme as informações na fonte oficial.");
+    expect(payload.text).toContain("https://www.gov.br/pcal/edital");
+    expect(payload.text).toContain("https://conhecimento.fgv.br/concursos/pcal26");
+    expect(payload.text).not.toContain("attacker.example");
+  });
+
+  it("usa a folha de compartilhamento do navegador quando disponível", async () => {
+    const payload = buildContestSharePayload(contest, pageLocation);
+    const share = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn();
+
+    await expect(shareContestPayload(payload, { share, writeText })).resolves.toBe(
+      "shared",
+    );
+    expect(share).toHaveBeenCalledWith({
+      title: "Delegado — Polícia Civil",
+      text: expect.stringContaining("Situação: Inscrições abertas"),
+      url: payload.url,
+    });
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("copia o conteúdo completo quando a API de compartilhamento não existe", async () => {
+    const payload = buildContestSharePayload(contest, pageLocation);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+
+    await expect(shareContestPayload(payload, { writeText })).resolves.toBe(
+      "copied",
+    );
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining(payload.url),
+    );
+    expect(writeText.mock.calls[0][0]).toContain("https://www.gov.br/pcal/edital");
+  });
+
+  it("não tenta copiar quando o estudante cancela a folha de compartilhamento", async () => {
+    const payload = buildContestSharePayload(contest, pageLocation);
+    const share = vi.fn().mockRejectedValue(
+      Object.assign(new Error("cancelled"), { name: "AbortError" }),
+    );
+    const writeText = vi.fn();
+
+    await expect(shareContestPayload(payload, { share, writeText })).resolves.toBe(
+      "cancelled",
+    );
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("recusa links não seguros e fichas sem identificador", () => {
+    expect(
+      buildContestSharePayload(contest, {
+        ...pageLocation,
+        origin: "http://example.com",
+      }),
+    ).toBeNull();
+    expect(buildContestSharePayload({ ...contest, id: " " }, pageLocation)).toBeNull();
+  });
+
+  it("retorna indisponível quando o navegador não oferece nenhum recurso", async () => {
+    const payload = buildContestSharePayload(contest, pageLocation);
+    await expect(shareContestPayload(payload)).resolves.toBe("unavailable");
+  });
+});
