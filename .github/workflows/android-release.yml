@@ -530,8 +530,9 @@ jobs:
     name: Verify production migrations before Android release
     if: >-
       github.ref == 'refs/heads/main' &&
-      github.event_name == 'push'
-    needs: [freshness]
+      github.event_name == 'push' &&
+      needs.android-build.outputs.release_required == 'true'
+    needs: [freshness, android-build]
     outputs:
       pending: ${{ steps.detect-pending.outputs.pending }}
     permissions:
@@ -560,14 +561,43 @@ jobs:
           version: 3.4.0
       - name: Initialize Supabase configuration
         run: supabase init
-      - name: Validate remote migration history (read-only)
-        run: supabase migration list --remote="$SUPABASE_PROJECT_REF" --password="$SUPABASE_DB_PASSWORD"
-      - name: Detect unapplied production migrations (read-only)
-        id: detect-pending
+      - name: Resolve IPv4 session pooler endpoint from Supabase Management API
+        id: pooler
         shell: bash
         run: |
           set -euo pipefail
-          dry_run_output="$(supabase db push --dry-run --remote="$SUPABASE_PROJECT_REF" --password="$SUPABASE_DB_PASSWORD" 2>&1)" || {
+          response_file="$RUNNER_TEMP/supabase-pooler-config.json"
+          trap 'rm -f "$response_file"' EXIT
+          http_status="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --output "$response_file" \
+            --write-out '%{http_code}' \
+            --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --header "Accept: application/json" \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/database/pooler")"
+          if [ "$http_status" != "200" ]; then
+            if [ "$http_status" = "401" ] || [ "$http_status" = "403" ]; then
+              echo "::error::A Management API do Supabase negou a leitura da configuração do pooler. O token precisa da permissão database:read."
+            else
+              echo "::error::Não foi possível ler a configuração real do pooler Supabase (HTTP $http_status)."
+            fi
+            exit 1
+          fi
+          session_url="$(node scripts/supabase-session-pooler.mjs "$response_file")"
+          echo "::add-mask::$session_url"
+          printf 'url=%s\n' "$session_url" >> "$GITHUB_OUTPUT"
+          echo "Endpoint de sessão IPv4 do banco resolvido pela configuração oficial do projeto."
+      - name: Validate remote migration history (read-only)
+        env:
+          SUPABASE_SESSION_POOLER_URL: ${{ steps.pooler.outputs.url }}
+        run: supabase migration list --remote="$SUPABASE_SESSION_POOLER_URL"
+      - name: Detect unapplied production migrations (read-only)
+        id: detect-pending
+        shell: bash
+        env:
+          SUPABASE_SESSION_POOLER_URL: ${{ steps.pooler.outputs.url }}
+        run: |
+          set -euo pipefail
+          dry_run_output="$(supabase db push --dry-run --remote="$SUPABASE_SESSION_POOLER_URL" 2>&1)" || {
             printf '%s\n' "$dry_run_output"
             echo "::error::Unable to verify Supabase production migration state."
             exit 1
