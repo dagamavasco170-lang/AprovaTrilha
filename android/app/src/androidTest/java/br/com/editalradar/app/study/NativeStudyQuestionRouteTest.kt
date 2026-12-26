@@ -1,12 +1,13 @@
 package br.com.editalradar.app.study
 
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -50,7 +51,7 @@ class NativeStudyQuestionRouteTest {
         composeRule
             .onNodeWithText("Enunciado oficial  sem normalizar.")
             .assertIsDisplayed()
-        composeRule.onNodeWithText("Página original da prova").assertDoesNotExist()
+        composeRule.onAllNodesWithText("Página original da prova").assertCountEquals(0)
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("a. Alternativa A"))
         composeRule.onNodeWithText("a. Alternativa A").performClick()
         composeRule.onNodeWithText("Responder").performClick()
@@ -118,10 +119,10 @@ class NativeStudyQuestionRouteTest {
         }
 
         composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
-        composeRule.onNodeWithText("Página original da prova").assertDoesNotExist()
+        composeRule.onAllNodesWithText("Página original da prova").assertCountEquals(0)
         composeRule
-            .onNodeWithText("Não foi possível carregar a imagem da página original.")
-            .assertDoesNotExist()
+            .onAllNodesWithText("Não foi possível carregar a imagem da página original.")
+            .assertCountEquals(0)
     }
 
     @Test
