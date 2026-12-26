@@ -28,10 +28,7 @@ test("usa o host primário retornado pela API e força o modo session IPv4", () 
     }),
   );
 
-  assert.equal(
-    connection.hostname,
-    "aws-1-us-east-2.pooler.supabase.com",
-  );
+  assert.equal(connection.hostname, "aws-1-us-east-2.pooler.supabase.com");
   assert.equal(connection.port, "5432");
   assert.equal(connection.username, `postgres.${projectRef}`);
   assert.equal(connection.password, "secret");
@@ -90,10 +87,10 @@ test("falha de forma fechada quando não existe exatamente um PRIMARY", () => {
   );
   assert.throws(
     () =>
-      buildSupabaseSessionPoolerUrl(
-        [sampleConfig[1], sampleConfig[1]],
-        { projectRef, password: "secret" },
-      ),
+      buildSupabaseSessionPoolerUrl([sampleConfig[1], sampleConfig[1]], {
+        projectRef,
+        password: "secret",
+      }),
     /exatamente um pooler.*PRIMARY/,
   );
 });
@@ -106,10 +103,10 @@ test("rejeita host direto ou host de pooler fora do domínio Supabase", () => {
   ]) {
     assert.throws(
       () =>
-        buildSupabaseSessionPoolerUrl(
-          [{ ...sampleConfig[1], db_host: host }],
-          { projectRef, password: "secret" },
-        ),
+        buildSupabaseSessionPoolerUrl([{ ...sampleConfig[1], db_host: host }], {
+          projectRef,
+          password: "secret",
+        }),
       /host compartilhado.*válido/,
     );
   }
