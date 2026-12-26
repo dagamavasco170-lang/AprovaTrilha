@@ -59,14 +59,32 @@ export const concursos = [
     vinculo: "Carreira Tributária e Aduaneira · Concurso 2026",
     nivel: "Superior",
     vagas: 116,
-    atoOficial: "Portaria MGI nº 5.505, de 03/07/2026",
-    status: "Autorizado · pré-edital",
+    atoOficial:
+      "Edital nº 1/2026, de 17/12/2026 · Portaria MGI nº 5.505, de 03/07/2026",
+    status: "Inscrições abertas até 04/02/2027 às 16h",
     area: "Federal",
     estado: "Brasil",
     sourceUrl:
-      "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/servidores/concurso-publico-2026",
+      "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/concursos-publicos/concurso-publico-2026/concurso-publico-2026",
+    inscricaoUrl: "https://conhecimento.fgv.br/concursos/rfb26",
+    periodoInscricao: {
+      inicio: "2026-12-21",
+      fim: "2027-02-04",
+      inicioHoraLocal: "16:00",
+      fimHoraLocal: "16:00",
+      fonteUrl:
+        "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf",
+      verificadoEm: "2026-12-26",
+    },
+    documentos: [
+      {
+        description: "Edital de abertura nº 1/2026, publicado no DOU em 18/12/2026.",
+        url:
+          "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf",
+      },
+    ],
     observacao:
-      "A Receita Federal informa 116 cargos autorizados para Analista-Tributário. A página oficial atualizada em novembro de 2026 registra a criação de comissão e grupo de trabalho para condução do concurso.",
+      "Edital publicado em 18/12/2026: são 116 vagas para Analista-Tributário. As inscrições ocorrem de 21/12/2026 a 04/02/2027, até 16h (horário de Brasília), no portal da FGV. O certame também oferece 30 vagas para Auditor-Fiscal, em ficha separada. A seleção inclui provas objetiva e discursiva, pesquisa de vida pregressa e curso de formação profissional.";
   },
   {
     id: 202,
@@ -76,14 +94,32 @@ export const concursos = [
     vinculo: "Carreira Tributária e Aduaneira · Concurso 2026",
     nivel: "Superior",
     vagas: 30,
-    atoOficial: "Portaria MGI nº 5.505, de 03/07/2026",
-    status: "Autorizado · pré-edital",
+    atoOficial:
+      "Edital nº 1/2026, de 17/12/2026 · Portaria MGI nº 5.505, de 03/07/2026",
+    status: "Inscrições abertas até 04/02/2027 às 16h",
     area: "Federal",
     estado: "Brasil",
     sourceUrl:
-      "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/servidores/concurso-publico-2026",
+      "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/concursos-publicos/concurso-publico-2026/concurso-publico-2026",
+    inscricaoUrl: "https://conhecimento.fgv.br/concursos/rfb26",
+    periodoInscricao: {
+      inicio: "2026-12-21",
+      fim: "2027-02-04",
+      inicioHoraLocal: "16:00",
+      fimHoraLocal: "16:00",
+      fonteUrl:
+        "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf",
+      verificadoEm: "2026-12-26",
+    },
+    documentos: [
+      {
+        description: "Edital de abertura nº 1/2026, publicado no DOU em 18/12/2026.",
+        url:
+          "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf",
+      },
+    ],
     observacao:
-      "A Receita Federal informa 30 cargos autorizados para Auditor-Fiscal. A página oficial atualizada em novembro de 2026 registra a criação de comissão e grupo de trabalho para condução do concurso.",
+      "Edital publicado em 18/12/2026: são 30 vagas para Auditor-Fiscal. As inscrições ocorrem de 21/12/2026 a 04/02/2027, até 16h (horário de Brasília), no portal da FGV. O certame também oferece 116 vagas para Analista-Tributário, em ficha separada. A seleção inclui provas objetiva e discursiva, pesquisa de vida pregressa e curso de formação profissional.";
   },
   {
     id: 301,
