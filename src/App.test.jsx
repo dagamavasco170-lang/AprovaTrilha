@@ -1016,7 +1016,15 @@ describe("Cerne Concursos", () => {
       window.navigator,
       "clipboard",
     );
+    const originalShare = Object.getOwnPropertyDescriptor(
+      window.navigator,
+      "share",
+    );
     const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window.navigator, "share", {
+      configurable: true,
+      value: undefined,
+    });
     Object.defineProperty(window.navigator, "clipboard", {
       configurable: true,
       value: { writeText },
@@ -1048,6 +1056,11 @@ describe("Cerne Concursos", () => {
         Object.defineProperty(window.navigator, "clipboard", originalClipboard);
       } else {
         delete window.navigator.clipboard;
+      }
+      if (originalShare) {
+        Object.defineProperty(window.navigator, "share", originalShare);
+      } else {
+        delete window.navigator.share;
       }
     }
   });
