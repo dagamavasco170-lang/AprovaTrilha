@@ -156,7 +156,8 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
       target: { value: "recent" },
     });
 
-    expect(document.querySelector(".question-card h3")).toHaveTextContent(      "Assinale a frase com concordância adequada.",
+    expect(document.querySelector(".question-card h3")).toHaveTextContent(
+      "Assinale a frase com concordância adequada.",
     );
     expect(
       screen.getByRole("button", { name: "Limpar filtros" }),
@@ -235,7 +236,8 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
           updatedAt: expect.any(String),
         }),
       ]);
-    });    expect(noteField).toHaveValue("");
+    });
+    expect(noteField).toHaveValue("");
     expect(
       screen.getByText("Anotação removida deste dispositivo."),
     ).toBeInTheDocument();
