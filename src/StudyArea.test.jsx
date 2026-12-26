@@ -1,9 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import StudyArea from "./StudyArea.jsx";
-import {
-  questionFilterPresetsStorageKey,
-} from "./lib/question-filter-presets.js";
+import { questionFilterPresetsStorageKey } from "./lib/question-filter-presets.js";
 import { questionProgressStorageKey } from "./lib/question-bank.js";
 
 function renderStudyArea({ userId = null, authClient = null } = {}) {
@@ -80,7 +78,6 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
 
     const overview = screen.getByRole("tab", { name: "Visão geral" });
     const plan = screen.getByRole("tab", { name: "Plano de estudos" });
-
     overview.focus();
     expect(document.activeElement).toBe(overview);
 
@@ -142,50 +139,43 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     );
     expect(stored).toEqual([]);
   });
-  it(
-    "limpa filtros personalizados mesmo quando a seleção ainda tem questões",
-    () => {
-      renderStudyArea();
+  it("limpa filtros personalizados mesmo quando a seleção ainda tem questões", () => {
+    renderStudyArea();
 
-      fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
-      fireEvent.change(
-        screen.getByLabelText("Filtrar questões por disciplina"),
-        {
-          target: { value: "Língua Portuguesa" },
-        },
-      );
-      fireEvent.change(
-        screen.getByLabelText("Filtrar questões por estilo de banca"),
-        {
-          target: { value: "FGV" },
-        },
-      );
-      fireEvent.change(screen.getByLabelText("Ordenar questões"), {
-        target: { value: "recent" },
-      });
+    fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
+    fireEvent.change(screen.getByLabelText("Filtrar questões por disciplina"), {
+      target: { value: "Língua Portuguesa" },
+    });
+    fireEvent.change(
+      screen.getByLabelText("Filtrar questões por estilo de banca"),
+      {
+        target: { value: "FGV" },
+      },
+    );
+    fireEvent.change(screen.getByLabelText("Ordenar questões"), {
+      target: { value: "recent" },
+    });
 
-      expect(document.querySelector(".question-card h3")).toHaveTextContent(
-        "Assinale a frase com concordância adequada.",
-      );
-      expect(
-        screen.getByRole("button", { name: "Limpar filtros" }),
-      ).toBeInTheDocument();
+    expect(document.querySelector(".question-card h3")).toHaveTextContent(      "Assinale a frase com concordância adequada.",
+    );
+    expect(
+      screen.getByRole("button", { name: "Limpar filtros" }),
+    ).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
 
-      expect(
-        screen.getByLabelText("Filtrar questões por disciplina"),
-      ).toHaveValue("Todas");
-      expect(
-        screen.getByLabelText("Filtrar questões por estilo de banca"),
-      ).toHaveValue("Todas");
-      expect(screen.getByLabelText("Ordenar questões")).toHaveValue("original");
-      expect(
-        screen.queryByRole("button", { name: "Limpar filtros" }),
-      ).not.toBeInTheDocument();
-      expect(document.querySelector(".question-card h3")).toBeInTheDocument();
-    },
-  );
+    expect(
+      screen.getByLabelText("Filtrar questões por disciplina"),
+    ).toHaveValue("Todas");
+    expect(
+      screen.getByLabelText("Filtrar questões por estilo de banca"),
+    ).toHaveValue("Todas");
+    expect(screen.getByLabelText("Ordenar questões")).toHaveValue("original");
+    expect(
+      screen.queryByRole("button", { name: "Limpar filtros" }),
+    ).not.toBeInTheDocument();
+    expect(document.querySelector(".question-card h3")).toBeInTheDocument();
+  });
 
   it("salva anotação no progresso local", async () => {
     renderStudyArea();
@@ -245,8 +235,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
           updatedAt: expect.any(String),
         }),
       ]);
-    });
-    expect(noteField).toHaveValue("");
+    });    expect(noteField).toHaveValue("");
     expect(
       screen.getByText("Anotação removida deste dispositivo."),
     ).toBeInTheDocument();
