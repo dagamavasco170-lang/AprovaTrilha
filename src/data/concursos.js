@@ -84,7 +84,7 @@ export const concursos = [
       },
     ],
     observacao:
-      "Edital publicado em 18/12/2026: são 116 vagas para Analista-Tributário. As inscrições ocorrem de 21/12/2026 a 04/02/2027, até 16h (horário de Brasília), no portal da FGV. O certame também oferece 30 vagas para Auditor-Fiscal, em ficha separada. A seleção inclui provas objetiva e discursiva, pesquisa de vida pregressa e curso de formação profissional.";
+      "Edital publicado em 18/12/2026: são 116 vagas para Analista-Tributário. As inscrições ocorrem de 21/12/2026 a 04/02/2027, até 16h (horário de Brasília), no portal da FGV. O certame também oferece 30 vagas para Auditor-Fiscal, em ficha separada. A seleção inclui provas objetiva e discursiva, pesquisa de vida pregressa e curso de formação profissional.",
   },
   {
     id: 202,
@@ -119,7 +119,7 @@ export const concursos = [
       },
     ],
     observacao:
-      "Edital publicado em 18/12/2026: são 30 vagas para Auditor-Fiscal. As inscrições ocorrem de 21/12/2026 a 04/02/2027, até 16h (horário de Brasília), no portal da FGV. O certame também oferece 116 vagas para Analista-Tributário, em ficha separada. A seleção inclui provas objetiva e discursiva, pesquisa de vida pregressa e curso de formação profissional.";
+      "Edital publicado em 18/12/2026: são 30 vagas para Auditor-Fiscal. As inscrições ocorrem de 21/12/2026 a 04/02/2027, até 16h (horário de Brasília), no portal da FGV. O certame também oferece 116 vagas para Analista-Tributário, em ficha separada. A seleção inclui provas objetiva e discursiva, pesquisa de vida pregressa e curso de formação profissional.",
   },
   {
     id: 301,
