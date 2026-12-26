@@ -552,9 +552,10 @@ private fun NativeContestDetailContent(
                         }
                         TextButton(
                             onClick = { onShareContest(detail) },
-                            modifier = Modifier.semantics {
-                                contentDescription = "Compartilhar concurso ${detail.cargo}"
-                            },
+                            modifier =
+                                Modifier.semantics {
+                                    contentDescription = "Compartilhar concurso ${detail.cargo}"
+                                },
                         ) {
                             Text("Compartilhar concurso")
                         }
