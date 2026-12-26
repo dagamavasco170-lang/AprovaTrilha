@@ -11,8 +11,7 @@ const webChangeDetection =
     /      - name: Detect web app changes[\s\S]*?(?=\n      - name: )/,
   )?.[0] || "";
 const deployJobStart = workflow.indexOf("\n  deploy:\n");
-const deployJob =
-  deployJobStart < 0 ? "" : workflow.slice(deployJobStart);
+const deployJob = deployJobStart < 0 ? "" : workflow.slice(deployJobStart);
 const normalizedDeployJob = deployJob.replace(/\s+/g, " ");
 const pushPublishGate = [
   "github.event_name == 'push' &&",
@@ -23,12 +22,8 @@ test("detecta mudanças no app e no workflow do Pages", () => {
   assert.notEqual(webChangeDetection, "");
   assert.ok(webChangeDetection.includes("src/"));
   assert.ok(webChangeDetection.includes("public/"));
-  assert.ok(
-    webChangeDetection.includes("|scripts/github-pages-path\\.mjs$"),
-  );
-  assert.ok(
-    webChangeDetection.includes("|\\.github/workflows/build\\.yml$"),
-  );
+  assert.ok(webChangeDetection.includes("|scripts/github-pages-path\\.mjs$"));
+  assert.ok(webChangeDetection.includes("|\\.github/workflows/build\\.yml$"));
 });
 
 test("publica push da main após build e preflight limpo", () => {
