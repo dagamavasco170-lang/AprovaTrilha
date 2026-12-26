@@ -32,6 +32,15 @@ describe("compartilhamento de fichas de concursos", () => {
     expect(payload.url).not.toContain("session=");
   });
 
+  it("preserva espaços internos do identificador ao criar o link", () => {
+    const payload = buildContestSharePayload(
+      { ...contest, id: "pc/al  2026" },
+      pageLocation,
+    );
+
+    expect(payload.url).toContain("#concurso/pc%2Fal%20%202026?origem=concursos");
+  });
+
   it("inclui aviso preliminar e somente fontes oficiais HTTPS", () => {
     const payload = buildContestSharePayload(
       { ...contest, preliminar: true },
