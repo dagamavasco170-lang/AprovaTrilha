@@ -73,14 +73,14 @@ export const concursos = [
       inicioHoraLocal: "16:00",
       fimHoraLocal: "16:00",
       fonteUrl:
-        "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf",
+        "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/edital.pdf/@@download/file",
       verificadoEm: "2026-12-26",
     },
     documentos: [
       {
         description: "Edital de abertura nº 1/2026 (DOU de 18/12/2026).",
         url:
-          "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf",
+          "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/edital.pdf/@@download/file",
       },
     ],
     observacao:
@@ -112,14 +112,14 @@ export const concursos = [
       inicioHoraLocal: "16:00",
       fimHoraLocal: "16:00",
       fonteUrl:
-        "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf",
+        "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/edital.pdf/@@download/file",
       verificadoEm: "2026-12-26",
     },
     documentos: [
       {
         description: "Edital de abertura nº 1/2026 (DOU de 18/12/2026).",
         url:
-          "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf",
+          "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/edital.pdf/@@download/file",
       },
     ],
     observacao:
