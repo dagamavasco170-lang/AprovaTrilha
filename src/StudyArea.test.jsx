@@ -185,7 +185,9 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     },
   );
 
-  it("salva anotações pessoais vinculadas à questão no progresso local", async () => {
+  it(
+    "salva anotações pessoais vinculadas à questão no progresso local",
+    async () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
