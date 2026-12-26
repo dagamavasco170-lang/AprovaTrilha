@@ -216,3 +216,38 @@ test("falha de forma fechada quando credenciais ou resposta da API estão ausent
     /SUPABASE_PROJECT_REF/,
   );
 });
+
+
+test("falha de forma fechada quando a API retorna ESZip/JSON em vez de multipart", async () => {
+  const root = await mkdtemp(join(tmpdir(), "edge-drift-unexpected-body-"));
+  try {
+    await mkdir(join(root, "supabase/functions/demo"), { recursive: true });
+    await writeFile(
+      join(root, "supabase/functions/demo/index.ts"),
+      "export {};\\n",
+    );
+
+    const fetchImpl = async (url, options) => {
+      if (url.endsWith("/functions")) {
+        return makeResponse(JSON.stringify([{ slug: "demo", version: 6 }]));
+      }
+      if (url.endsWith("/functions/demo/body")) {
+        assert.equal(options.headers.Accept, "multipart/form-data");
+        return makeResponse(JSON.stringify({ bundle: "not-source-files" }));
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    };
+
+    await assert.rejects(
+      auditSupabaseEdgeFunctionDrift({
+        token: "read-only-token",
+        projectRef: "project-ref",
+        repoRoot: root,
+        fetchImpl,
+      }),
+      /multipart/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
