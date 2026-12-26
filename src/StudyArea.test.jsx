@@ -78,7 +78,6 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
 
     const overview = screen.getByRole("tab", { name: "Visão geral" });
     const plan = screen.getByRole("tab", { name: "Plano de estudos" });
-
     overview.focus();
     expect(document.activeElement).toBe(overview);
 
@@ -89,7 +88,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     expect(document.activeElement).toBe(overview);
   });
 
-  it("salva, reaplica e remove combinações de filtros do banco de questões", async () => {
+  it("salva, reaplica e remove filtros do banco de questões", async () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
@@ -140,7 +139,46 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     );
     expect(stored).toEqual([]);
   });
-  it("salva anotações pessoais vinculadas à questão no progresso local", async () => {
+  it("limpa filtros personalizados mesmo quando a seleção ainda tem questões", () => {
+    renderStudyArea();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
+    fireEvent.change(screen.getByLabelText("Filtrar questões por disciplina"), {
+      target: { value: "Língua Portuguesa" },
+    });
+    fireEvent.change(
+      screen.getByLabelText("Filtrar questões por estilo de banca"),
+      {
+        target: { value: "FGV" },
+      },
+    );
+    fireEvent.change(screen.getByLabelText("Ordenar questões"), {
+      target: { value: "recent" },
+    });
+
+    expect(document.querySelector(".question-card h3")).toHaveTextContent(
+      "Assinale a frase com concordância adequada.",
+    );
+    expect(
+      screen.getByRole("button", { name: "Limpar filtros" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+
+    expect(
+      screen.getByLabelText("Filtrar questões por disciplina"),
+    ).toHaveValue("Todas");
+    expect(
+      screen.getByLabelText("Filtrar questões por estilo de banca"),
+    ).toHaveValue("Todas");
+    expect(screen.getByLabelText("Ordenar questões")).toHaveValue("original");
+    expect(
+      screen.queryByRole("button", { name: "Limpar filtros" }),
+    ).not.toBeInTheDocument();
+    expect(document.querySelector(".question-card h3")).toBeInTheDocument();
+  });
+
+  it("salva anotação no progresso local", async () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
@@ -174,7 +212,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     ).toBeInTheDocument();
   });
 
-  it("remove uma anotação sem permitir que a versão antiga reapareça na mesclagem", async () => {
+  it("remove anotação sem ressuscitar versão antiga na mesclagem", async () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
@@ -204,7 +242,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
       screen.getByText("Anotação removida deste dispositivo."),
     ).toBeInTheDocument();
   });
-  it("retoma a última questão respondida diretamente do resumo dos estudos", async () => {
+  it("retoma a última questão respondida pelo resumo dos estudos", async () => {
     renderStudyArea();
 
     fireEvent.click(screen.getByRole("tab", { name: "Questões" }));
@@ -252,7 +290,7 @@ describe("navegação por teclado das abas da Área de Estudos", () => {
     ).toEqual(firstOptions);
   });
 
-  it("registra a questão respondida pela tela nativa do Android para retomada", async () => {
+  it("registra questão respondida no Android para retomada", async () => {
     renderStudyArea({ userId: "user-1" });
 
     const event = new CustomEvent("editalradar:native-study-progress", {

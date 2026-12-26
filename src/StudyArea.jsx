@@ -722,6 +722,16 @@ export default function StudyArea({
   const questionBase = questionBankView.base;
   const collectionCounts = questionBankView.counts;
   const filtered = questionBankView.filtered;
+  const hasActiveQuestionFilters =
+    discipline !== "Todas" ||
+    board !== "Todas" ||
+    topic !== "Todos os assuntos" ||
+    examYear !== "Todos" ||
+    difficulty !== "Todas" ||
+    originFilter !== "Todas" ||
+    questionSearch.trim().length > 0 ||
+    sortBy !== "original" ||
+    collection !== "all";
   const question = resolveStudyQuestion({ filtered, index, pinnedQuestion });
   const currentQuestionId = question ? String(question.id) : "";
   const lastAnsweredQuestion = questionProgress.lastQuestion
@@ -1115,6 +1125,18 @@ export default function StudyArea({
   const selectCollection = (next) => {
     setCollection(next);
     resetQuestionSelection();
+  };
+  const clearQuestionFilters = () => {
+    setDiscipline("Todas");
+    setBoard("Todas");
+    setTopic("Todos os assuntos");
+    setExamYear("Todos");
+    setDifficulty("Todas");
+    setOriginFilter("Todas");
+    setQuestionSearch("");
+    setSortBy("original");
+    setQuestionPresetMessage("");
+    selectCollection("all");
   };
   const saveQuestionFilterPreset = () => {
     const name = questionPresetName.trim().slice(0, 40);
@@ -2426,6 +2448,17 @@ export default function StudyArea({
                 </select>
               </label>
             </div>
+            {hasActiveQuestionFilters && (
+              <div className="question-filter-actions">
+                <button
+                  type="button"
+                  className="detail-btn"
+                  onClick={clearQuestionFilters}
+                >
+                  Limpar filtros
+                </button>
+              </div>
+            )}
             <div className="question-sync-status" role="status">
               Domínio dos conceitos:{" "}
               {conceptMasterySyncStatus === "syncing"
@@ -3375,17 +3408,7 @@ export default function StudyArea({
                 <button
                   type="button"
                   className="detail-btn"
-                  onClick={() => {
-                    setDiscipline("Todas");
-                    setBoard("Todas");
-                    setTopic("Todos os assuntos");
-                    setExamYear("Todos");
-                    setDifficulty("Todas");
-                    setQuestionSearch("");
-                    setOriginFilter("Todas");
-                    setSortBy("original");
-                    selectCollection("all");
-                  }}
+                  onClick={clearQuestionFilters}
                 >
                   Limpar filtros
                 </button>
