@@ -21,7 +21,7 @@ const contest = {
 };
 
 describe("compartilhamento de fichas de concursos", () => {
-  it("gera link profundo codificado e não repassa parâmetros da sessão", () => {
+  it("gera link profundo codificado sem parâmetros da sessão", () => {
     const payload = buildContestSharePayload(contest, pageLocation);
 
     expect(payload).toMatchObject({
@@ -32,26 +32,30 @@ describe("compartilhamento de fichas de concursos", () => {
     expect(payload.url).not.toContain("session=");
   });
 
-  it("inclui alerta de dados preliminares e somente fontes oficiais HTTPS", () => {
+  it("inclui aviso preliminar e somente fontes oficiais HTTPS", () => {
     const payload = buildContestSharePayload(
       { ...contest, preliminar: true },
       pageLocation,
     );
 
-    expect(payload.text).toContain("Registro preliminar: confirme as informações na fonte oficial.");
+    expect(payload.text).toContain(
+      "Registro preliminar: confirme as informações na fonte oficial.",
+    );
     expect(payload.text).toContain("https://www.gov.br/pcal/edital");
-    expect(payload.text).toContain("https://conhecimento.fgv.br/concursos/pcal26");
+    expect(payload.text).toContain(
+      "https://conhecimento.fgv.br/concursos/pcal26",
+    );
     expect(payload.text).not.toContain("attacker.example");
   });
 
-  it("usa a folha de compartilhamento do navegador quando disponível", async () => {
+  it("usa a folha nativa de compartilhamento quando disponível", async () => {
     const payload = buildContestSharePayload(contest, pageLocation);
     const share = vi.fn().mockResolvedValue(undefined);
     const writeText = vi.fn();
 
-    await expect(shareContestPayload(payload, { share, writeText })).resolves.toBe(
-      "shared",
-    );
+    await expect(
+      shareContestPayload(payload, { share, writeText }),
+    ).resolves.toBe("shared");
     expect(share).toHaveBeenCalledWith({
       title: "Delegado — Polícia Civil",
       text: expect.stringContaining("Situação: Inscrições abertas"),
@@ -60,29 +64,31 @@ describe("compartilhamento de fichas de concursos", () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
-  it("copia o conteúdo completo quando a API de compartilhamento não existe", async () => {
+  it("copia o conteúdo completo quando a API de compartilhar não existe", async () => {
     const payload = buildContestSharePayload(contest, pageLocation);
     const writeText = vi.fn().mockResolvedValue(undefined);
 
-    await expect(shareContestPayload(payload, { writeText })).resolves.toBe(
-      "copied",
-    );
+    await expect(
+      shareContestPayload(payload, { writeText }),
+    ).resolves.toBe("copied");
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining(payload.url),
     );
-    expect(writeText.mock.calls[0][0]).toContain("https://www.gov.br/pcal/edital");
+    expect(writeText.mock.calls[0][0]).toContain(
+      "https://www.gov.br/pcal/edital",
+    );
   });
 
-  it("não tenta copiar quando o estudante cancela a folha de compartilhamento", async () => {
+  it("não copia quando o estudante cancela o compartilhamento", async () => {
     const payload = buildContestSharePayload(contest, pageLocation);
     const share = vi.fn().mockRejectedValue(
       Object.assign(new Error("cancelled"), { name: "AbortError" }),
     );
     const writeText = vi.fn();
 
-    await expect(shareContestPayload(payload, { share, writeText })).resolves.toBe(
-      "cancelled",
-    );
+    await expect(
+      shareContestPayload(payload, { share, writeText }),
+    ).resolves.toBe("cancelled");
     expect(writeText).not.toHaveBeenCalled();
   });
 
@@ -93,10 +99,12 @@ describe("compartilhamento de fichas de concursos", () => {
         origin: "http://example.com",
       }),
     ).toBeNull();
-    expect(buildContestSharePayload({ ...contest, id: " " }, pageLocation)).toBeNull();
+    expect(
+      buildContestSharePayload({ ...contest, id: " " }, pageLocation),
+    ).toBeNull();
   });
 
-  it("retorna indisponível quando o navegador não oferece nenhum recurso", async () => {
+  it("retorna indisponível quando o navegador não oferece recursos", async () => {
     const payload = buildContestSharePayload(contest, pageLocation);
     await expect(shareContestPayload(payload)).resolves.toBe("unavailable");
   });
