@@ -1048,7 +1048,7 @@ describe("Cerne Concursos", () => {
       ).toHaveAttribute("role", "status");
       expect(writeText).toHaveBeenCalledWith(
         expect.stringContaining(
-          "https://dagamavasco170-lang.github.io/editalradar/#concurso/",
+          window.location.origin + "/#concurso/101?origem=concursos",
         ),
       );
     } finally {
