@@ -217,7 +217,6 @@ test("falha de forma fechada quando credenciais ou resposta da API estão ausent
   );
 });
 
-
 test("falha de forma fechada quando a API retorna ESZip/JSON em vez de multipart", async () => {
   const root = await mkdtemp(join(tmpdir(), "edge-drift-unexpected-body-"));
   try {
