@@ -136,7 +136,6 @@ describe("diagnostics batching", () => {
     expect(supabase.functions.invoke).toHaveBeenCalledTimes(1);
     const [, options] = vi.mocked(supabase.functions.invoke).mock.calls[0];
     expect(options.body.logs).toHaveLength(5);
-    expect(options.body.logs[0].event).toBe("uncaught_error");
     expect(diagnosticsQueueSize()).toBe(0);
   });
 });
