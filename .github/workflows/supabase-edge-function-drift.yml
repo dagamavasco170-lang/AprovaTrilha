@@ -1,0 +1,58 @@
+name: Auditoria de sincronização das Supabase Edge Functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/**"
+      - "src/radar-ai/**"
+      - ".github/workflows/build.yml"
+      - ".github/workflows/supabase-edge-function-drift.yml"
+      - "scripts/supabase-edge-function-drift*"
+  schedule:
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-edge-function-drift-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main'
+    name: Comparar código implantado com a main (somente leitura)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: xrdtqbatynoofkjtjgeq
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Testar comparador de sincronização
+        run: node --test scripts/supabase-edge-function-drift.node-test.mjs
+
+      - name: Validar credencial de leitura
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || {
+            echo "::error::SUPABASE_ACCESS_TOKEN não está configurado; auditoria inconclusiva."
+            exit 1
+          }
+
+      - name: Comparar fontes implantadas com os arquivos versionados
+        run: node scripts/supabase-edge-function-drift.mjs
