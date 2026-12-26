@@ -13,6 +13,11 @@ const webChangeDetection =
 const deployJobStart = workflow.indexOf("\n  deploy:\n");
 const deployJob =
   deployJobStart < 0 ? "" : workflow.slice(deployJobStart);
+const normalizedDeployJob = deployJob.replace(/\s+/g, " ");
+const pushPublishGate = [
+  "github.event_name == 'push' &&",
+  "needs.supabase-migrations-preflight.outputs.pending == 'false'",
+].join(" ");
 
 test("detecta mudanças no app e no workflow do Pages", () => {
   assert.notEqual(webChangeDetection, "");
@@ -38,10 +43,7 @@ test("publica push da main após build e preflight limpo", () => {
     deployJob,
     /needs\.build\.outputs\.web_deploy_required == 'true'/,
   );
-  assert.match(
-    deployJob,
-    /github\.event_name == 'push' &&\s*needs\.supabase-migrations-preflight\.outputs\.pending == 'false'/,
-  );
+  assert.ok(normalizedDeployJob.includes(pushPublishGate));
 });
 
 test("preserva os gates manuais de publicação e migrations", () => {
