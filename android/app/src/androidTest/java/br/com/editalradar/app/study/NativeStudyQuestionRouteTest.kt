@@ -1,12 +1,12 @@
 package br.com.editalradar.app.study
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -50,7 +50,7 @@ class NativeStudyQuestionRouteTest {
         composeRule
             .onNodeWithText("Enunciado oficial  sem normalizar.")
             .assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Página original da prova").assertExists()
+        composeRule.onAllNodesWithText("Página original da prova").assertCountEquals(0)
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("a. Alternativa A"))
         composeRule.onNodeWithText("a. Alternativa A").performClick()
         composeRule.onNodeWithText("Responder").performClick()
@@ -99,12 +99,12 @@ class NativeStudyQuestionRouteTest {
     }
 
     @Test
-    fun unavailableOriginalPageImageShowsReadableFallback() {
+    fun originalPageImageIsNeverRenderedInsideTheQuestion() {
         val repository =
             FakeStudyQuestionRepository(
                 questionResult = {
                     sampleQuestion(
-                        originalPageImageUrl = "file:///data/local/tmp/editalradar-missing-original-page.jpg",
+                        originalPageImageUrl = "https://example.org/signed-page.jpg",
                     )
                 },
             )
@@ -117,19 +117,11 @@ class NativeStudyQuestionRouteTest {
             )
         }
 
-        val fallbackNodes =
-            composeRule.onAllNodesWithText(
-                "Não foi possível carregar a imagem da página original.",
-            )
-        composeRule.waitUntil(5_000) {
-            fallbackNodes.fetchSemanticsNodes().isNotEmpty()
-        }
-        val fallbackNode =
-            composeRule.onNodeWithText(
-                "Não foi possível carregar a imagem da página original.",
-            )
-        fallbackNode.assertIsDisplayed()
         composeRule.onNodeWithText("Enunciado oficial  sem normalizar.").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Página original da prova").assertCountEquals(0)
+        composeRule
+            .onAllNodesWithText("Não foi possível carregar a imagem da página original.")
+            .assertCountEquals(0)
     }
 
     @Test

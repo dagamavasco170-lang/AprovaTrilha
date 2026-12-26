@@ -5,6 +5,7 @@
 Para toda questão proveniente de prova, edital, caderno ou gabarito oficial, a fonte primária é o PDF oficial publicado pelo órgão ou pela banca. O conteúdo armazenado e exibido deve reproduzir fielmente o documento, sem reescrita, paráfrase, correção editorial ou normalização silenciosa.
 
 Preservar exatamente:
+
 - enunciado, comandos, textos de apoio e notas;
 - alternativas, identificadores e sua ordem;
 - numeração, pontuação, acentuação, maiúsculas/minúsculas, terminologia e grafia;
@@ -41,13 +42,16 @@ Toda automação, workflow, script, função, serviço, agente de IA, importador
 
 Esta regra se aplica a questões apresentadas como oficiais ou derivadas de provas/documentos oficiais. Questões autorais do EditalRadar continuam sendo conteúdo original e não devem ser rotuladas como transcrição oficial. Não converter uma questão autoral em questão oficial nem misturar fontes. Regras de licença e direitos autorais continuam obrigatórias e independentes desta política.
 
+## Apresentação ao estudante
+
+A imagem renderizada da página inteira é evidência de origem para conferência administrativa e auditoria; ela não faz parte da apresentação da questão ao estudante. As questões devem exibir enunciado e alternativas em texto, sem fotografias ou scans da página da prova. Não inserir a página inteira junto ao enunciado, às alternativas ou à explicação. Elementos gráficos que sejam indispensáveis para resolver a questão (por exemplo, um mapa, gráfico, tabela ou diagrama) só podem ser apresentados como elemento próprio da questão quando sua necessidade e fidelidade à fonte oficial estiverem verificadas; isso não autoriza exibir a fotografia da página completa.
+
 ## Gates reforçados
 
 - A autopublicação continua ativa e não deve ser desligada globalmente por causa das exceções.
 - A publicação automática exige parser identificado (`editalradar-exam-parser-v1`), páginas de evidência arquivadas e gates determinísticos aprovados.
 - A aprovação humana exige páginas da prova e gabarito arquivadas, origem validada, hash do gabarito e registro descritivo de conferência (mínimo 80 caracteres, além do marcador de hash).
 - O hash é um controle de integridade e vínculo, não uma prova autônoma de que a transcrição inicial corresponde literalmente ao PDF.
-
 
 ## Critério de aceite
 
