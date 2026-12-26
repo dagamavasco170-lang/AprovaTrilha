@@ -83,12 +83,14 @@ test("aprova funções cujo inventário e conteúdo implantado correspondem à m
       }
       if (url.endsWith("/functions/demo/body")) {
         assert.equal(options.headers.Accept, "multipart/form-data");
-          { path: "demo/index.ts", content: "export const value = 1;\n" },
+        return multipartResponse([
           {
             path: "demo/index.ts",
             filename: "ignored-by-supabase-path.ts",
-            content: "export const value = 1;\\n",
+            content: "export const value = 1;\n",
           },
+        ]);
+      }
       throw new Error(`URL inesperada: ${url}`);
     };
 
