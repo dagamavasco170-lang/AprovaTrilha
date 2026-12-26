@@ -215,9 +215,9 @@ describe("Atualização temporal do catálogo", () => {
       expect(auditor).toBeDefined();
       for (const contest of [analyst, auditor]) {
         expect(contest.status).toMatch(
-          /inscrições abertas até 04\\/02\\/2027 às 16h/i,
+          /inscrições abertas até 04\/02\/2027 às 16h/i,
         );
-        expect(contest.atoOficial).toMatch(/Edital nº 1\\/2026/);
+        expect(contest.atoOficial).toMatch(/Edital nº 1\/2026/);
         expect(contest.sourceUrl).toContain("gov.br/receitafederal");
         expect(contest.inscricaoUrl).toBe(
           "https://conhecimento.fgv.br/concursos/rfb26",
