@@ -78,7 +78,8 @@ export const concursos = [
     },
     documentos: [
       {
-        description: "Edital de abertura nº 1/2026, publicado no DOU em 18/12/2026.",
+        description:
+          "Edital de abertura nº 1/2026, publicado no DOU em 18/12/2026.",
         url:
           "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf",
       },
@@ -113,7 +114,8 @@ export const concursos = [
     },
     documentos: [
       {
-        description: "Edital de abertura nº 1/2026, publicado no DOU em 18/12/2026.",
+        description:
+          "Edital de abertura nº 1/2026, publicado no DOU em 18/12/2026.",
         url:
           "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf",
       },
