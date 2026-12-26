@@ -59,6 +59,7 @@ class NativeContestCatalogScreenTest {
                 onOpenContest = { openedId = it },
                 onBackFromDetail = {},
                 onOpenOfficialSource = {},
+                onShareContest = {},
             )
         }
 
@@ -75,6 +76,7 @@ class NativeContestCatalogScreenTest {
 
     @Test
     fun rendersNativeContestDetailWithOnlyVerifiedSources() {
+        var sharedContestId = ""
         val detail =
             NativeContestDetail(
                 id = "42",
@@ -127,10 +129,13 @@ class NativeContestCatalogScreenTest {
                 onOpenContest = {},
                 onBackFromDetail = {},
                 onOpenOfficialSource = {},
+                onShareContest = { sharedContestId = it.id },
             )
         }
 
         composeRule.onNodeWithText("Auditor Fiscal").assertIsDisplayed()
+        composeRule.onNodeWithText("Compartilhar concurso").assertIsDisplayed().performClick()
+        assertEquals("42", sharedContestId)
         composeRule.onNodeWithText("Banco Central · Concurso público 2026").assertIsDisplayed()
         composeRule.onNodeWithText("Portaria MGI nº 5.508").assertIsDisplayed()
         composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Abrir fonte oficial"))
