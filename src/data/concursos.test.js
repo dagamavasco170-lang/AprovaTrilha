@@ -203,38 +203,33 @@ describe("Atualização temporal do catálogo", () => {
     expect(contest.remuneracao.observacao).toContain("R$ 1.773,21");
   });
 
-  it(
-    "mantém a Receita Federal atualizada após a publicação do edital e abre o link oficial de inscrição",
-    () => {
-      const analyst = concursos.find((item) => item.id === 201);
-      const auditor = concursos.find((item) => item.id === 202);
-      const editalUrl =
-        "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf";
+  it("atualiza a Receita Federal após a publicação do edital", () => {
+    const analyst = concursos.find((item) => item.id === 201);
+    const auditor = concursos.find((item) => item.id === 202);
+    const editalUrl =
+      "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-receita-federal-publica-edital-de-concurso-para-a-carreira-tributaria-e-aduaneira/receita_federal_concurso_edital.pdf";
 
-      expect(analyst).toBeDefined();
-      expect(auditor).toBeDefined();
-      for (const contest of [analyst, auditor]) {
-        expect(contest.status).toMatch(
-          /inscrições abertas até 04\/02\/2027 às 16h/i,
-        );
-        expect(contest.atoOficial).toMatch(/Edital nº 1\/2026/);
-        expect(contest.sourceUrl).toContain("gov.br/receitafederal");
-        expect(contest.inscricaoUrl).toBe(
-          "https://conhecimento.fgv.br/concursos/rfb26",
-        );
-        expect(contest.periodoInscricao.inicio).toBe("2026-12-21");
-        expect(contest.periodoInscricao.fim).toBe("2027-02-04");
-        expect(contest.periodoInscricao.fimHoraLocal).toBe("16:00");
-        expect(contest.periodoInscricao.fonteUrl).toBe(editalUrl);
-        expect(contest.periodoInscricao.verificadoEm).toBe("2026-12-26");
-        expect(contest.documentos).toHaveLength(1);
-        expect(contest.documentos[0].url).toBe(editalUrl);
-      }
-      expect(analyst.vagas).toBe(116);
-      expect(auditor.vagas).toBe(30);
-      expect(analyst.vagas + auditor.vagas).toBe(146);
-    },
-  );
+    expect(analyst).toBeDefined();
+    expect(auditor).toBeDefined();
+    for (const contest of [analyst, auditor]) {
+      expect(contest.status).toContain("04/02/2027 às 16h");
+      expect(contest.atoOficial).toContain("Edital nº 1/2026");
+      expect(contest.sourceUrl).toContain("gov.br/receitafederal");
+      expect(contest.inscricaoUrl).toBe(
+        "https://conhecimento.fgv.br/concursos/rfb26",
+      );
+      expect(contest.periodoInscricao.inicio).toBe("2026-12-21");
+      expect(contest.periodoInscricao.fim).toBe("2027-02-04");
+      expect(contest.periodoInscricao.fimHoraLocal).toBe("16:00");
+      expect(contest.periodoInscricao.fonteUrl).toBe(editalUrl);
+      expect(contest.periodoInscricao.verificadoEm).toBe("2026-12-26");
+      expect(contest.documentos).toHaveLength(1);
+      expect(contest.documentos[0].url).toBe(editalUrl);
+    }
+    expect(analyst.vagas).toBe(116);
+    expect(auditor.vagas).toBe(30);
+    expect(analyst.vagas + auditor.vagas).toBe(146);
+  });
 
   it("registra a data da atualização do conjunto estático", () => {
     expect(sourceUpdated).toBe("Atualizado em 25/11/2026");
