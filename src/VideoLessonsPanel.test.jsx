@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import VideoLessonsPanel from "./VideoLessonsPanel.jsx";
+import { videoLessons } from "./lib/video-lessons.js";
 
 describe("VideoLessonsPanel", () => {
   beforeEach(() => {
@@ -30,26 +31,27 @@ describe("VideoLessonsPanel", () => {
     );
   });
 
-  it("lets visitors play the published Focus lesson from the local fallback", () => {
-    render(<VideoLessonsPanel userId={null} />);
+  it(
+    "lets visitors play the published Focus lesson from the local fallback",
+    () => {
+      const lesson = videoLessons.find(
+        (item) => item.id === "administrativo-principios-2026",
+      );
+      expect(lesson).toBeTruthy();
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Assistir Direito Administrativo para Concursos | Princípios da Administração Pública - Teoria Completa",
-      }),
-    );
+      render(<VideoLessonsPanel userId={null} />);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Assistir " + lesson.title }),
+      );
 
-    expect(
-      screen.getByTitle(
-        "Videoaula: Direito Administrativo para Concursos | Princípios da Administração Pública - Teoria Completa",
-      ),
-    ).toHaveAttribute(
-      "src",
-      expect.stringContaining(
-        "https://www.youtube-nocookie.com/embed/9-W-v3V0Iz8",
-      ),
-    );
-  });
+      expect(screen.getByTitle("Videoaula: " + lesson.title)).toHaveAttribute(
+        "src",
+        expect.stringContaining(
+          "https://www.youtube-nocookie.com/embed/9-W-v3V0Iz8",
+        ),
+      );
+    },
+  );
 
   it("filters lessons by subject and search term", () => {
     render(<VideoLessonsPanel userId="student-2" />);
