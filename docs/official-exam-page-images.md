@@ -18,9 +18,9 @@ O utilitário valida a assinatura PDF, limita o arquivo a 25 MB e 300 páginas, 
 
 ## Fluxo de armazenamento
 
-As imagens são enviadas ao bucket privado `official-exam-question-images`, associadas ao hash SHA-256 do PDF e ao número da página. A fila administrativa pode visualizar os arquivos pendentes; estudantes só podem obter imagens de questões já publicadas e aprovadas. O texto extraído continua separado da imagem original.
+As imagens são enviadas ao bucket privado `official-exam-question-images`, associadas ao hash SHA-256 do PDF e ao número da página. Elas servem como evidência documental para conferência administrativa e auditoria da transcrição; o texto extraído permanece separado da imagem original.
 
-A imagem é da página inteira, não um recorte inferido por OCR. Isso preserva colunas, figuras, tabelas, fórmulas e contexto de diagramação sem arriscar cortar conteúdo. A interface pode exibir a página junto ao enunciado e às alternativas interativas.
+A imagem armazenada corresponde à página inteira, não a um recorte inferido por OCR. Ela preserva colunas, figuras, tabelas, fórmulas e contexto de diagramação para revisão da fonte. **A página renderizada não deve ser exibida dentro da questão para estudantes**, nem substituir o enunciado e as alternativas em texto na interface de estudo. Não adicionar fotografias ou scans de páginas como conteúdo visual decorativo da questão.
 
 ## Direitos e revisão
 
