@@ -16,10 +16,14 @@ const deployJob =
 
 test("detecta mudanças no app e no workflow do Pages", () => {
   assert.notEqual(webChangeDetection, "");
-  assert.match(webChangeDetection, /src\//);
-  assert.match(webChangeDetection, /public\//);
-  assert.match(webChangeDetection, /scripts\/github-pages-path\.mjs/);
-  assert.match(webChangeDetection, /\.github\/workflows\/build\.yml/);
+  assert.ok(webChangeDetection.includes("src/"));
+  assert.ok(webChangeDetection.includes("public/"));
+  assert.ok(
+    webChangeDetection.includes("|scripts/github-pages-path\.mjs$"),
+  );
+  assert.ok(
+    webChangeDetection.includes("|\.github/workflows/build\.yml$"),
+  );
 });
 
 test("publica push da main após build e preflight limpo", () => {
