@@ -681,6 +681,7 @@ export default function App({ authClient = supabase, authConfigured = isSupabase
   const openContestDetails = (contest, returnFocusKey = "main-content") => {
     if (!contest) return;
     detailReturnFocusRef.current = String(returnFocusKey || "main-content");
+    setShareMessage("");
     setDetailOrigin(page === "favoritos" ? "favoritos" : "concursos");
     setSelected(contest);
     setPage("detalhes");
